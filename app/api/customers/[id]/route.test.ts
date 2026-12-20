@@ -57,10 +57,12 @@ describe("PATCH /api/customers/[id]", () => {
         update: () => ({
           eq: () => ({
             eq: () => ({
-              select: () => ({
-                maybeSingle: async () => ({
-                  data: null,
-                  error: { code: "23505" },
+              eq: () => ({
+                select: () => ({
+                  maybeSingle: async () => ({
+                    data: null,
+                    error: { code: "23505" },
+                  }),
                 }),
               }),
             }),
@@ -82,15 +84,17 @@ describe("PATCH /api/customers/[id]", () => {
         update: () => ({
           eq: () => ({
             eq: () => ({
-              select: () => ({
-                maybeSingle: async () => ({
-                  data: {
-                    id: VALID_ID,
-                    name: "Rahim Hotel",
-                    phone: "9847012345",
-                    notes: "Morning",
-                  },
-                  error: null,
+              eq: () => ({
+                select: () => ({
+                  maybeSingle: async () => ({
+                    data: {
+                      id: VALID_ID,
+                      name: "Rahim Hotel",
+                      phone: "9847012345",
+                      notes: "Morning",
+                    },
+                    error: null,
+                  }),
                 }),
               }),
             }),

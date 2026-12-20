@@ -83,6 +83,16 @@ export async function POST(request: Request, context: RouteContext) {
         { status: 404 },
       );
     }
+    if (error.code === "23505") {
+      return NextResponse.json(
+        {
+          error:
+            "This payment request conflicts with an earlier payment. Close and reopen the sheet to try again.",
+          code: "IDEMPOTENCY_CONFLICT",
+        },
+        { status: 409 },
+      );
+    }
     if (error.code === "22023") {
       return NextResponse.json(
         { error: "Invalid payment details.", code: "VALIDATION_ERROR" },

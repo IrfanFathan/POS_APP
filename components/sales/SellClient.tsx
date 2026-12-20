@@ -2,7 +2,7 @@
 
 import { AlertCircle, ArrowRight, ChevronDown, Package, User, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Alert, Button, Chip, EmptyState, ErrorRetry } from "@/components/ui";
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
 import type { RepeatOrderPayload } from "@/lib/customers/queries";
@@ -39,6 +39,7 @@ export function SellClient({
   initialRepeatOrder = null,
 }: Props) {
   const router = useRouter();
+  const customerBtnRef = useRef<HTMLButtonElement>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [addedCustomers, setAddedCustomers] = useState<SellCustomer[]>([]);
   const [selectedCustomer, setSelectedCustomer] =
@@ -142,18 +143,32 @@ export function SellClient({
     });
   }
 
-  const repeatPriceChanges = useMemo(
-    () =>
-      initialRepeatOrder
-        ? initialRepeatOrder.items.filter((item) => item.priceChanged)
-        : [],
-    [initialRepeatOrder],
-  );
+  const repeatPriceChanges = useMemo(() => {
+    if (!initialRepeatOrder) return [];
+    const seen = new Set<string>();
+    const deduped = [];
+    for (const item of initialRepeatOrder.items) {
+      if (!item.priceChanged) continue;
+      const key = `${item.productId}|${item.oldPricePaise}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(item);
+    }
+    return deduped;
+  }, [initialRepeatOrder]);
   const repeatSkipped = initialRepeatOrder?.skippedItems ?? [];
+  const repeatCustomerMissing = Boolean(
+    initialRepeatOrder && !initialRepeatOrder.customerFound,
+  );
+  const repeatAllSkipped = Boolean(
+    initialRepeatOrder && initialRepeatOrder.items.length === 0,
+  );
   const showRepeatNotice =
     Boolean(initialRepeatOrder) &&
     !repeatNoticeDismissed &&
-    (repeatPriceChanges.length > 0 || repeatSkipped.length > 0);
+    (repeatPriceChanges.length > 0 ||
+      repeatSkipped.length > 0 ||
+      repeatCustomerMissing);
 
   if (initialError) {
     return (
@@ -167,12 +182,24 @@ export function SellClient({
       {showRepeatNotice && (
         <Alert
           variant="info"
-          title="Last order loaded at current prices"
-          className="relative pr-14"
+          title={
+            repeatAllSkipped
+              ? "Last order items could not be added"
+              : "Last order loaded at current prices"
+          }
+          className="relative pr-16"
         >
           <div className="flex flex-col gap-xs">
+            {repeatCustomerMissing && (
+              <p>
+                Original customer is no longer active. Sale set to Walk-in.
+              </p>
+            )}
             {repeatPriceChanges.map((item) => (
-              <p key={item.productId} className="tabular-nums malayalam-text">
+              <p
+                key={`${item.productId}-${item.oldPricePaise}`}
+                className="tabular-nums malayalam-text"
+              >
                 Price changed: {item.productName}{" "}
                 {formatRate(item.oldPricePaise, item.unit)} →{" "}
                 {formatRate(item.currentPricePaise, item.unit)}
@@ -191,7 +218,10 @@ export function SellClient({
           <button
             type="button"
             aria-label="Dismiss price change notice"
-            onClick={() => setRepeatNoticeDismissed(true)}
+            onClick={() => {
+              setRepeatNoticeDismissed(true);
+              customerBtnRef.current?.focus();
+            }}
             className="absolute right-2 top-2 inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button hover:bg-surface/40"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -202,6 +232,7 @@ export function SellClient({
       {/* Walk-in / Customer selector strip */}
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <button
+          ref={customerBtnRef}
           type="button"
           onClick={() => setCustomerPickerOpen(true)}
           className="inline-flex min-h-touch-min max-w-full items-center gap-xs rounded-chip border border-outline bg-surface px-md py-xs text-label-md text-on-surface hover:bg-surface-container"

@@ -2,9 +2,12 @@ import type { ProductUnit } from "@/lib/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   recomputeBalanceFromLedger,
+  sortAndSummarizeCustomers,
   type LedgerEntryType,
   type PaymentRecordMode,
 } from "./validation";
+
+const TIMELINE_LIMIT = 200;
 
 export type CustomerListItem = {
   id: string;
@@ -46,9 +49,12 @@ export type CustomerDetailData = {
     isActive: boolean;
   } | null;
   storeName: string;
+  serverNowIso: string;
   balancePaise: number;
   recomputedBalancePaise: number;
   balanceMismatch: boolean;
+  timelineTruncated: boolean;
+  totalEntriesCount: number;
   hasLastOrder: boolean;
   lastOrderSaleId: string | null;
   timeline: LedgerTimelineEntry[];
@@ -77,6 +83,7 @@ export type RepeatOrderSkippedItem = {
 export type RepeatOrderPayload = {
   saleId: string;
   customerId: string;
+  customerFound: boolean;
   items: RepeatOrderItem[];
   skippedItems: RepeatOrderSkippedItem[];
 };
@@ -92,6 +99,14 @@ type CustomerDbRow = {
 type BalanceDbRow = {
   customer_id: string;
   balance_paise: number | string;
+};
+
+type LedgerSummaryRow = {
+  total_entries: number | string;
+  debit_sum: number | string;
+  payment_sum: number | string;
+  reversal_sum: number | string;
+  computed_balance_paise: number | string;
 };
 
 type LedgerDbRow = {
@@ -151,7 +166,7 @@ export async function getStoreCustomersList(
     balanceMap.set(row.customer_id, Number(row.balance_paise) || 0);
   }
 
-  const customers: CustomerListItem[] = (
+  const mapped: CustomerListItem[] = (
     (custResult.data ?? []) as CustomerDbRow[]
   ).map((row) => ({
     id: row.id,
@@ -161,25 +176,11 @@ export async function getStoreCustomersList(
     balancePaise: balanceMap.get(row.id) ?? 0,
   }));
 
-  // Highest due first, then alphabetical by name
-  customers.sort((a, b) => {
-    if (b.balancePaise !== a.balancePaise) {
-      return b.balancePaise - a.balancePaise;
-    }
-    return a.name.localeCompare(b.name, "en-IN");
-  });
-
-  let totalDuePaise = 0;
-  let dueCustomerCount = 0;
-  for (const c of customers) {
-    if (c.balancePaise > 0) {
-      totalDuePaise += c.balancePaise;
-      dueCustomerCount += 1;
-    }
-  }
+  const { sorted, totalDuePaise, dueCustomerCount } =
+    sortAndSummarizeCustomers(mapped);
 
   return {
-    customers,
+    customers: sorted,
     totalDuePaise,
     dueCustomerCount,
     error: null,
@@ -191,55 +192,26 @@ export async function getCustomerDetail(
   customerId: string,
 ): Promise<CustomerDetailData> {
   const supabase = await createServerSupabaseClient();
+  const serverNowIso = new Date().toISOString();
 
-  const [
-    custResult,
-    ledgerResult,
-    rpcBalResult,
-    storeResult,
-    lastSaleResult,
-  ] = await Promise.all([
-    supabase
-      .from("customers")
-      .select("id, name, phone, notes, is_active")
-      .eq("store_id", storeId)
-      .eq("id", customerId)
-      .maybeSingle(),
-    supabase
-      .from("ledger_entries")
-      .select(
-        "id, entry_type, amount_paise, payment_mode, note, created_at, sale_id, staff(name), sales(total_paise, paid_paise, due_paise, voided_at)",
-      )
-      .eq("store_id", storeId)
-      .eq("customer_id", customerId)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true }),
-    supabase.rpc("get_customer_balance", { p_customer_id: customerId }),
-    supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),
-    supabase
-      .from("sales")
-      .select("id")
-      .eq("store_id", storeId)
-      .eq("customer_id", customerId)
-      .is("voided_at", null)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  // Verify customer ownership within actor's store FIRST to prevent cross-store RPC probing
+  const { data: custData, error: custError } = await supabase
+    .from("customers")
+    .select("id, name, phone, notes, is_active")
+    .eq("store_id", storeId)
+    .eq("id", customerId)
+    .maybeSingle();
 
-  if (
-    custResult.error ||
-    ledgerResult.error ||
-    rpcBalResult.error ||
-    storeResult.error ||
-    lastSaleResult.error
-  ) {
+  if (custError) {
     return {
       customer: null,
       storeName: "Chicken Shop POS",
+      serverNowIso,
       balancePaise: 0,
       recomputedBalancePaise: 0,
       balanceMismatch: false,
+      timelineTruncated: false,
+      totalEntriesCount: 0,
       hasLastOrder: false,
       lastOrderSaleId: null,
       timeline: [],
@@ -248,13 +220,16 @@ export async function getCustomerDetail(
     };
   }
 
-  if (!custResult.data) {
+  if (!custData) {
     return {
       customer: null,
       storeName: "Chicken Shop POS",
+      serverNowIso,
       balancePaise: 0,
       recomputedBalancePaise: 0,
       balanceMismatch: false,
+      timelineTruncated: false,
+      totalEntriesCount: 0,
       hasLastOrder: false,
       lastOrderSaleId: null,
       timeline: [],
@@ -263,17 +238,101 @@ export async function getCustomerDetail(
     };
   }
 
-  const cust = custResult.data as CustomerDbRow;
-  const rows = (ledgerResult.data ?? []) as LedgerDbRow[];
+  const [ledgerResult, rpcBalResult, summaryResult, storeResult, lastSaleResult] =
+    await Promise.all([
+      supabase
+        .from("ledger_entries")
+        .select(
+          "id, entry_type, amount_paise, payment_mode, note, created_at, sale_id, staff(name), sales(total_paise, paid_paise, due_paise, voided_at)",
+        )
+        .eq("store_id", storeId)
+        .eq("customer_id", customerId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(TIMELINE_LIMIT),
+      supabase.rpc("get_customer_balance", { p_customer_id: customerId }),
+      supabase.rpc("get_customer_ledger_summary", {
+        p_customer_id: customerId,
+      }),
+      supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),
+      supabase
+        .from("sales")
+        .select("id")
+        .eq("store_id", storeId)
+        .eq("customer_id", customerId)
+        .is("voided_at", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
 
-  // Walk oldest -> newest to compute exact running balance per entry
-  let running = 0;
-  const timelineAsc: LedgerTimelineEntry[] = rows.map((row) => {
+  if (
+    ledgerResult.error ||
+    rpcBalResult.error ||
+    summaryResult.error ||
+    storeResult.error ||
+    lastSaleResult.error
+  ) {
+    return {
+      customer: null,
+      storeName: "Chicken Shop POS",
+      serverNowIso,
+      balancePaise: 0,
+      recomputedBalancePaise: 0,
+      balanceMismatch: false,
+      timelineTruncated: false,
+      totalEntriesCount: 0,
+      hasLastOrder: false,
+      lastOrderSaleId: null,
+      timeline: [],
+      notFound: false,
+      error: "Could not load customer account. Check your connection and try again.",
+    };
+  }
+
+  const cust = custData as CustomerDbRow;
+  const rowsDesc = (ledgerResult.data ?? []) as LedgerDbRow[];
+
+  const summaryRow = (
+    Array.isArray(summaryResult.data)
+      ? summaryResult.data[0]
+      : summaryResult.data
+  ) as LedgerSummaryRow | undefined;
+
+  const totalEntriesCount = Number(summaryRow?.total_entries ?? rowsDesc.length);
+  const timelineTruncated = totalEntriesCount > rowsDesc.length;
+
+  const rpcBalancePaise = Number(rpcBalResult.data ?? 0);
+  // Authoritative full-table recompute check from SQL summary RPC (never truncated by PostgREST max_rows)
+  const recomputedBalancePaise = summaryRow
+    ? Number(summaryRow.computed_balance_paise)
+    : recomputeBalanceFromLedger(
+        rowsDesc.map((r) => ({
+          entryType: r.entry_type,
+          amountPaise: r.amount_paise,
+        })),
+      );
+  const balanceMismatch =
+    !Number.isFinite(rpcBalancePaise) ||
+    !Number.isFinite(recomputedBalancePaise) ||
+    rpcBalancePaise !== recomputedBalancePaise;
+
+  // Walk newest -> oldest starting from authoritative balance so windowed timelines stay exact
+  let runningAfter = Number.isFinite(rpcBalancePaise)
+    ? rpcBalancePaise
+    : recomputedBalancePaise;
+
+  const timeline: LedgerTimelineEntry[] = rowsDesc.map((row) => {
+    const entryRunningBalance = runningAfter;
     if (row.entry_type === "debit") {
-      running += row.amount_paise;
-    } else {
-      running -= row.amount_paise;
+      runningAfter -= row.amount_paise;
+    } else if (
+      row.entry_type === "payment" ||
+      row.entry_type === "reversal"
+    ) {
+      runningAfter += row.amount_paise;
     }
+
     const staffObj = Array.isArray(row.staff) ? row.staff[0] : row.staff;
     const saleObj = Array.isArray(row.sales) ? row.sales[0] : row.sales;
     return {
@@ -289,17 +348,9 @@ export async function getCustomerDetail(
       salePaidPaise: saleObj ? saleObj.paid_paise : null,
       saleDuePaise: saleObj ? saleObj.due_paise : null,
       saleVoided: Boolean(saleObj?.voided_at),
-      runningBalancePaise: running,
+      runningBalancePaise: entryRunningBalance,
     };
   });
-
-  const recomputedBalancePaise = recomputeBalanceFromLedger(
-    rows.map((r) => ({ entryType: r.entry_type, amountPaise: r.amount_paise })),
-  );
-  const rpcBalancePaise = Number(rpcBalResult.data ?? 0);
-  const balanceMismatch =
-    !Number.isFinite(rpcBalancePaise) ||
-    rpcBalancePaise !== recomputedBalancePaise;
 
   const storeRow = storeResult.data as { name: string } | null;
   const lastSale = lastSaleResult.data as { id: string } | null;
@@ -313,12 +364,17 @@ export async function getCustomerDetail(
       isActive: cust.is_active,
     },
     storeName: storeRow?.name ?? "Chicken Shop POS",
-    balancePaise: balanceMismatch ? recomputedBalancePaise : rpcBalancePaise,
+    serverNowIso,
+    balancePaise: Number.isFinite(rpcBalancePaise)
+      ? rpcBalancePaise
+      : recomputedBalancePaise,
     recomputedBalancePaise,
     balanceMismatch,
+    timelineTruncated,
+    totalEntriesCount,
     hasLastOrder: Boolean(lastSale),
     lastOrderSaleId: lastSale?.id ?? null,
-    timeline: timelineAsc.reverse(),
+    timeline,
     notFound: false,
     error: null,
   };
@@ -336,6 +392,7 @@ export async function getRepeatOrderForSell(
     variants: string[];
     imageUrl: string | null;
   }>,
+  activeCustomerIds: Set<string>,
 ): Promise<RepeatOrderPayload | null> {
   const supabase = await createServerSupabaseClient();
 
@@ -399,8 +456,11 @@ export async function getRepeatOrderForSell(
       row.options && typeof row.options === "object"
         ? (row.options as { variants?: unknown })
         : {};
+    const liveVariantSet = new Set(live.variants);
     const variants = Array.isArray(opt.variants)
-      ? opt.variants.filter((v): v is string => typeof v === "string")
+      ? opt.variants.filter(
+          (v): v is string => typeof v === "string" && liveVariantSet.has(v),
+        )
       : [];
 
     items.push({
@@ -420,8 +480,8 @@ export async function getRepeatOrderForSell(
   return {
     saleId,
     customerId,
+    customerFound: activeCustomerIds.has(customerId),
     items,
     skippedItems,
   };
 }
-

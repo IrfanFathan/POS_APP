@@ -1,9 +1,35 @@
 import { z } from "zod";
 import { normalizeIndianPhone } from "@/lib/auth/phone";
+import { parseRupeesToPaise } from "@/lib/catalog/validation";
 import { formatPaise } from "@/lib/format";
 
 export type LedgerEntryType = "debit" | "payment" | "reversal";
 export type PaymentRecordMode = "cash" | "upi";
+
+export const MAX_PAYMENT_PAISE = 100_000_000;
+export const MAX_REMINDER_MESSAGE_LENGTH = 600;
+export const uuidParamSchema = z.uuid();
+
+export function parsePaymentRupeesToPaise(input: string): number | null {
+  return parseRupeesToPaise(input, MAX_PAYMENT_PAISE);
+}
+
+export function generateRequestKey(): string {
+  if (typeof crypto !== "undefined") {
+    if (typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    if (typeof crypto.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+      bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
+  }
+  throw new Error("Secure random generator unavailable.");
+}
 
 export const updateCustomerSchema = z.object({
   name: z
@@ -34,7 +60,7 @@ export const recordPaymentSchema = z.object({
     .number()
     .int("Enter a valid payment amount.")
     .min(1, "Payment amount must be greater than zero.")
-    .max(100_000_000, "Payment amount is too large."),
+    .max(MAX_PAYMENT_PAISE, "Payment amount cannot exceed ₹10,00,000."),
   paymentMode: z.enum(["cash", "upi"]),
   note: z
     .string()
@@ -44,6 +70,32 @@ export const recordPaymentSchema = z.object({
     .default(""),
   idempotencyKey: z.uuid("Invalid request key.").optional(),
 });
+
+export function sortAndSummarizeCustomers<
+  T extends { name: string; balancePaise: number },
+>(list: T[]): {
+  sorted: T[];
+  totalDuePaise: number;
+  dueCustomerCount: number;
+} {
+  const sorted = [...list].sort((a, b) => {
+    if (b.balancePaise !== a.balancePaise) {
+      return b.balancePaise - a.balancePaise;
+    }
+    return a.name.localeCompare(b.name, "en-IN");
+  });
+
+  let totalDuePaise = 0;
+  let dueCustomerCount = 0;
+  for (const c of sorted) {
+    if (c.balancePaise > 0) {
+      totalDuePaise += c.balancePaise;
+      dueCustomerCount += 1;
+    }
+  }
+
+  return { sorted, totalDuePaise, dueCustomerCount };
+}
 
 export function buildDefaultReminderMessage(params: {
   customerName: string;
@@ -66,7 +118,7 @@ export function buildWhatsAppReminderUrl(
   const normalized = normalizeIndianPhone(phone);
   if (!normalized) return null;
   const text = message.trim();
-  if (!text) return null;
+  if (!text || text.length > MAX_REMINDER_MESSAGE_LENGTH) return null;
   return `https://wa.me/91${normalized}?text=${encodeURIComponent(text)}`;
 }
 
@@ -102,6 +154,17 @@ export function formatDisplayPhone(phone: string | null): string | null {
   const normalized = normalizeIndianPhone(phone);
   if (!normalized) return phone;
   return `+91 ${normalized.slice(0, 5)} ${normalized.slice(5)}`;
+}
+
+export function normalizePhoneSearchDigits(query: string): string {
+  const digits = query.replace(/\D/g, "");
+  if (digits.startsWith("91") && digits.length > 2) {
+    return digits.slice(2);
+  }
+  if (digits.startsWith("0") && digits.length > 1) {
+    return digits.slice(1);
+  }
+  return digits;
 }
 
 const IST_DATE_FORMATTER = new Intl.DateTimeFormat("en-IN", {
@@ -148,4 +211,3 @@ export function getIstDateGroupLabel(
   if (key === yesterdayKey) return { key, label: "Yesterday" };
   return { key, label: IST_DATE_FORMATTER.format(date) };
 }
-

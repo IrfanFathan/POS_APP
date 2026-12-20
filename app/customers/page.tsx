@@ -15,22 +15,24 @@ type Props = {
 
 export default async function CustomersPage({ searchParams }: Props) {
   const { staff, authorized } = await checkRouteAccess("customers");
+  if (!authorized) {
+    return (
+      <AppShell staff={staff} title="Customers" subtitle={staff.storeName}>
+        <NoPermission />
+      </AppShell>
+    );
+  }
+
   const params = await searchParams;
-  const { customers, error } = authorized
-    ? await getStoreCustomersList(staff.storeId)
-    : { customers: [], error: null };
+  const { customers, error } = await getStoreCustomersList(staff.storeId);
 
   return (
     <AppShell staff={staff} title="Customers" subtitle={staff.storeName}>
-      {!authorized ? (
-        <NoPermission />
-      ) : (
-        <CustomersListClient
-          initialCustomers={customers}
-          initialError={error}
-          initialAddOpen={params.add === "1"}
-        />
-      )}
+      <CustomersListClient
+        initialCustomers={customers}
+        initialError={error}
+        initialAddOpen={params.add === "1"}
+      />
     </AppShell>
   );
 }

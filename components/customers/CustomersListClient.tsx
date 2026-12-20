@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CheckCircle2,
   ChevronRight,
   Search,
   SearchX,
@@ -15,7 +16,11 @@ import { Button, Chip, EmptyState, ErrorRetry } from "@/components/ui";
 import { getStaffInitials } from "@/lib/auth/staff-validation";
 import { cn } from "@/lib/cn";
 import type { CustomerListItem } from "@/lib/customers/queries";
-import { formatDisplayPhone } from "@/lib/customers/validation";
+import {
+  formatDisplayPhone,
+  normalizePhoneSearchDigits,
+  sortAndSummarizeCustomers,
+} from "@/lib/customers/validation";
 import { formatPaise } from "@/lib/format";
 import { CustomerFormSheet } from "./CustomerFormSheet";
 
@@ -39,34 +44,15 @@ export function CustomersListClient({
   const [filter, setFilter] = useState<FilterStatus>("all");
   const [addOpen, setAddOpen] = useState(initialAddOpen);
 
-  const customers = useMemo(() => {
+  const { sorted: customers, totalDuePaise, dueCustomerCount } = useMemo(() => {
     const existingIds = new Set(initialCustomers.map((c) => c.id));
     const extras = addedCustomers.filter((c) => !existingIds.has(c.id));
-    const merged = [...initialCustomers, ...extras];
-    merged.sort((a, b) => {
-      if (b.balancePaise !== a.balancePaise) {
-        return b.balancePaise - a.balancePaise;
-      }
-      return a.name.localeCompare(b.name, "en-IN");
-    });
-    return merged;
+    return sortAndSummarizeCustomers([...initialCustomers, ...extras]);
   }, [initialCustomers, addedCustomers]);
-
-  const summary = useMemo(() => {
-    let totalDuePaise = 0;
-    let dueCustomerCount = 0;
-    for (const c of customers) {
-      if (c.balancePaise > 0) {
-        totalDuePaise += c.balancePaise;
-        dueCustomerCount += 1;
-      }
-    }
-    return { totalDuePaise, dueCustomerCount };
-  }, [customers]);
 
   const filteredCustomers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    const digitsQuery = query.replace(/\D/g, "");
+    const digitsQuery = normalizePhoneSearchDigits(query);
     return customers.filter((customer) => {
       const matchesFilter =
         filter === "all" ||
@@ -78,7 +64,8 @@ export function CustomersListClient({
       const matchesPhone = Boolean(
         customer.phone &&
           (customer.phone.includes(query) ||
-            (digitsQuery && customer.phone.replace(/\D/g, "").includes(digitsQuery))),
+            (digitsQuery &&
+              customer.phone.replace(/\D/g, "").includes(digitsQuery))),
       );
       return matchesName || matchesPhone;
     });
@@ -90,12 +77,14 @@ export function CustomersListClient({
     );
   }
 
+  const hasAnyDue = totalDuePaise > 0;
+
   return (
     <div className="flex flex-1 flex-col gap-md">
       {/* Search input + Add customer action */}
       <div className="flex flex-col gap-sm">
-        <div className="flex items-center gap-sm">
-          <div className="relative flex min-w-0 flex-1 items-center">
+        <div className="flex flex-wrap items-center gap-sm">
+          <div className="relative flex min-w-[180px] flex-1 items-center">
             <label htmlFor={searchId} className="sr-only">
               Search customers by name or phone
             </label>
@@ -110,7 +99,7 @@ export function CustomersListClient({
               placeholder="Search name or phone"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-10 pr-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-10 pr-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
             />
           </div>
           <Button
@@ -142,11 +131,23 @@ export function CustomersListClient({
         </div>
 
         {/* Total Outstanding Due summary card */}
-        <div className="flex items-center gap-md rounded-card border border-danger bg-danger-container px-lg py-md text-on-danger-container">
-          <Wallet className="h-6 w-6 shrink-0" aria-hidden="true" />
+        <div
+          aria-live="polite"
+          className={cn(
+            "flex items-center gap-md rounded-card border px-lg py-md",
+            hasAnyDue
+              ? "border-danger bg-danger-container text-on-danger-container"
+              : "border-success bg-success-container text-on-success-container",
+          )}
+        >
+          {hasAnyDue ? (
+            <Wallet className="h-6 w-6 shrink-0" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+          )}
           <p className="text-title-md tabular-nums">
-            {summary.totalDuePaise > 0
-              ? `Total due ${formatPaise(summary.totalDuePaise)} from ${summary.dueCustomerCount} ${summary.dueCustomerCount === 1 ? "customer" : "customers"}`
+            {hasAnyDue
+              ? `Total due ${formatPaise(totalDuePaise)} from ${dueCustomerCount} ${dueCustomerCount === 1 ? "customer" : "customers"}`
               : "All customers paid up"}
           </p>
         </div>
@@ -202,9 +203,9 @@ export function CustomersListClient({
               <li key={customer.id}>
                 <Link
                   href={`/customers/${customer.id}`}
-                  className="flex min-h-16 items-center justify-between gap-md rounded-card border border-outline-variant bg-surface p-md transition-colors duration-state-change hover:bg-surface-container active:scale-[0.99]"
+                  className="flex min-h-16 flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md transition-colors duration-state-change hover:bg-surface-container active:scale-[0.99]"
                 >
-                  <div className="flex min-w-0 items-center gap-md">
+                  <div className="flex min-w-0 flex-1 items-center gap-md">
                     <div
                       aria-hidden="true"
                       className={cn(
@@ -217,16 +218,16 @@ export function CustomersListClient({
                       {getStaffInitials(customer.name)}
                     </div>
                     <div className="flex min-w-0 flex-col">
-                      <span className="truncate text-title-md text-on-surface malayalam-text">
+                      <span className="break-words text-title-md text-on-surface malayalam-text">
                         {customer.name}
                       </span>
-                      <span className="truncate text-body-md text-on-surface-variant tabular-nums">
+                      <span className="text-body-md text-on-surface-variant tabular-nums">
                         {displayPhone ?? "No phone saved"}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-xs">
+                  <div className="flex shrink-0 items-center gap-xs pl-[3.5rem] sm:pl-0">
                     {hasDue ? (
                       <span className="inline-flex items-center gap-xs text-title-md text-danger tabular-nums">
                         <Wallet className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -258,10 +259,10 @@ export function CustomersListClient({
         mode="create"
         onClose={() => setAddOpen(false)}
         onSaved={(saved) => {
-          setAddedCustomers((prev) => [
-            ...prev,
-            { ...saved, balancePaise: 0 },
-          ]);
+          setAddedCustomers((prev) => {
+            if (prev.some((c) => c.id === saved.id)) return prev;
+            return [...prev, { ...saved, balancePaise: 0 }];
+          });
           setAddOpen(false);
           router.refresh();
         }}

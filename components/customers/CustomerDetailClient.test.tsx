@@ -16,9 +16,12 @@ const DUE_DATA: CustomerDetailData = {
     isActive: true,
   },
   storeName: "Malabar Poultry",
+  serverNowIso: "2026-12-20T10:00:00+05:30",
   balancePaise: 120000,
   recomputedBalancePaise: 120000,
   balanceMismatch: false,
+  timelineTruncated: false,
+  totalEntriesCount: 2,
   hasLastOrder: true,
   lastOrderSaleId: "sale-123",
   timeline: [

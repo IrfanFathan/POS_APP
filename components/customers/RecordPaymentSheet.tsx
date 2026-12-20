@@ -1,11 +1,22 @@
 "use client";
 
-import { AlertTriangle, Banknote, CheckCircle2, QrCode } from "lucide-react";
+import {
+  AlertTriangle,
+  Banknote,
+  Check,
+  CheckCircle2,
+  QrCode,
+} from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { Alert, BottomSheet, Button, NumberPad } from "@/components/ui";
-import { paiseToRupeeInput, parseRupeesToPaise } from "@/lib/catalog/validation";
+import { paiseToRupeeInput } from "@/lib/catalog/validation";
 import { cn } from "@/lib/cn";
-import type { PaymentRecordMode } from "@/lib/customers/validation";
+import {
+  generateRequestKey,
+  MAX_PAYMENT_PAISE,
+  parsePaymentRupeesToPaise,
+  type PaymentRecordMode,
+} from "@/lib/customers/validation";
 import { formatPaise } from "@/lib/format";
 
 export type RecordedPaymentResult = {
@@ -27,22 +38,10 @@ type Props = {
   onRecorded: (result: RecordedPaymentResult) => void;
 };
 
-function generateIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
-
 type InnerProps = {
   customerId: string;
   customerName: string;
   currentBalancePaise: number;
-  amountInputRef: React.RefObject<HTMLInputElement | null>;
   formId: string;
   submitting: boolean;
   onSubmittingChange: (val: boolean) => void;
@@ -53,7 +52,6 @@ function RecordPaymentForm({
   customerId,
   customerName,
   currentBalancePaise,
-  amountInputRef,
   formId,
   submitting,
   onSubmittingChange,
@@ -62,6 +60,7 @@ function RecordPaymentForm({
   const noteId = useId();
   const amountId = useId();
   const advanceCheckId = useId();
+  const submittingRef = useRef(false);
 
   const initialRaw =
     currentBalancePaise > 0 ? paiseToRupeeInput(currentBalancePaise) : "";
@@ -71,55 +70,72 @@ function RecordPaymentForm({
   const [confirmAdvance, setConfirmAdvance] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Keep a single idempotency key per distinct payment payload so retries never double-post
+  // Stable idempotency key per distinct payment payload so retries never double-post
   const idemRef = useRef<{ sig: string; key: string } | null>(null);
 
-  const amountPaise = useMemo(
-    () => parseRupeesToPaise(rawAmount) ?? 0,
+  const parsedPaise = useMemo(
+    () => parsePaymentRupeesToPaise(rawAmount),
     [rawAmount],
   );
+  const amountPaise = parsedPaise ?? 0;
+  const amountTooLarge =
+    rawAmount.trim() !== "" &&
+    rawAmount.trim() !== "." &&
+    parsedPaise === null;
+
   const owedPaise = Math.max(0, currentBalancePaise);
   const advancePaise = amountPaise > owedPaise ? amountPaise - owedPaise : 0;
   const requiresAdvanceConfirm = advancePaise > 0;
 
   const fullPaise = owedPaise;
-  const halfPaise = owedPaise > 1 ? Math.round(owedPaise / 2) : 0;
+  const halfPaise = Math.round(owedPaise / 2);
 
-  function updateRawAmount(next: string) {
+  function setAmountAndClear(next: string) {
     setRawAmount(next);
     setConfirmAdvance(false);
-    if (error) setError(null);
+    setError(null);
   }
 
   function handlePadKey(key: string) {
-    if (submitting) return;
+    if (submittingRef.current) return;
+    setConfirmAdvance(false);
+    setError(null);
+
     if (key === "clear") {
-      updateRawAmount("");
+      setRawAmount("");
       return;
     }
     if (key === "backspace") {
-      updateRawAmount(rawAmount.slice(0, -1));
+      setRawAmount((prev) => prev.slice(0, -1));
       return;
     }
     if (key === ".") {
-      if (rawAmount.includes(".")) return;
-      updateRawAmount(rawAmount ? `${rawAmount}.` : "0.");
+      setRawAmount((prev) => {
+        if (prev.includes(".")) return prev;
+        return prev ? `${prev}.` : "0.";
+      });
       return;
     }
     if (!/^\d$/.test(key)) return;
-    if (rawAmount.includes(".")) {
-      const decimals = rawAmount.split(".")[1] ?? "";
-      if (decimals.length >= 2) return;
-    }
-    const candidate = rawAmount === "0" ? key : `${rawAmount}${key}`;
-    if (candidate.length > 9) return;
-    updateRawAmount(candidate);
+    setRawAmount((prev) => {
+      if (prev.includes(".")) {
+        const decimals = prev.split(".")[1] ?? "";
+        if (decimals.length >= 2) return prev;
+      }
+      const candidate = prev === "0" ? key : `${prev}${key}`;
+      if (candidate.length > 10) return prev;
+      return candidate;
+    });
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (submitting) return;
+    if (submittingRef.current) return;
 
+    if (amountTooLarge) {
+      setError(`Payment amount cannot exceed ${formatPaise(MAX_PAYMENT_PAISE)}.`);
+      return;
+    }
     if (amountPaise <= 0) {
       setError("Enter a payment amount greater than zero.");
       return;
@@ -132,9 +148,10 @@ function RecordPaymentForm({
     const cleanNote = note.trim();
     const sig = `${customerId}|${amountPaise}|${mode}|${cleanNote}`;
     if (!idemRef.current || idemRef.current.sig !== sig) {
-      idemRef.current = { sig, key: generateIdempotencyKey() };
+      idemRef.current = { sig, key: generateRequestKey() };
     }
 
+    submittingRef.current = true;
     onSubmittingChange(true);
     setError(null);
 
@@ -183,6 +200,7 @@ function RecordPaymentForm({
     } catch {
       setError("Could not save payment. Check your internet and try again.");
     } finally {
+      submittingRef.current = false;
       onSubmittingChange(false);
     }
   }
@@ -194,7 +212,7 @@ function RecordPaymentForm({
       noValidate
       className="flex flex-col gap-md"
     >
-      <p className="text-body-md text-on-surface-variant malayalam-text">
+      <p className="break-words text-body-md text-on-surface-variant malayalam-text">
         {customerName} •{" "}
         {currentBalancePaise > 0
           ? `Due ${formatPaise(currentBalancePaise)}`
@@ -218,63 +236,75 @@ function RecordPaymentForm({
             ₹
           </span>
           <input
-            ref={amountInputRef}
             id={amountId}
             type="text"
             inputMode="decimal"
-            aria-label="Payment amount"
             value={rawAmount}
+            maxLength={10}
             onChange={(e) => {
               const cleaned = e.target.value.replace(/[^0-9.]/g, "");
-              if (/^\d*(?:\.\d{0,2})?$/.test(cleaned)) {
-                updateRawAmount(cleaned);
+              if (cleaned.length <= 10 && /^\d*(?:\.\d{0,2})?$/.test(cleaned)) {
+                setAmountAndClear(cleaned);
               }
             }}
             placeholder="0"
             disabled={submitting}
-            className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-9 pr-lg text-right text-display-lg text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+            className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-9 pr-lg text-right text-display-lg text-on-surface tabular-nums focus:border-primary disabled:opacity-60"
           />
         </div>
       </div>
 
       {/* Quick chips: Full / Half when balance > 0 */}
       {owedPaise > 0 && (
-        <div className="grid grid-cols-2 gap-sm">
+        <div
+          className={cn(
+            "grid gap-sm",
+            halfPaise > 0 ? "grid-cols-2" : "grid-cols-1",
+          )}
+        >
           <button
             type="button"
             disabled={submitting}
             aria-pressed={amountPaise === fullPaise}
-            onClick={() => updateRawAmount(paiseToRupeeInput(fullPaise))}
+            onClick={() => setAmountAndClear(paiseToRupeeInput(fullPaise))}
             className={cn(
-              "min-h-touch-min rounded-chip px-md py-xs text-label-md tabular-nums transition-colors duration-state-change",
+              "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-chip px-md py-xs text-label-md tabular-nums transition-colors duration-state-change",
               amountPaise === fullPaise
                 ? "bg-primary text-on-primary"
-                : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container",
+                : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
             )}
           >
-            Full ({formatPaise(fullPaise)})
-          </button>
-          <button
-            type="button"
-            disabled={submitting}
-            aria-pressed={amountPaise === halfPaise}
-            onClick={() => updateRawAmount(paiseToRupeeInput(halfPaise))}
-            className={cn(
-              "min-h-touch-min rounded-chip px-md py-xs text-label-md tabular-nums transition-colors duration-state-change",
-              amountPaise === halfPaise
-                ? "bg-primary text-on-primary"
-                : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container",
+            {amountPaise === fullPaise && (
+              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
             )}
-          >
-            Half ({formatPaise(halfPaise)})
+            <span>Full ({formatPaise(fullPaise)})</span>
           </button>
+          {halfPaise > 0 && (
+            <button
+              type="button"
+              disabled={submitting}
+              aria-pressed={amountPaise === halfPaise}
+              onClick={() => setAmountAndClear(paiseToRupeeInput(halfPaise))}
+              className={cn(
+                "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-chip px-md py-xs text-label-md tabular-nums transition-colors duration-state-change",
+                amountPaise === halfPaise
+                  ? "bg-primary text-on-primary"
+                  : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
+              )}
+            >
+              {amountPaise === halfPaise && (
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>Half ({formatPaise(halfPaise)})</span>
+            </button>
+          )}
         </div>
       )}
 
       {/* Advance warning when payment exceeds due balance */}
       {requiresAdvanceConfirm && (
         <div
-          role="alert"
+          aria-live="polite"
           className="flex flex-col gap-sm rounded-card border border-accent bg-accent-container p-md text-on-accent-container"
         >
           <div className="flex items-start gap-sm">
@@ -323,10 +353,14 @@ function RecordPaymentForm({
             "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button text-label-lg transition-colors duration-state-change",
             mode === "cash"
               ? "border-2 border-primary bg-primary-container text-on-primary-container"
-              : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container",
+              : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
           )}
         >
-          <Banknote className="h-5 w-5" aria-hidden="true" />
+          {mode === "cash" ? (
+            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <Banknote className="h-5 w-5 shrink-0" aria-hidden="true" />
+          )}
           <span>Cash</span>
         </button>
         <button
@@ -338,10 +372,14 @@ function RecordPaymentForm({
             "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button text-label-lg transition-colors duration-state-change",
             mode === "upi"
               ? "border-2 border-primary bg-primary-container text-on-primary-container"
-              : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container",
+              : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
           )}
         >
-          <QrCode className="h-5 w-5" aria-hidden="true" />
+          {mode === "upi" ? (
+            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <QrCode className="h-5 w-5 shrink-0" aria-hidden="true" />
+          )}
           <span>UPI</span>
         </button>
       </div>
@@ -359,7 +397,7 @@ function RecordPaymentForm({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           disabled={submitting}
-          className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-lg py-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+          className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-lg py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
         />
       </div>
 
@@ -384,7 +422,6 @@ export function RecordPaymentSheet({
   onRecorded,
 }: Props) {
   const formId = useId();
-  const amountInputRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
 
   return (
@@ -394,8 +431,8 @@ export function RecordPaymentSheet({
         if (!submitting) onClose();
       }}
       title="Record payment"
-      initialFocusRef={amountInputRef}
       disableClose={submitting}
+      closeOnBackdropClick={!submitting}
       footer={
         <Button
           type="submit"
@@ -403,20 +440,20 @@ export function RecordPaymentSheet({
           variant="commit"
           size="lg"
           fullWidth
-          disabled={submitting}
+          isLoading={submitting}
+          loadingText="Saving payment..."
           leftIcon={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
         >
-          {submitting ? "Saving payment..." : "Save payment"}
+          Save payment
         </Button>
       }
     >
       {isOpen && (
         <RecordPaymentForm
-          key={`${customerId}-${currentBalancePaise}`}
+          key={customerId}
           customerId={customerId}
           customerName={customerName}
           currentBalancePaise={currentBalancePaise}
-          amountInputRef={amountInputRef}
           formId={formId}
           submitting={submitting}
           onSubmittingChange={setSubmitting}

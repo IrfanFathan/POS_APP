@@ -7,6 +7,7 @@ import {
   buildDefaultReminderMessage,
   buildWhatsAppReminderUrl,
   formatDisplayPhone,
+  MAX_REMINDER_MESSAGE_LENGTH,
 } from "@/lib/customers/validation";
 
 type Props = {
@@ -30,9 +31,15 @@ function RemindForm({
   textareaRef,
 }: InnerProps) {
   const fieldId = useId();
+  const hintId = useId();
   const [message, setMessage] = useState(initialMessage);
   const waUrl = buildWhatsAppReminderUrl(customerPhone, message);
   const displayPhone = formatDisplayPhone(customerPhone);
+  const disabledReason = !displayPhone
+    ? "No phone number saved for this customer."
+    : message.trim().length === 0
+      ? "Enter a message to send."
+      : null;
 
   return (
     <div className="flex flex-col gap-md">
@@ -54,34 +61,45 @@ function RemindForm({
           ref={textareaRef}
           id={fieldId}
           rows={5}
-          maxLength={600}
+          maxLength={MAX_REMINDER_MESSAGE_LENGTH}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full rounded-button border border-outline bg-surface p-md text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-full rounded-button border border-outline bg-surface p-md text-body-md text-on-surface malayalam-text focus:border-primary"
         />
       </div>
 
-      {waUrl ? (
-        <a
-          href={waUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-16 w-full items-center justify-center gap-sm rounded-button bg-success text-label-lg text-on-success transition-opacity duration-state-change hover:opacity-90 active:scale-[0.98]"
-        >
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />
-          <span>Send on WhatsApp</span>
-          <span className="sr-only"> (opens in new tab)</span>
-        </a>
-      ) : (
-        <button
-          type="button"
-          disabled
-          className="inline-flex h-16 w-full cursor-not-allowed items-center justify-center gap-sm rounded-button bg-surface-container text-label-lg text-on-surface-variant opacity-70"
-        >
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />
-          <span>Send on WhatsApp</span>
-        </button>
-      )}
+      <div className="flex flex-col gap-xs">
+        {waUrl ? (
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button bg-success px-md py-sm text-center text-label-lg text-on-success transition-opacity duration-state-change hover:opacity-90 active:scale-[0.98]"
+          >
+            <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>Send on WhatsApp</span>
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            aria-describedby={disabledReason ? hintId : undefined}
+            className="inline-flex min-h-[64px] w-full cursor-not-allowed items-center justify-center gap-sm rounded-button bg-surface-container-high px-md py-sm text-center text-label-lg text-on-surface-variant"
+          >
+            <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>Send on WhatsApp</span>
+          </button>
+        )}
+        {disabledReason && displayPhone && (
+          <p
+            id={hintId}
+            className="text-center text-body-md text-on-surface-variant"
+          >
+            {disabledReason}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -110,7 +128,7 @@ export function RemindCustomerSheet({
     >
       {isOpen && (
         <RemindForm
-          key={`${customerName}-${balancePaise}-${customerPhone ?? ""}`}
+          key={customerPhone ?? "no-phone"}
           customerPhone={customerPhone}
           initialMessage={initialMessage}
           textareaRef={textareaRef}

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Alert, Button, EmptyState, ErrorRetry } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type {
@@ -40,11 +40,13 @@ type TimelineGroup = {
 
 function groupTimelineByIstDate(
   entries: LedgerTimelineEntry[],
+  serverNowIso: string,
 ): TimelineGroup[] {
+  const now = new Date(serverNowIso);
   const groups: TimelineGroup[] = [];
   const indexMap = new Map<string, TimelineGroup>();
   for (const entry of entries) {
-    const { key, label } = getIstDateGroupLabel(entry.createdAt);
+    const { key, label } = getIstDateGroupLabel(entry.createdAt, now);
     let group = indexMap.get(key);
     if (!group) {
       group = { key, label, entries: [] };
@@ -61,40 +63,57 @@ export function CustomerDetailClient({
   currentStaffName,
 }: Props) {
   const router = useRouter();
-  const [customerOverride, setCustomerOverride] =
-    useState<CustomerDetailData["customer"]>(null);
-  const [paymentOverride, setPaymentOverride] = useState<{
+  const noOrdersHintId = useId();
+  const noPhoneHintId = useId();
+
+  const serverCustSig = initialData.customer
+    ? `${initialData.customer.name}|${initialData.customer.phone ?? ""}|${initialData.customer.notes}`
+    : "";
+
+  const [customerOverride, setCustomerOverride] = useState<{
     baseSig: string;
-    balancePaise: number;
-    entries: LedgerTimelineEntry[];
+    customer: NonNullable<CustomerDetailData["customer"]>;
   } | null>(null);
+
+  const [optimisticPayments, setOptimisticPayments] = useState<
+    Array<{
+      entry: LedgerTimelineEntry;
+      balanceAfterPaise: number;
+    }>
+  >([]);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [remindOpen, setRemindOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
 
-  const baseSig = `${initialData.balancePaise}|${initialData.timeline.length}`;
-  const customer = customerOverride ?? initialData.customer;
-  const activePaymentOverride =
-    paymentOverride && paymentOverride.baseSig === baseSig
-      ? paymentOverride
-      : null;
+  const customer =
+    customerOverride && customerOverride.baseSig === serverCustSig
+      ? customerOverride.customer
+      : initialData.customer;
 
-  const balancePaise = activePaymentOverride
-    ? activePaymentOverride.balancePaise
-    : initialData.balancePaise;
-
-  const timeline = useMemo(() => {
-    if (!activePaymentOverride) return initialData.timeline;
-    const existingIds = new Set(initialData.timeline.map((e) => e.id));
-    const extras = activePaymentOverride.entries.filter(
-      (e) => !existingIds.has(e.id),
+  const { timeline, balancePaise } = useMemo(() => {
+    const serverIds = new Set(initialData.timeline.map((e) => e.id));
+    const pending = optimisticPayments.filter(
+      (p) => !serverIds.has(p.entry.id),
     );
-    return [...extras, ...initialData.timeline];
-  }, [initialData.timeline, activePaymentOverride]);
+    if (pending.length === 0) {
+      return {
+        timeline: initialData.timeline,
+        balancePaise: initialData.balancePaise,
+      };
+    }
+    const latestPending = pending[0]!;
+    return {
+      timeline: [...pending.map((p) => p.entry), ...initialData.timeline],
+      balancePaise: latestPending.balanceAfterPaise,
+    };
+  }, [initialData.timeline, initialData.balancePaise, optimisticPayments]);
 
-  const groups = useMemo(() => groupTimelineByIstDate(timeline), [timeline]);
+  const groups = useMemo(
+    () => groupTimelineByIstDate(timeline, initialData.serverNowIso),
+    [timeline, initialData.serverNowIso],
+  );
 
   if (initialData.error) {
     return (
@@ -130,32 +149,28 @@ export function CustomerDetailClient({
   return (
     <div className="flex flex-1 flex-col gap-lg">
       {/* Feedback banner after recording payment or updating customer */}
-      {feedback && (
-        <div role="status" aria-live="polite">
-          <Alert variant="success">{feedback}</Alert>
-        </div>
-      )}
+      {feedback && <Alert variant="success">{feedback}</Alert>}
 
       {/* Balance recompute mismatch alert */}
       {initialData.balanceMismatch && (
         <Alert variant="danger">
-          Balance check mismatch detected. Showing recomputed ledger total (
-          {formatPaise(initialData.recomputedBalancePaise)}). Contact the owner
-          to review the account.
+          Balance check mismatch detected between the balance view and ledger
+          entries ({formatPaise(initialData.recomputedBalancePaise)}). Contact
+          the owner to review the account.
         </Alert>
       )}
 
       {/* Customer identity strip with quick Edit button */}
       <div className="flex items-start justify-between gap-sm">
         <div className="flex min-w-0 flex-col">
-          <p className="text-title-lg text-on-surface malayalam-text">
+          <p className="break-words text-title-lg text-on-surface malayalam-text">
             {customer.name}
           </p>
           <p className="text-body-md text-on-surface-variant tabular-nums">
             {displayPhone ?? "No phone number saved"}
           </p>
           {customer.notes && (
-            <p className="mt-xs text-body-md text-on-surface-variant malayalam-text">
+            <p className="mt-xs break-words text-body-md text-on-surface-variant malayalam-text">
               {customer.notes}
             </p>
           )}
@@ -164,7 +179,7 @@ export function CustomerDetailClient({
           type="button"
           aria-label={`Edit ${customer.name}`}
           onClick={() => setEditOpen(true)}
-          className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline-variant bg-surface text-on-surface hover:bg-surface-container"
+          className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface text-on-surface hover:bg-surface-container"
         >
           <Pencil className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -173,6 +188,8 @@ export function CustomerDetailClient({
       {/* Large Balance Card */}
       <section
         aria-label="Customer balance"
+        aria-live="polite"
+        aria-atomic="true"
         className={cn(
           "flex flex-wrap items-center justify-between gap-md rounded-card border p-lg",
           hasDue
@@ -238,9 +255,9 @@ export function CustomerDetailClient({
         {initialData.hasLastOrder && initialData.lastOrderSaleId ? (
           <Link
             href={`/sell?repeatSale=${encodeURIComponent(initialData.lastOrderSaleId)}&customerId=${encodeURIComponent(customer.id)}`}
-            className="inline-flex h-16 w-full items-center justify-center gap-sm rounded-button border border-outline bg-surface text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container active:scale-[0.98]"
+            className="inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button border border-outline bg-surface px-md py-sm text-center text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container active:scale-[0.98]"
           >
-            <RotateCcw className="h-5 w-5" aria-hidden="true" />
+            <RotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Repeat last order</span>
           </Link>
         ) : (
@@ -248,12 +265,16 @@ export function CustomerDetailClient({
             <button
               type="button"
               disabled
-              className="inline-flex h-16 w-full cursor-not-allowed items-center justify-center gap-sm rounded-button border border-outline-variant bg-surface-container text-label-lg text-on-surface-variant opacity-70"
+              aria-describedby={noOrdersHintId}
+              className="inline-flex min-h-[64px] w-full cursor-not-allowed items-center justify-center gap-sm rounded-button border border-outline-variant bg-surface-container-high px-md py-sm text-center text-label-lg text-on-surface-variant"
             >
-              <RotateCcw className="h-5 w-5" aria-hidden="true" />
+              <RotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>Repeat last order</span>
             </button>
-            <p className="text-center text-body-md text-on-surface-variant">
+            <p
+              id={noOrdersHintId}
+              className="text-center text-body-md text-on-surface-variant"
+            >
               No past orders yet
             </p>
           </div>
@@ -263,19 +284,23 @@ export function CustomerDetailClient({
           <button
             type="button"
             disabled={!hasPhone}
+            aria-describedby={!hasPhone ? noPhoneHintId : undefined}
             onClick={() => setRemindOpen(true)}
             className={cn(
-              "inline-flex h-16 w-full items-center justify-center gap-sm rounded-button border-2 text-label-lg transition-colors duration-state-change",
+              "inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button border px-md py-sm text-center text-label-lg transition-colors duration-state-change",
               hasPhone
-                ? "border-success bg-surface text-success hover:bg-success-container active:scale-[0.98]"
-                : "cursor-not-allowed border-outline-variant bg-surface-container text-on-surface-variant opacity-70",
+                ? "border-outline bg-surface text-on-surface hover:bg-surface-container active:scale-[0.98]"
+                : "cursor-not-allowed border-outline-variant bg-surface-container-high text-on-surface-variant",
             )}
           >
-            <MessageCircle className="h-5 w-5" aria-hidden="true" />
+            <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Remind on WhatsApp</span>
           </button>
           {!hasPhone && (
-            <p className="text-center text-body-md text-on-surface-variant">
+            <p
+              id={noPhoneHintId}
+              className="text-center text-body-md text-on-surface-variant"
+            >
               No phone number saved
             </p>
           )}
@@ -284,7 +309,15 @@ export function CustomerDetailClient({
 
       {/* Date-grouped History Timeline */}
       <section aria-label="Account history" className="flex flex-col gap-md">
-        <h2 className="text-title-lg text-on-surface">History</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-xs">
+          <h2 className="text-title-lg text-on-surface">History</h2>
+          {initialData.timelineTruncated && (
+            <p className="text-label-md text-on-surface-variant tabular-nums">
+              Showing latest {initialData.timeline.length} of{" "}
+              {initialData.totalEntriesCount}
+            </p>
+          )}
+        </div>
 
         {groups.length === 0 ? (
           <EmptyState
@@ -337,12 +370,12 @@ export function CustomerDetailClient({
                   return (
                     <li
                       key={entry.id}
-                      className="flex items-start justify-between gap-md rounded-card border border-outline-variant bg-surface p-md"
+                      className="flex flex-wrap items-start justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md"
                     >
-                      <div className="flex min-w-0 flex-col gap-xs">
+                      <div className="flex min-w-0 flex-1 flex-col gap-xs">
                         <p
                           className={cn(
-                            "text-title-md tabular-nums",
+                            "break-words text-title-md tabular-nums",
                             titleColor,
                             entry.saleVoided &&
                               entry.entryType === "debit" &&
@@ -354,11 +387,11 @@ export function CustomerDetailClient({
                             ? " (Voided)"
                             : ""}
                         </p>
-                        <p className="text-body-md text-on-surface-variant malayalam-text">
+                        <p className="break-words text-body-md text-on-surface-variant malayalam-text">
                           {metaParts.join(" • ")}
                         </p>
                         {entry.note && entry.entryType === "payment" && (
-                          <p className="text-body-md text-on-surface-variant malayalam-text">
+                          <p className="break-words text-body-md text-on-surface-variant malayalam-text">
                             {entry.note}
                           </p>
                         )}
@@ -366,7 +399,7 @@ export function CustomerDetailClient({
 
                       <span
                         className={cn(
-                          "shrink-0 text-label-md tabular-nums",
+                          "inline-flex shrink-0 items-center gap-xs text-label-md tabular-nums",
                           runningDue
                             ? "text-danger"
                             : runningAdv
@@ -374,11 +407,16 @@ export function CustomerDetailClient({
                               : "text-on-surface-variant",
                         )}
                       >
-                        {runningDue
-                          ? `${formatPaise(entry.runningBalancePaise)} due`
-                          : runningAdv
-                            ? `${formatPaise(Math.abs(entry.runningBalancePaise))} adv`
-                            : "Paid up"}
+                        {runningDue && (
+                          <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>
+                          {runningDue
+                            ? `${formatPaise(entry.runningBalancePaise)} due`
+                            : runningAdv
+                              ? `${formatPaise(Math.abs(entry.runningBalancePaise))} adv`
+                              : "Paid up"}
+                        </span>
                       </span>
                     </li>
                   );
@@ -411,15 +449,12 @@ export function CustomerDetailClient({
             saleVoided: false,
             runningBalancePaise: result.customerBalancePaise,
           };
-          setPaymentOverride((prev) => {
-            const existing =
-              prev && prev.baseSig === baseSig ? prev.entries : [];
-            const alreadyPresent = existing.some((e) => e.id === newEntry.id);
-            return {
-              baseSig,
-              balancePaise: result.customerBalancePaise,
-              entries: alreadyPresent ? existing : [newEntry, ...existing],
-            };
+          setOptimisticPayments((prev) => {
+            if (prev.some((p) => p.entry.id === newEntry.id)) return prev;
+            return [
+              { entry: newEntry, balanceAfterPaise: result.customerBalancePaise },
+              ...prev,
+            ];
           });
           setFeedback(
             result.replayed
@@ -452,17 +487,19 @@ export function CustomerDetailClient({
         onClose={() => setEditOpen(false)}
         onSaved={(saved) => {
           setCustomerOverride({
-            ...customer,
-            name: saved.name,
-            phone: saved.phone,
-            notes: saved.notes,
+            baseSig: serverCustSig,
+            customer: {
+              ...customer,
+              name: saved.name,
+              phone: saved.phone,
+              notes: saved.notes,
+            },
           });
           setFeedback("Customer details updated.");
           setEditOpen(false);
           router.refresh();
         }}
       />
-
     </div>
   );
 }

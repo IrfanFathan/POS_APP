@@ -38,6 +38,7 @@ describe("SellClient repeat last order", () => {
         initialRepeatOrder={{
           saleId: "sale-1",
           customerId: "cust-1",
+          customerFound: true,
           items: [
             {
               productId: "prod-1",

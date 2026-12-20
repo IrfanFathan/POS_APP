@@ -48,12 +48,12 @@ UI tasks must pass the UI task checklist in instruction.md.
 - [x] Thank you screen: due card, WhatsApp bill link, New Sale, sync error with Retry
 
 ## Phase 5: Customers and debit
-- [ ] Customer list with search, filters, total due
-- [ ] Customer detail: balance card, history timeline with running balance
-- [ ] Record payment sheet (cannot exceed balance without an Advance warning)
-- [ ] Repeat last order into a new cart at current prices, with a price-changed note
-- [ ] Remind sheet (WhatsApp, editable preview, disabled without phone)
-- [ ] Balance recompute check from ledger
+- [x] Customer list with search, filters, total due
+- [x] Customer detail: balance card, history timeline with running balance
+- [x] Record payment sheet (cannot exceed balance without an Advance warning)
+- [x] Repeat last order into a new cart at current prices, with a price-changed note
+- [x] Remind sheet (WhatsApp, editable preview, disabled without phone)
+- [x] Balance recompute check from ledger
 
 ## Phase 6: Reports and control
 - [ ] Reports: date range, staff filter, totals, mode cards, due card, top items chart with text labels, sales by staff, CSV export
@@ -97,6 +97,7 @@ UI tasks must pass the UI task checklist in instruction.md.
 - 2026-12-20: Phase 2 Task 6 — Built owner-only `/store` (`StoreDetailsForm`, `PATCH /api/store`, `lib/store/*`) and all-role `/profile` (`ProfileClient`, `POST /api/auth/change-pin` with scrypt verification + lockout failure tracking), loading skeletons (`role="status"`), grapheme-safe `getStaffInitials`, `malayalam-text` on `AppShell` subtitle, exact JSON media-type check in `request-guard.ts`, and tests; `typecheck`, `lint`, `vitest` (40 files, 135 tests), and `next build` pass; `ecc-react-reviewer`, `ecc-security-reviewer`, and `ecc-a11y-architect` approved.
 - 2026-12-20: Phase 3 — Built WebP <= 100 KB image pipeline (`lib/catalog/image-pipeline.ts`, `signed-images.ts`, `POST /api/products/image` with `Content-Length`/FourCC/UUID guards, `ProductImagePicker`), category manager (`/products/categories`, `/api/categories*`, Move Up/Down keyboard reorder, delete blocked with products), products list/create/edit (`/products`, `/products/new`, `/products/[id]`, `/api/products*`, price confirmation `BottomSheet`, read-only locked price & unit without `edit_price` + DB migration `20261220113000_guard_product_unit_permission.sql`), price history (`/products/[id]/history`), and `Chip`/`SegmentedControl`/`Switch`/`BottomSheet` polish; 45 pgTAP tests, 0 DB lint errors, 49 Vitest files (160 tests), `typecheck`, `lint`, and `next build` pass; `ecc-security-reviewer`, `ecc-react-reviewer`, and `ecc-a11y-architect` approved.
 - 2026-12-20: Phase 4 — Built atomic idempotent `create_sale` RPC (`20261220114500_create_sale_rpc.sql`, `20261220120500_create_sale_idempotency_and_hardening.sql`, `03_create_sale_rpc_test.sql`), `POST /api/sales`, `POST /api/customers`, `/sell` (`SellClient` with safe-area `CartBar`, 64px `Checkout`, 2-col grid, `WeightEntrySheet` with pinned line total & `Add to cart`, `CustomerPickerSheet` with inline `+ New customer`, `CartSheet` with permission-gated discount, Cash/UPI/Credit/Split, live due, Credit+Walk-in guard, idempotency key), and `/sell/thank-you/[id]` (`ThankYouClient` with due card, WhatsApp bill link, `Balance unavailable` guard, Print, `New Sale`, sync error `Retry`); 53 pgTAP tests, 0 DB lint errors, 54 Vitest files (172 tests), `typecheck`, `lint`, and `next build` pass; `ecc-a11y-architect`, `ecc-security-reviewer`, and `ecc-react-reviewer` approved.
+- 2026-12-20: Phase 5 — Built idempotent `record_customer_payment` & full-table `get_customer_ledger_summary` RPCs (`20261220123000_record_payment_rpc.sql`, `04_record_payment_rpc_test.sql`), `lib/customers/{validation,queries}.ts`, `PATCH /api/customers/[id]`, `POST /api/customers/[id]/payments`, duplicate-phone `409` handling in `POST /api/customers`, `/customers` (`CustomersListClient` + `CustomerFormSheet`), `/customers/[id]` (`CustomerDetailClient` with balance recompute check, IST date-grouped running balance timeline, `RecordPaymentSheet` with advance warning confirmation & ₹10L cap, `RemindCustomerSheet` with live editable WhatsApp link), and `Repeat last order` integration in `/sell` (`SellClient` at current prices with price-changed/skipped/inactive-customer notices); 70 pgTAP tests, 0 DB lint errors, 62 Vitest files (197 tests), `typecheck`, `lint`, and `next build` pass; `ecc-security-reviewer`, `ecc-react-reviewer`, and `ecc-a11y-architect` approved.
 
 ## Decisions
 - **Stitch exports (`design/`):** Extract `Desgin_Time/stitch_pos_design_system_development.zip` into `design/` as reference only. No screen PNGs exist, so use each screen's `code.html` as a layout guide only. Keep one copy of each unique product image (do not duplicate the 6 large PNGs). Exclude `design/` from `tsc`, `eslint`, Vitest, and the Next.js build.

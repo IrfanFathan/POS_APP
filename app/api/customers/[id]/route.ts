@@ -73,6 +73,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     })
     .eq("store_id", actor.storeId)
     .eq("id", id)
+    .eq("is_active", true)
     .select("id, name, phone, notes")
     .maybeSingle();
 

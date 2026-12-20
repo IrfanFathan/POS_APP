@@ -1,4 +1,4 @@
--- Phase 5: Idempotent payment recording RPC for customers and ledger integrity.
+-- Phase 5: Idempotent payment recording RPC + full-table ledger summary RPC.
 -- Append-only: only INSERT into public.ledger_entries; never UPDATE/DELETE.
 
 alter table public.ledger_entries
@@ -7,6 +7,42 @@ alter table public.ledger_entries
 create unique index if not exists ledger_entries_store_idempotency_key_idx
   on public.ledger_entries (store_id, idempotency_key)
   where idempotency_key is not null;
+
+create or replace function public.get_customer_ledger_summary(p_customer_id uuid)
+returns table (
+  total_entries bigint,
+  debit_sum bigint,
+  payment_sum bigint,
+  reversal_sum bigint,
+  computed_balance_paise bigint
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select
+    count(*)::bigint as total_entries,
+    coalesce(sum(case when le.entry_type = 'debit' then le.amount_paise else 0 end), 0)::bigint as debit_sum,
+    coalesce(sum(case when le.entry_type = 'payment' then le.amount_paise else 0 end), 0)::bigint as payment_sum,
+    coalesce(sum(case when le.entry_type = 'reversal' then le.amount_paise else 0 end), 0)::bigint as reversal_sum,
+    coalesce(
+      sum(
+        case
+          when le.entry_type = 'debit' then le.amount_paise
+          when le.entry_type in ('payment', 'reversal') then -le.amount_paise
+          else 0
+        end
+      ),
+      0
+    )::bigint as computed_balance_paise
+  from public.ledger_entries le
+  where le.store_id = public.current_store_id()
+    and le.customer_id = p_customer_id;
+$$;
+
+revoke execute on function public.get_customer_ledger_summary(uuid) from public, anon;
+grant execute on function public.get_customer_ledger_summary(uuid) to authenticated;
 
 create or replace function public.record_customer_payment(
   p_customer_id uuid,
@@ -36,6 +72,7 @@ declare
   v_entry_id uuid;
   v_created_at timestamptz;
   v_balance_paise bigint := 0;
+  v_constraint text;
 begin
   v_store_id := public.current_store_id();
   v_staff_id := public.current_staff_id();
@@ -50,20 +87,36 @@ begin
       using errcode = '22023';
   end if;
 
+  -- Validate payload BEFORE idempotency lookup so invalid inputs are never masked
+  if p_amount_paise is null or p_amount_paise <= 0 or p_amount_paise > 100000000 then
+    raise exception 'Payment amount must be between 1 and 100000000 paise'
+      using errcode = '22023';
+  end if;
+
+  if p_payment_mode is null or p_payment_mode not in ('cash', 'upi') then
+    raise exception 'Payment mode must be cash or upi'
+      using errcode = '22023';
+  end if;
+
+  if length(v_note) > 200 then
+    raise exception 'Note must be 200 characters or fewer'
+      using errcode = '22023';
+  end if;
+
+  -- Confirm customer belongs to this store (allow replay even if later deactivated)
   if not exists (
     select 1
       from public.customers c
      where c.store_id = v_store_id
        and c.id = p_customer_id
-       and c.is_active = true
   ) then
     raise exception 'Customer not found in store'
       using errcode = '23503';
   end if;
 
-  -- Check idempotency key first for flaky-network retries
+  -- Idempotency pre-check with strict customer, type, and payload equality
   if p_idempotency_key is not null then
-    select le.id, le.amount_paise, le.payment_mode, le.note, le.created_at
+    select le.id, le.customer_id, le.entry_type, le.amount_paise, le.payment_mode, le.note, le.created_at
       into v_existing
       from public.ledger_entries le
      where le.store_id = v_store_id
@@ -71,6 +124,15 @@ begin
      limit 1;
 
     if found then
+      if v_existing.entry_type is distinct from 'payment'
+         or v_existing.customer_id is distinct from p_customer_id
+         or v_existing.amount_paise is distinct from p_amount_paise
+         or v_existing.payment_mode is distinct from p_payment_mode
+         or v_existing.note is distinct from v_note then
+        raise exception 'Idempotency key already used with different payment details'
+          using errcode = '23505';
+      end if;
+
       v_balance_paise := public.get_customer_balance(p_customer_id);
       return query
       select
@@ -85,19 +147,16 @@ begin
     end if;
   end if;
 
-  if p_amount_paise is null or p_amount_paise <= 0 or p_amount_paise > 100000000 then
-    raise exception 'Payment amount must be between 1 and 100000000 paise'
-      using errcode = '22023';
-  end if;
-
-  if p_payment_mode is null or p_payment_mode not in ('cash', 'upi') then
-    raise exception 'Payment mode must be cash or upi'
-      using errcode = '22023';
-  end if;
-
-  if length(v_note) > 200 then
-    raise exception 'Note must be 200 characters or fewer'
-      using errcode = '22023';
+  -- Require active customer for new payments
+  if not exists (
+    select 1
+      from public.customers c
+     where c.store_id = v_store_id
+       and c.id = p_customer_id
+       and c.is_active = true
+  ) then
+    raise exception 'Customer not found in store'
+      using errcode = '23503';
   end if;
 
   begin
@@ -126,8 +185,9 @@ begin
     returning id, public.ledger_entries.created_at
     into v_entry_id, v_created_at;
   exception when unique_violation then
-    if p_idempotency_key is not null then
-      select le.id, le.amount_paise, le.payment_mode, le.note, le.created_at
+    get stacked diagnostics v_constraint = constraint_name;
+    if p_idempotency_key is not null and v_constraint = 'ledger_entries_store_idempotency_key_idx' then
+      select le.id, le.customer_id, le.entry_type, le.amount_paise, le.payment_mode, le.note, le.created_at
         into v_existing
         from public.ledger_entries le
        where le.store_id = v_store_id
@@ -135,6 +195,15 @@ begin
        limit 1;
 
       if found then
+        if v_existing.entry_type is distinct from 'payment'
+           or v_existing.customer_id is distinct from p_customer_id
+           or v_existing.amount_paise is distinct from p_amount_paise
+           or v_existing.payment_mode is distinct from p_payment_mode
+           or v_existing.note is distinct from v_note then
+          raise exception 'Idempotency key already used with different payment details'
+            using errcode = '23505';
+        end if;
+
         v_balance_paise := public.get_customer_balance(p_customer_id);
         return query
         select
@@ -167,4 +236,3 @@ $$;
 
 revoke execute on function public.record_customer_payment(uuid, integer, text, text, uuid) from public, anon;
 grant execute on function public.record_customer_payment(uuid, integer, text, text, uuid) to authenticated;
-

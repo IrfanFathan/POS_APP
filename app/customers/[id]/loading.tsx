@@ -14,8 +14,6 @@ export default function CustomerDetailLoading() {
       <Skeleton className="h-6 w-28" />
       <Skeleton className="h-20 w-full rounded-card" />
       <Skeleton className="h-20 w-full rounded-card" />
-      <span className="sr-only">Loading customer account...</span>
     </div>
   );
 }
-

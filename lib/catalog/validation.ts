@@ -65,12 +65,18 @@ export const updateProductSchema = z.object({
 });
 
 /**
- * Parses a rupee input string like "220" or "220.50" into exact integer paise.
- * Returns null if invalid or negative.
+ * Parses a rupee input string like "220", "220.50", or ".5" into exact integer paise.
+ * Returns null if invalid, negative, or above maxPaise.
  */
-export function parseRupeesToPaise(input: string): number | null {
-  const trimmed = input.trim();
+export function parseRupeesToPaise(
+  input: string,
+  maxPaise = 10_000_000,
+): number | null {
+  let trimmed = input.trim();
   if (!trimmed) return null;
+  if (trimmed.startsWith(".")) {
+    trimmed = `0${trimmed}`;
+  }
   if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return null;
 
   const [wholePart, fracPart = ""] = trimmed.split(".");
@@ -78,7 +84,7 @@ export function parseRupeesToPaise(input: string): number | null {
   const wholeRupees = Number.parseInt(wholePart, 10);
   const paiseFraction = Number.parseInt(fracPart.padEnd(2, "0"), 10);
   const total = wholeRupees * 100 + paiseFraction;
-  if (!Number.isSafeInteger(total) || total < 0 || total > 10_000_000) {
+  if (!Number.isSafeInteger(total) || total < 0 || total > maxPaise) {
     return null;
   }
   return total;

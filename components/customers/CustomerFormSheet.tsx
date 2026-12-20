@@ -44,6 +44,7 @@ function CustomerFormFields({
   const nameId = useId();
   const phoneId = useId();
   const notesId = useId();
+  const submittingRef = useRef(false);
 
   const [name, setName] = useState(
     mode === "edit" && initialCustomer ? initialCustomer.name : "",
@@ -56,11 +57,16 @@ function CustomerFormFields({
   const [notes, setNotes] = useState(
     mode === "edit" && initialCustomer ? initialCustomer.notes : "",
   );
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    phone?: string;
+    notes?: string;
+  }>({});
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (saving) return;
+    if (submittingRef.current) return;
 
     const parsed = updateCustomerSchema.safeParse({
       name,
@@ -68,12 +74,27 @@ function CustomerFormFields({
       notes,
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check customer details.");
+      const nextFieldErrors: { name?: string; phone?: string; notes?: string } =
+        {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0];
+        if (key === "name" && !nextFieldErrors.name) {
+          nextFieldErrors.name = issue.message;
+        } else if (key === "phone" && !nextFieldErrors.phone) {
+          nextFieldErrors.phone = issue.message;
+        } else if (key === "notes" && !nextFieldErrors.notes) {
+          nextFieldErrors.notes = issue.message;
+        }
+      }
+      setFieldErrors(nextFieldErrors);
+      setFormError(parsed.error.issues[0]?.message ?? "Check customer details.");
       return;
     }
 
+    submittingRef.current = true;
     onSavingChange(true);
-    setError(null);
+    setFormError(null);
+    setFieldErrors({});
 
     try {
       const endpoint =
@@ -110,7 +131,7 @@ function CustomerFormFields({
       } | null;
 
       if (!response.ok || !payload?.customer) {
-        setError(
+        setFormError(
           payload?.error ?? "Could not save customer. Check your connection.",
         );
         return;
@@ -123,8 +144,11 @@ function CustomerFormFields({
         notes: payload.customer.notes ?? "",
       });
     } catch {
-      setError("Could not save customer. Check your internet and try again.");
+      setFormError(
+        "Could not save customer. Check your internet and try again.",
+      );
     } finally {
+      submittingRef.current = false;
       onSavingChange(false);
     }
   }
@@ -136,7 +160,7 @@ function CustomerFormFields({
       noValidate
       className="flex flex-col gap-md"
     >
-      {error && <Alert variant="danger">{error}</Alert>}
+      {formError && <Alert variant="danger">{formError}</Alert>}
 
       <TextField
         ref={nameRef}
@@ -144,9 +168,13 @@ function CustomerFormFields({
         label="Customer name"
         placeholder="e.g. Rahim Hotel"
         value={name}
+        error={fieldErrors.name}
         onChange={(e) => {
           setName(e.target.value);
-          if (error) setError(null);
+          if (fieldErrors.name) {
+            setFieldErrors((prev) => ({ ...prev, name: undefined }));
+          }
+          if (formError) setFormError(null);
         }}
         maxLength={80}
         autoComplete="name"
@@ -161,9 +189,13 @@ function CustomerFormFields({
         type="tel"
         inputMode="tel"
         value={phone}
+        error={fieldErrors.phone}
         onChange={(e) => {
           setPhone(e.target.value);
-          if (error) setError(null);
+          if (fieldErrors.phone) {
+            setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+          }
+          if (formError) setFormError(null);
         }}
         maxLength={24}
         autoComplete="tel"
@@ -184,8 +216,13 @@ function CustomerFormFields({
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. Morning delivery before 8 AM"
             disabled={saving}
-            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
           />
+          {fieldErrors.notes && (
+            <p role="alert" className="text-label-md text-danger">
+              {fieldErrors.notes}
+            </p>
+          )}
         </div>
       )}
     </form>
@@ -205,7 +242,7 @@ export function CustomerFormSheet({
 
   const title = mode === "edit" ? "Edit customer" : "Add customer";
   const submitLabel = mode === "edit" ? "Save changes" : "Add customer";
-  const formKey = `${mode}-${initialCustomer?.id ?? "new"}-${initialCustomer?.name ?? ""}-${initialCustomer?.phone ?? ""}-${initialCustomer?.notes ?? ""}`;
+  const entityKey = `${mode}-${initialCustomer?.id ?? "new"}`;
 
   return (
     <BottomSheet
@@ -216,22 +253,24 @@ export function CustomerFormSheet({
       title={title}
       initialFocusRef={nameRef}
       disableClose={saving}
+      closeOnBackdropClick={!saving}
       footer={
         <Button
           type="submit"
           form={formId}
-          variant="primary"
+          variant={mode === "edit" ? "commit" : "primary"}
           size="lg"
           fullWidth
-          disabled={saving}
+          isLoading={saving}
+          loadingText="Saving..."
         >
-          {saving ? "Saving..." : submitLabel}
+          {submitLabel}
         </Button>
       }
     >
       {isOpen && (
         <CustomerFormFields
-          key={formKey}
+          key={entityKey}
           mode={mode}
           initialCustomer={initialCustomer}
           nameRef={nameRef}

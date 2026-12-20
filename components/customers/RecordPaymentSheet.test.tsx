@@ -39,10 +39,10 @@ describe("RecordPaymentSheet", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Payment amount")).toHaveValue("1200");
+    expect(screen.getByLabelText("Payment amount in rupees")).toHaveValue("1200");
 
     await user.click(screen.getByRole("button", { name: "Half (₹600)" }));
-    expect(screen.getByLabelText("Payment amount")).toHaveValue("600");
+    expect(screen.getByLabelText("Payment amount in rupees")).toHaveValue("600");
 
     await user.click(screen.getByRole("button", { name: "UPI" }));
     await user.type(
@@ -97,7 +97,7 @@ describe("RecordPaymentSheet", () => {
       />,
     );
 
-    const input = screen.getByLabelText("Payment amount");
+    const input = screen.getByLabelText("Payment amount in rupees");
     await user.clear(input);
     await user.type(input, "1500");
 
@@ -112,6 +112,45 @@ describe("RecordPaymentSheet", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByLabelText(/Record ₹300 as advance/i));
+    await user.click(screen.getByRole("button", { name: "Save payment" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onRecorded).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts payments above ₹1,00,000 up to ₹10,00,000", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          entry: {
+            id: "entry-3",
+            amountPaise: 15_000_000,
+            paymentMode: "cash",
+            note: "",
+            createdAt: "2026-12-20T10:00:00Z",
+          },
+          customerBalancePaise: 0,
+          replayed: false,
+        }),
+        { status: 201, headers: { "content-type": "application/json" } },
+      ),
+    );
+    const onRecorded = vi.fn();
+
+    render(
+      <RecordPaymentSheet
+        isOpen
+        customerId="cust-1"
+        customerName="Mega Caterer"
+        currentBalancePaise={15_000_000}
+        onClose={vi.fn()}
+        onRecorded={onRecorded}
+      />,
+    );
+
+    expect(screen.getByLabelText("Payment amount in rupees")).toHaveValue(
+      "150000",
+    );
     await user.click(screen.getByRole("button", { name: "Save payment" }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onRecorded).toHaveBeenCalledTimes(1);

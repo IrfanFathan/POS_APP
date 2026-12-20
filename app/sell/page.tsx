@@ -1,12 +1,10 @@
-import { z } from "zod";
 import { AppShell } from "@/components/layout/AppShell";
 import { SellClient } from "@/components/sales/SellClient";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireActiveStaff } from "@/lib/auth/session";
 import { getRepeatOrderForSell } from "@/lib/customers/queries";
+import { uuidParamSchema } from "@/lib/customers/validation";
 import { getSellScreenData } from "@/lib/sales/queries";
-
-const uuidSchema = z.uuid();
 
 type Props = {
   searchParams: Promise<{ repeatSale?: string; customerId?: string }>;
@@ -25,16 +23,22 @@ export default async function SellPage({ searchParams }: Props) {
     !error &&
     params.repeatSale &&
     params.customerId &&
-    uuidSchema.safeParse(params.repeatSale).success &&
-    uuidSchema.safeParse(params.customerId).success
+    uuidParamSchema.safeParse(params.repeatSale).success &&
+    uuidParamSchema.safeParse(params.customerId).success
   ) {
+    const activeCustomerIds = new Set(customers.map((c) => c.id));
     initialRepeatOrder = await getRepeatOrderForSell(
       staff.storeId,
       params.repeatSale,
       params.customerId,
       products,
+      activeCustomerIds,
     );
   }
+
+  const sellKey = initialRepeatOrder
+    ? `repeat:${initialRepeatOrder.saleId}:${initialRepeatOrder.customerId}`
+    : "default";
 
   return (
     <AppShell
@@ -43,6 +47,7 @@ export default async function SellPage({ searchParams }: Props) {
       subtitle={`Counter • ${staff.name}`}
     >
       <SellClient
+        key={sellKey}
         initialCategories={categories}
         initialProducts={products}
         initialCustomers={customers}
