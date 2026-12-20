@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 import { cn } from "@/lib/cn";
 import { useDialogFocus } from "@/lib/use-dialog-focus";
@@ -44,6 +44,15 @@ export function BottomSheet({
     containerRef: sheetRef,
     initialFocusRef,
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
 
   if (!isOpen) {
     return null;
@@ -104,7 +113,7 @@ export function BottomSheet({
               aria-label={closeLabel}
               disabled={disableClose}
               onClick={onClose}
-              className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface text-on-surface hover:bg-surface-container"
+              className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface text-on-surface hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>

@@ -26,7 +26,7 @@ export function AppShell({
   const navItems = getBottomNavItems(staff);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background md:max-w-3xl lg:max-w-5xl">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-sm bg-primary px-lg text-on-primary shadow-sm safe-top-header [&_a:focus-visible]:outline-on-primary [&_button:focus-visible]:outline-on-primary">
         <div className="flex min-w-0 items-center gap-sm">
           {backHref && (

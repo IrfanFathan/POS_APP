@@ -285,7 +285,7 @@ export function ProductsListClient({
                 {group.categoryName}
               </h2>
 
-              <ul className="flex flex-col gap-sm">
+              <ul className="grid grid-cols-1 gap-sm md:grid-cols-2">
                 {group.items.map((product) => {
                   const hasValidImg = Boolean(
                     product.imageUrl &&
@@ -306,7 +306,7 @@ export function ProductsListClient({
                     >
                       <Link
                         href={`/products/${product.id}`}
-                        className="flex min-h-touch-min min-w-0 flex-1 items-center gap-md rounded-button"
+                        className="flex min-h-touch-min min-w-[10.5rem] flex-1 items-center gap-md rounded-button"
                       >
                         <img
                           src={imgSrc}

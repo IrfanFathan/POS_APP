@@ -282,7 +282,7 @@ export function SellClient({
         {filteredProducts.length === 1 ? "product" : "products"} shown
       </p>
 
-      {/* 2-Column Product Grid */}
+      {/* Responsive Product Grid (2-col phone, 3-col tablet, 4-col landscape) */}
       {filteredProducts.length === 0 ? (
         <EmptyState
           icon={<Package className="h-6 w-6" aria-hidden="true" />}
@@ -290,7 +290,7 @@ export function SellClient({
           description="Add active products in the Products tab to start selling."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-md min-[320px]:grid-cols-2">
+        <div className="grid grid-cols-1 gap-md min-[320px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {filteredProducts.map((product) => {
             const hasValidImg = Boolean(
               product.imageUrl && failedUrls[product.id] !== product.imageUrl,
@@ -340,9 +340,9 @@ export function SellClient({
         </div>
       )}
 
-      {/* Sticky CartBar sitting cleanly above BottomNav (safe-area aware) */}
+      {/* Sticky CartBar sitting cleanly above BottomNav (safe-area & 200%-zoom aware) */}
       {cartItems.length > 0 && (
-        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-20 mx-auto w-full max-w-md border-t border-outline-variant bg-surface px-lg py-sm shadow-upward">
+        <div className="fixed bottom-[var(--bottom-nav-height,calc(4rem+env(safe-area-inset-bottom)))] left-0 right-0 z-20 mx-auto w-full max-w-md border-t border-outline-variant bg-surface px-lg py-sm shadow-upward md:max-w-3xl lg:max-w-5xl">
           <div className="flex flex-wrap items-center justify-between gap-sm">
             <div
               aria-live="polite"

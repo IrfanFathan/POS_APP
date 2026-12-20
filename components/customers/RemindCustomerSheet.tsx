@@ -44,7 +44,9 @@ function RemindForm({
   return (
     <div className="flex flex-col gap-md">
       {!displayPhone && (
-        <Alert variant="info">No phone number saved for this customer.</Alert>
+        <div id={hintId}>
+          <Alert variant="info">No phone number saved for this customer.</Alert>
+        </div>
       )}
 
       {displayPhone && (

@@ -3,6 +3,7 @@ import {
   ChevronRight,
   FolderTree,
   History,
+  MessageCircle,
   Printer,
   Store,
   User,
@@ -15,6 +16,7 @@ import { NoPermission } from "@/components/layout/NoPermission";
 import { RoleBadge } from "@/components/staff/RoleBadge";
 import { canAccessRoute } from "@/lib/auth/permissions";
 import { checkRouteAccess } from "@/lib/auth/session";
+import { getStaffInitials } from "@/lib/auth/staff-validation";
 
 export const metadata: Metadata = {
   title: "More — Chicken Shop POS",
@@ -31,11 +33,7 @@ export default async function MorePage() {
     );
   }
 
-  const initials = staff.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  const initials = getStaffInitials(staff.name);
 
   const showReportsLink = canAccessRoute(staff, "reports");
 
@@ -54,7 +52,7 @@ export default async function MorePage() {
               {initials || "ST"}
             </div>
             <div className="flex min-w-0 flex-col">
-              <span className="truncate text-title-lg text-on-surface">
+              <span className="break-words text-title-lg text-on-surface malayalam-text">
                 {staff.name}
               </span>
               <span className="truncate text-body-md text-on-surface-variant tabular-nums">
@@ -71,14 +69,14 @@ export default async function MorePage() {
         >
           <Link
             href="/profile"
-            className="flex min-h-[60px] items-center justify-between px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
+            className="flex min-h-[60px] items-center justify-between gap-sm px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
           >
-            <span className="flex items-center gap-md text-title-md text-on-surface">
-              <User className="h-5 w-5 text-primary" aria-hidden="true" />
-              <span>Profile &amp; change PIN</span>
+            <span className="flex min-w-0 items-center gap-md text-title-md text-on-surface">
+              <User className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="break-words">Profile &amp; change PIN</span>
             </span>
             <ChevronRight
-              className="h-5 w-5 text-on-surface-variant"
+              className="h-5 w-5 shrink-0 text-on-surface-variant"
               aria-hidden="true"
             />
           </Link>
@@ -87,34 +85,51 @@ export default async function MorePage() {
             <>
               <Link
                 href="/staff"
-                className="flex min-h-[60px] items-center justify-between px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
+                className="flex min-h-[60px] items-center justify-between gap-sm px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
               >
-                <span className="flex items-center gap-md text-title-md text-on-surface">
+                <span className="flex min-w-0 items-center gap-md text-title-md text-on-surface">
                   <BadgeCheck
-                    className="h-5 w-5 text-primary"
+                    className="h-5 w-5 shrink-0 text-primary"
                     aria-hidden="true"
                   />
-                  <span>Staff</span>
+                  <span className="break-words">Staff</span>
                 </span>
                 <ChevronRight
-                  className="h-5 w-5 text-on-surface-variant"
+                  className="h-5 w-5 shrink-0 text-on-surface-variant"
                   aria-hidden="true"
                 />
               </Link>
 
               <Link
                 href="/store"
-                className="flex min-h-[60px] items-center justify-between px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
+                className="flex min-h-[60px] items-center justify-between gap-sm px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
               >
-                <span className="flex items-center gap-md text-title-md text-on-surface">
+                <span className="flex min-w-0 items-center gap-md text-title-md text-on-surface">
                   <Store
-                    className="h-5 w-5 text-primary"
+                    className="h-5 w-5 shrink-0 text-primary"
                     aria-hidden="true"
                   />
-                  <span>Store details</span>
+                  <span className="break-words">Store details</span>
                 </span>
                 <ChevronRight
-                  className="h-5 w-5 text-on-surface-variant"
+                  className="h-5 w-5 shrink-0 text-on-surface-variant"
+                  aria-hidden="true"
+                />
+              </Link>
+
+              <Link
+                href="/more/whatsapp"
+                className="flex min-h-[60px] items-center justify-between gap-sm px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
+              >
+                <span className="flex min-w-0 items-center gap-md text-title-md text-on-surface">
+                  <MessageCircle
+                    className="h-5 w-5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span className="break-words">WhatsApp &amp; bill settings</span>
+                </span>
+                <ChevronRight
+                  className="h-5 w-5 shrink-0 text-on-surface-variant"
                   aria-hidden="true"
                 />
               </Link>
@@ -123,17 +138,17 @@ export default async function MorePage() {
 
           <Link
             href="/products"
-            className="flex min-h-[60px] items-center justify-between px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
+            className="flex min-h-[60px] items-center justify-between gap-sm px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
           >
-            <span className="flex items-center gap-md text-title-md text-on-surface">
+            <span className="flex min-w-0 items-center gap-md text-title-md text-on-surface">
               <FolderTree
-                className="h-5 w-5 text-primary"
+                className="h-5 w-5 shrink-0 text-primary"
                 aria-hidden="true"
               />
-              <span>Products &amp; categories</span>
+              <span className="break-words">Products &amp; categories</span>
             </span>
             <ChevronRight
-              className="h-5 w-5 text-on-surface-variant"
+              className="h-5 w-5 shrink-0 text-on-surface-variant"
               aria-hidden="true"
             />
           </Link>
@@ -141,25 +156,32 @@ export default async function MorePage() {
           {showReportsLink && (
             <Link
               href="/reports"
-              className="flex min-h-[60px] items-center justify-between px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
+              className="flex min-h-[60px] items-center justify-between gap-sm px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
             >
-              <span className="flex items-center gap-md text-title-md text-on-surface">
-                <History className="h-5 w-5 text-primary" aria-hidden="true" />
-                <span>Sales &amp; reports</span>
+              <span className="flex min-w-0 items-center gap-md text-title-md text-on-surface">
+                <History className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                <span className="break-words">Sales &amp; reports</span>
               </span>
               <ChevronRight
-                className="h-5 w-5 text-on-surface-variant"
+                className="h-5 w-5 shrink-0 text-on-surface-variant"
                 aria-hidden="true"
               />
             </Link>
           )}
 
-          <div className="flex min-h-[60px] items-center justify-between px-lg py-md text-on-surface-variant first:rounded-t-card last:rounded-b-card">
-            <span className="flex items-center gap-md text-title-md">
-              <Printer className="h-5 w-5" aria-hidden="true" />
-              <span>Printer (Coming later)</span>
+          <Link
+            href="/more/printer"
+            className="flex min-h-[60px] items-center justify-between gap-sm px-lg py-md first:rounded-t-card last:rounded-b-card hover:bg-surface-container"
+          >
+            <span className="flex min-w-0 items-center gap-md text-title-md text-on-surface">
+              <Printer className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="break-words">Printer (Coming later)</span>
             </span>
-          </div>
+            <ChevronRight
+              className="h-5 w-5 shrink-0 text-on-surface-variant"
+              aria-hidden="true"
+            />
+          </Link>
         </section>
 
         <LogoutButton />

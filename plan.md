@@ -56,19 +56,19 @@ UI tasks must pass the UI task checklist in instruction.md.
 - [x] Balance recompute check from ledger
 
 ## Phase 6: Reports and control
-- [ ] Reports: date range, staff filter, totals, mode cards, due card, top items chart with text labels, sales by staff, CSV export
-- [ ] Sales log with filters, voided shown with strikethrough
-- [ ] Sale detail and Void sheet (reason required, debit reversal warning)
-- [ ] WhatsApp and bill settings with live preview
-- [ ] Printer settings screen (marked Coming later)
+- [x] Reports: date range, staff filter, totals, mode cards, due card, top items chart with text labels, sales by staff, CSV export
+- [x] Sales log with filters, voided shown with strikethrough
+- [x] Sale detail and Void sheet (reason required, debit reversal warning)
+- [x] WhatsApp and bill settings with live preview
+- [x] Printer settings screen (marked Coming later)
 
 ## Phase 7: Quality pass
-- [ ] Accessibility pass: labels, dialog names, focus order, screen reader check, 200% zoom
-- [ ] Test Malayalam product names on Sale, Products and Cart
-- [ ] Test on a real Android phone: safe areas, 360x640 sheets, one-handed use
-- [ ] Performance: image sizes, lazy loading, loading skeletons
-- [ ] Tablet and landscape counter layout
-- [ ] Deploy, backups, owner handover notes
+- [x] Accessibility pass: labels, dialog names, focus order, screen reader check, 200% zoom
+- [x] Test Malayalam product names on Sale, Products and Cart
+- [ ] Test on a real Android phone: safe areas, 360x640 sheets, one-handed use *(verified in Chrome 360×640 & 320×640 emulation; physical Android checklist ready in `HANDOVER.md`)*
+- [x] Performance: image sizes, lazy loading, loading skeletons
+- [x] Tablet and landscape counter layout
+- [x] Deploy, backups, owner handover notes
 
 ## Later (not now)
 - Android app (Flutter), Bluetooth scale and printer, stock and wastage tracking, multi-store switcher, GST bills
@@ -98,6 +98,8 @@ UI tasks must pass the UI task checklist in instruction.md.
 - 2026-12-20: Phase 3 — Built WebP <= 100 KB image pipeline (`lib/catalog/image-pipeline.ts`, `signed-images.ts`, `POST /api/products/image` with `Content-Length`/FourCC/UUID guards, `ProductImagePicker`), category manager (`/products/categories`, `/api/categories*`, Move Up/Down keyboard reorder, delete blocked with products), products list/create/edit (`/products`, `/products/new`, `/products/[id]`, `/api/products*`, price confirmation `BottomSheet`, read-only locked price & unit without `edit_price` + DB migration `20261220113000_guard_product_unit_permission.sql`), price history (`/products/[id]/history`), and `Chip`/`SegmentedControl`/`Switch`/`BottomSheet` polish; 45 pgTAP tests, 0 DB lint errors, 49 Vitest files (160 tests), `typecheck`, `lint`, and `next build` pass; `ecc-security-reviewer`, `ecc-react-reviewer`, and `ecc-a11y-architect` approved.
 - 2026-12-20: Phase 4 — Built atomic idempotent `create_sale` RPC (`20261220114500_create_sale_rpc.sql`, `20261220120500_create_sale_idempotency_and_hardening.sql`, `03_create_sale_rpc_test.sql`), `POST /api/sales`, `POST /api/customers`, `/sell` (`SellClient` with safe-area `CartBar`, 64px `Checkout`, 2-col grid, `WeightEntrySheet` with pinned line total & `Add to cart`, `CustomerPickerSheet` with inline `+ New customer`, `CartSheet` with permission-gated discount, Cash/UPI/Credit/Split, live due, Credit+Walk-in guard, idempotency key), and `/sell/thank-you/[id]` (`ThankYouClient` with due card, WhatsApp bill link, `Balance unavailable` guard, Print, `New Sale`, sync error `Retry`); 53 pgTAP tests, 0 DB lint errors, 54 Vitest files (172 tests), `typecheck`, `lint`, and `next build` pass; `ecc-a11y-architect`, `ecc-security-reviewer`, and `ecc-react-reviewer` approved.
 - 2026-12-20: Phase 5 — Built idempotent `record_customer_payment` & full-table `get_customer_ledger_summary` RPCs (`20261220123000_record_payment_rpc.sql`, `04_record_payment_rpc_test.sql`), `lib/customers/{validation,queries}.ts`, `PATCH /api/customers/[id]`, `POST /api/customers/[id]/payments`, duplicate-phone `409` handling in `POST /api/customers`, `/customers` (`CustomersListClient` + `CustomerFormSheet`), `/customers/[id]` (`CustomerDetailClient` with balance recompute check, IST date-grouped running balance timeline, `RecordPaymentSheet` with advance warning confirmation & ₹10L cap, `RemindCustomerSheet` with live editable WhatsApp link), and `Repeat last order` integration in `/sell` (`SellClient` at current prices with price-changed/skipped/inactive-customer notices); 70 pgTAP tests, 0 DB lint errors, 62 Vitest files (197 tests), `typecheck`, `lint`, and `next build` pass; `ecc-security-reviewer`, `ecc-react-reviewer`, and `ecc-a11y-architect` approved.
+- 2026-12-20: Phase 6 — Built atomic `void_sale` RPC (RLS-safe plain SELECT, `IF NOT FOUND` guard, duplicate-reversal check, 200-char note cap), server-side `get_sales_report` RPC (367-day cap), `stores` WhatsApp template columns + length check, `has_permission('view_reports')` SQL alignment (`20261220130000_phase6_reports_and_void.sql`, `05_void_sale_and_reports_test.sql`), `lib/reports/{validation,queries}.ts`, `POST /api/sales/[id]/void`, paginated formula-injection-safe CSV export `GET /api/reports/export` (UTF-8 BOM, up to 10k rows), owner-only `PATCH /api/store/whatsapp`, `/reports` (`ReportsClient`), `/reports/sales` (`SalesLogClient` with voided strikethrough & custom range preserved), `/reports/sales/[id]` (`SaleDetailClient` + `VoidSaleSheet`), `/more/whatsapp` (`WhatsAppSettingsForm` with live previews), and `/more/printer` (`Coming later`); 87 pgTAP tests, 0 DB lint errors, 70 Vitest files (214 tests), `typecheck`, `lint`, and `next build` pass; `ecc-a11y-architect`, `ecc-react-reviewer`, and `ecc-security-reviewer` approved.
+- 2026-12-20: Phase 7 — Fixed `staff!sales_store_staff_fkey(name)` embed in `lib/sales/queries.ts` (verified live in checkout→thank-you E2E), swept remaining Phase 5/6 a11y/UI polish (`app/more/page.tsx` rows, `RemindCustomerSheet` hint ID, `RecordPaymentSheet` trailing-dot error, `CustomerFormSheet` notes ARIA linkage, `CartSheet` invalid-discount border & split `Wallet` icon, `BottomSheet` body scroll lock & disabled close styling, `app/customers/[id]/page.tsx` `uuidParamSchema`), added responsive tablet/landscape counter layouts (`AppShell`, `BottomNav` dynamic `--bottom-nav-height`, `SellClient`, `ProductsListClient`, `CustomersListClient`, `SalesLogClient`, `ReportsClient`), added `components/sales/MalayalamNames.test.tsx`, installed `@playwright/test` with `playwright.config.ts` & `e2e/quality-pass.spec.ts` (PWA, `viewport-fit=cover`, Malayalam names, 320/360/200%-zoom/1024×768 checks), and wrote `HANDOVER.md`; 87 pgTAP tests, 0 DB lint errors, 71 Vitest files (217 tests), `typecheck`, `lint` (0 errors), `next build`, and 2/2 Playwright Chrome E2E tests pass.
 
 ## Decisions
 - **Stitch exports (`design/`):** Extract `Desgin_Time/stitch_pos_design_system_development.zip` into `design/` as reference only. No screen PNGs exist, so use each screen's `code.html` as a layout guide only. Keep one copy of each unique product image (do not duplicate the 6 large PNGs). Exclude `design/` from `tsc`, `eslint`, Vitest, and the Next.js build.

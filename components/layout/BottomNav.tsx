@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 import type { BottomNavItem } from "@/lib/auth/permissions";
 
@@ -41,14 +42,39 @@ function NavIcon({ itemKey }: { itemKey: BottomNavItem["key"] }) {
 
 export function BottomNav({ items }: Props) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const syncHeight = () => {
+      const height = Math.ceil(el.getBoundingClientRect().height);
+      if (height > 0) {
+        document.documentElement.style.setProperty(
+          "--bottom-nav-height",
+          `${height}px`,
+        );
+      }
+    };
+    syncHeight();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--bottom-nav-height");
+    };
+  }, [items.length]);
+
   if (items.length === 0) return null;
 
   const gridColsClass = GRID_COLS_BY_COUNT[items.length] ?? "grid-cols-5";
 
   return (
     <nav
+      ref={navRef}
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-outline-variant bg-surface shadow-upward pb-safe"
+      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-outline-variant bg-surface shadow-upward pb-safe md:max-w-3xl lg:max-w-5xl"
     >
       <div className={cn("grid items-center gap-0.5 px-xs py-xs", gridColsClass)}>
         {items.map((item) => {

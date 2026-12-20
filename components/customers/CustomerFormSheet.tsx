@@ -44,6 +44,7 @@ function CustomerFormFields({
   const nameId = useId();
   const phoneId = useId();
   const notesId = useId();
+  const notesErrorId = useId();
   const submittingRef = useRef(false);
 
   const [name, setName] = useState(
@@ -216,10 +217,16 @@ function CustomerFormFields({
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. Morning delivery before 8 AM"
             disabled={saving}
-            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
+            aria-invalid={fieldErrors.notes ? true : undefined}
+            aria-describedby={fieldErrors.notes ? notesErrorId : undefined}
+            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
           />
           {fieldErrors.notes && (
-            <p role="alert" className="text-label-md text-danger">
+            <p
+              id={notesErrorId}
+              role="alert"
+              className="text-label-md text-danger"
+            >
               {fieldErrors.notes}
             </p>
           )}

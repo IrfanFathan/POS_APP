@@ -12,7 +12,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
-    exclude: ["node_modules", ".next", "design/**", "Desgin_Time/**"],
+    exclude: ["node_modules", ".next", "e2e/**", "design/**", "Desgin_Time/**"],
   },
 });
 

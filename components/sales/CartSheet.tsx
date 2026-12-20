@@ -11,6 +11,7 @@ import {
   Split,
   Trash2,
   User,
+  Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState } from "react";
@@ -443,7 +444,10 @@ export function CartSheet({
                           event.target.value.replace(/[^0-9.]/g, ""),
                         );
                       }}
-                      className="min-h-touch-min w-24 rounded-button border border-outline bg-surface px-md py-sm text-right text-label-lg text-on-surface tabular-nums focus:border-primary"
+                      className={cn(
+                        "min-h-touch-min w-24 rounded-button border bg-surface px-md py-sm text-right text-label-lg text-on-surface tabular-nums focus:border-primary",
+                        discountInvalid ? "border-danger" : "border-outline",
+                      )}
                     />
                     <div className="min-w-[100px]">
                       <SegmentedControl
@@ -499,7 +503,7 @@ export function CartSheet({
                       "flex min-h-[64px] flex-col items-center justify-center gap-xs rounded-button border px-xs py-sm text-label-md transition-colors duration-state-change",
                       selected
                         ? "border-2 border-primary bg-primary-container text-on-primary-container"
-                        : "border-outline-variant bg-surface text-on-surface hover:bg-surface-container",
+                        : "border-outline bg-surface text-on-surface hover:bg-surface-container",
                     )}
                   >
                     <span className="flex items-center gap-xs">
@@ -548,11 +552,14 @@ export function CartSheet({
                   </span>
                   <span
                     className={cn(
-                      "text-title-lg font-bold",
+                      "inline-flex items-center gap-xs text-title-lg font-bold",
                       duePaise > 0 ? "text-danger" : "text-success",
                     )}
                   >
-                    {formatPaise(duePaise)}
+                    {duePaise > 0 && (
+                      <Wallet className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{formatPaise(duePaise)}</span>
                   </span>
                 </div>
               </div>

@@ -191,7 +191,7 @@ export async function getSaleReceiptData(
     supabase
       .from("sales")
       .select(
-        "id, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, created_at, staff(name), customers(name, phone)",
+        "id, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, created_at, staff!sales_store_staff_fkey(name), customers(name, phone)",
       )
       .eq("store_id", storeId)
       .eq("id", saleId)

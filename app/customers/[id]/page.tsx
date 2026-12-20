@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { z } from "zod";
 import { CustomerDetailClient } from "@/components/customers/CustomerDetailClient";
 import { AppShell } from "@/components/layout/AppShell";
 import { NoPermission } from "@/components/layout/NoPermission";
 import { EmptyState } from "@/components/ui";
 import { checkRouteAccess } from "@/lib/auth/session";
 import { getCustomerDetail } from "@/lib/customers/queries";
-import { formatDisplayPhone } from "@/lib/customers/validation";
+import {
+  formatDisplayPhone,
+  uuidParamSchema,
+} from "@/lib/customers/validation";
 
 export const metadata: Metadata = {
   title: "Customer — Chicken Shop POS",
 };
-
-const uuidSchema = z.uuid();
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -35,7 +35,7 @@ export default async function CustomerDetailPage({ params }: Props) {
     );
   }
 
-  if (!uuidSchema.safeParse(id).success) {
+  if (!uuidParamSchema.safeParse(id).success) {
     return (
       <AppShell
         staff={staff}

@@ -78,9 +78,12 @@ function RecordPaymentForm({
     [rawAmount],
   );
   const amountPaise = parsedPaise ?? 0;
+  const trimmedRaw = rawAmount.trim();
+  const hasTrailingDot = /^\d+\.$/.test(trimmedRaw);
   const amountTooLarge =
-    rawAmount.trim() !== "" &&
-    rawAmount.trim() !== "." &&
+    trimmedRaw !== "" &&
+    trimmedRaw !== "." &&
+    !hasTrailingDot &&
     parsedPaise === null;
 
   const owedPaise = Math.max(0, currentBalancePaise);
@@ -132,6 +135,10 @@ function RecordPaymentForm({
     event.preventDefault();
     if (submittingRef.current) return;
 
+    if (hasTrailingDot) {
+      setError("Enter a valid payment amount.");
+      return;
+    }
     if (amountTooLarge) {
       setError(`Payment amount cannot exceed ${formatPaise(MAX_PAYMENT_PAISE)}.`);
       return;

@@ -194,7 +194,7 @@ export function CustomersListClient({
           }
         />
       ) : (
-        <ul className="flex flex-col gap-sm">
+        <ul className="grid grid-cols-1 gap-sm md:grid-cols-2">
           {filteredCustomers.map((customer) => {
             const hasDue = customer.balancePaise > 0;
             const hasAdvance = customer.balancePaise < 0;
@@ -205,7 +205,7 @@ export function CustomersListClient({
                   href={`/customers/${customer.id}`}
                   className="flex min-h-16 flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md transition-colors duration-state-change hover:bg-surface-container active:scale-[0.99]"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-md">
+                  <div className="flex min-w-[10.5rem] flex-1 items-center gap-md">
                     <div
                       aria-hidden="true"
                       className={cn(
