@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import {
+  generateTemporaryPin,
+  getDefaultPermissionsForRole,
+  getStaffInitials,
+  normalizeStaffPermissionsForRole,
+} from "./staff-validation";
+
+describe("staff-validation", () => {
+  it("enforces owner locked-on and cashier restrictions when normalizing permissions", () => {
+    expect(
+      normalizeStaffPermissionsForRole("owner", {
+        canEditPrice: false,
+        canVoid: false,
+        canDiscount: false,
+        canViewReports: false,
+      }),
+    ).toEqual({
+      canEditPrice: true,
+      canVoid: true,
+      canDiscount: true,
+      canViewReports: true,
+    });
+
+    expect(
+      normalizeStaffPermissionsForRole("cashier", {
+        canEditPrice: true,
+        canVoid: true,
+        canDiscount: true,
+        canViewReports: true,
+      }),
+    ).toEqual({
+      canEditPrice: false,
+      canVoid: false,
+      canDiscount: true,
+      canViewReports: false,
+    });
+
+    expect(
+      normalizeStaffPermissionsForRole("manager", {
+        canEditPrice: false,
+        canVoid: true,
+        canDiscount: false,
+        canViewReports: true,
+      }),
+    ).toEqual({
+      canEditPrice: false,
+      canVoid: true,
+      canDiscount: false,
+      canViewReports: true,
+    });
+  });
+
+  it("provides sensible defaults per role", () => {
+    expect(getDefaultPermissionsForRole("cashier")).toEqual({
+      canEditPrice: false,
+      canVoid: false,
+      canDiscount: false,
+      canViewReports: false,
+    });
+    expect(getDefaultPermissionsForRole("manager")).toEqual({
+      canEditPrice: true,
+      canVoid: false,
+      canDiscount: true,
+      canViewReports: true,
+    });
+  });
+
+  it("generates 4-digit pins and clean initials", () => {
+    for (let i = 0; i < 10; i += 1) {
+      expect(generateTemporaryPin()).toMatch(/^[1-9][0-9]{3}$/);
+    }
+    expect(getStaffInitials("Rasheed K")).toBe("RK");
+    expect(getStaffInitials("Arun")).toBe("AR");
+    expect(getStaffInitials("   ")).toBe("ST");
+  });
+});
+

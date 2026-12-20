@@ -1,0 +1,569 @@
+"use client";
+
+import {
+  AlertCircle,
+  Banknote,
+  Check,
+  ChevronDown,
+  Pencil,
+  QrCode,
+  ReceiptText,
+  Split,
+  Trash2,
+  User,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useId, useMemo, useRef, useState } from "react";
+import {
+  Alert,
+  BottomSheet,
+  Button,
+  EmptyState,
+  ErrorRetry,
+  SegmentedControl,
+  TextField,
+} from "@/components/ui";
+import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
+import { parseRupeesToPaise } from "@/lib/catalog/validation";
+import { cn } from "@/lib/cn";
+import {
+  computeLineTotalPaise,
+  formatGrams,
+  formatPaise,
+  formatRate,
+} from "@/lib/format";
+import type { SellCustomer } from "@/lib/sales/queries";
+import {
+  computeDiscountPaise,
+  type DiscountMode,
+  type PaymentMode,
+} from "@/lib/sales/validation";
+import type { CartItemDraft } from "./WeightEntrySheet";
+
+type Props = {
+  isOpen: boolean;
+  items: CartItemDraft[];
+  selectedCustomer: SellCustomer | null;
+  canDiscount: boolean;
+  onClose: () => void;
+  onOpenCustomerPicker: () => void;
+  onEditItem: (item: CartItemDraft) => void;
+  onRemoveItem: (itemId: string) => void;
+  onSaleCompleted: (saleId: string) => void;
+};
+
+type CreateSaleApiResponse = {
+  sale?: {
+    id: string;
+  };
+  error?: string;
+};
+
+const PAYMENT_MODES: ReadonlyArray<{
+  key: PaymentMode;
+  label: string;
+  icon: typeof Banknote;
+}> = [
+  { key: "cash", label: "Cash", icon: Banknote },
+  { key: "upi", label: "UPI", icon: QrCode },
+  { key: "credit", label: "Credit", icon: ReceiptText },
+  { key: "split", label: "Split", icon: Split },
+];
+
+export function CartSheet({
+  isOpen,
+  items,
+  selectedCustomer,
+  canDiscount,
+  onClose,
+  onOpenCustomerPicker,
+  onEditItem,
+  onRemoveItem,
+  onSaleCompleted,
+}: Props) {
+  const router = useRouter();
+  const discountInputId = useId();
+  const savingRef = useRef(false);
+  const idempotencyKeyRef = useRef<{ sig: string; key: string } | null>(null);
+
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>("cash");
+  const [discountInput, setDiscountInput] = useState("");
+  const [discountMode, setDiscountMode] = useState<DiscountMode>("inr");
+  const [paidInput, setPaidInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
+  const [failedUrls, setFailedUrls] = useState<Record<string, string>>({});
+
+  const subtotalPaise = useMemo(
+    () =>
+      items.reduce(
+        (sum, item) =>
+          sum +
+          computeLineTotalPaise(item.quantity, item.unitPricePaise, item.unit),
+        0,
+      ),
+    [items],
+  );
+
+  const discountInvalid =
+    canDiscount &&
+    discountInput.trim() !== "" &&
+    !/^\d+(?:\.\d{1,2})?$/.test(discountInput.trim());
+
+  const discountPaise =
+    canDiscount && !discountInvalid
+      ? computeDiscountPaise(subtotalPaise, discountInput, discountMode)
+      : 0;
+  const totalPaise = Math.max(0, subtotalPaise - discountPaise);
+
+  const parsedSplitPaid =
+    paymentMode === "split" ? parseRupeesToPaise(paidInput) : null;
+  const splitPaidInvalid =
+    paymentMode === "split" &&
+    paidInput.trim() !== "" &&
+    (parsedSplitPaid === null || parsedSplitPaid > totalPaise);
+
+  const paidPaise =
+    paymentMode === "cash" || paymentMode === "upi"
+      ? totalPaise
+      : paymentMode === "credit"
+        ? 0
+        : parsedSplitPaid ?? 0;
+
+  const duePaise = Math.max(0, totalPaise - paidPaise);
+  const creditNeedsCustomer =
+    (paymentMode === "credit" || (paymentMode === "split" && duePaise > 0)) &&
+    !selectedCustomer;
+  const creditZeroTotal = paymentMode === "credit" && totalPaise <= 0;
+
+  const submitDisabled =
+    items.length === 0 ||
+    creditNeedsCustomer ||
+    creditZeroTotal ||
+    discountInvalid ||
+    splitPaidInvalid;
+
+  const disabledHint = creditNeedsCustomer
+    ? "Choose a customer for credit"
+    : creditZeroTotal
+      ? "Credit sale total must be greater than zero"
+      : discountInvalid
+        ? "Enter a valid discount"
+        : splitPaidInvalid
+          ? "Paid amount cannot exceed total"
+          : items.length === 0
+            ? "Add items to cart first"
+            : undefined;
+
+  function getOrCreateIdempotencyKey(): string {
+    const payloadSig = JSON.stringify([
+      selectedCustomer?.id ?? null,
+      paymentMode,
+      discountPaise,
+      paymentMode === "split" ? paidPaise : 0,
+      items.map((item) => [item.productId, item.quantity, item.variants]),
+    ]);
+    if (idempotencyKeyRef.current?.sig === payloadSig) {
+      return idempotencyKeyRef.current.key;
+    }
+    const nextKey = crypto.randomUUID();
+    idempotencyKeyRef.current = { sig: payloadSig, key: nextKey };
+    return nextKey;
+  }
+
+  async function handleCompleteSale() {
+    if (savingRef.current || submitDisabled) return;
+
+    savingRef.current = true;
+    setSaving(true);
+    setSaveError(null);
+    setCanRetry(false);
+
+    const idempotencyKey = getOrCreateIdempotencyKey();
+
+    try {
+      const response = await fetch("/api/sales", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          customerId: selectedCustomer?.id ?? null,
+          paymentMode,
+          discountPaise,
+          paidPaise: paymentMode === "split" ? paidPaise : 0,
+          idempotencyKey,
+          items: items.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            options:
+              item.variants.length > 0 ? { variants: item.variants } : {},
+          })),
+        }),
+      });
+
+      const body = (await response
+        .json()
+        .catch(() => ({}))) as CreateSaleApiResponse;
+
+      if (!response.ok || !body.sale?.id) {
+        setSaveError(
+          body.error ??
+            "Could not save sale. Check your internet and try again.",
+        );
+        setCanRetry(
+          response.ok ||
+            response.status === 408 ||
+            response.status === 429 ||
+            response.status >= 500,
+        );
+        return;
+      }
+
+      idempotencyKeyRef.current = null;
+      setDiscountInput("");
+      setPaidInput("");
+      setPaymentMode("cash");
+      onSaleCompleted(body.sale.id);
+      router.push(`/sell/thank-you/${body.sale.id}`);
+    } catch {
+      setSaveError("Could not save sale. Check your internet and try again.");
+      setCanRetry(true);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+      disableClose={saving}
+      title="Cart & payment"
+      closeOnBackdropClick={!saving}
+      footer={
+        items.length > 0 ? (
+          <Button
+            type="button"
+            variant="commit"
+            size="lg"
+            fullWidth
+            disabled={submitDisabled}
+            disabledHint={disabledHint}
+            isLoading={saving}
+            loadingText="Saving sale..."
+            leftIcon={<Check className="h-5 w-5" aria-hidden="true" />}
+            onClick={() => void handleCompleteSale()}
+          >
+            Complete sale • {formatPaise(totalPaise)}
+          </Button>
+        ) : undefined
+      }
+    >
+      {items.length === 0 ? (
+        <EmptyState
+          title="No items yet"
+          description="Add chicken or eggs from the product grid to start a sale."
+          action={
+            <Button type="button" variant="primary" onClick={onClose}>
+              Back to products
+            </Button>
+          }
+        />
+      ) : (
+        <div className="flex flex-col gap-md">
+          {saveError &&
+            (canRetry ? (
+              <ErrorRetry
+                message={saveError}
+                isRetrying={saving}
+                onRetry={() => void handleCompleteSale()}
+              />
+            ) : (
+              <Alert variant="danger">{saveError}</Alert>
+            ))}
+
+          {/* Customer selector row inside cart */}
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              setSaveError(null);
+              onOpenCustomerPicker();
+            }}
+            className="flex min-h-touch-min w-full items-center justify-between gap-sm rounded-card border border-outline bg-surface px-md py-sm text-left hover:bg-surface-container"
+          >
+            <span className="flex min-w-0 items-center gap-sm">
+              <User
+                className="h-5 w-5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <span className="truncate text-title-md text-on-surface malayalam-text">
+                {selectedCustomer ? selectedCustomer.name : "Walk-in"}
+              </span>
+              {selectedCustomer && selectedCustomer.balancePaise > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-xs rounded-chip bg-danger-container px-sm py-0.5 text-label-sm text-on-danger-container tabular-nums">
+                  <AlertCircle
+                    className="h-3.5 w-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{formatPaise(selectedCustomer.balancePaise)} due</span>
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              className="h-5 w-5 shrink-0 text-on-surface-variant"
+              aria-hidden="true"
+            />
+          </button>
+
+          {/* Items list */}
+          <ul aria-label="Cart items" className="flex flex-col gap-sm">
+            {items.map((item) => {
+              const lineTotal = computeLineTotalPaise(
+                item.quantity,
+                item.unitPricePaise,
+                item.unit,
+              );
+              const qtyLabel =
+                item.unit === "kg"
+                  ? formatGrams(item.quantity)
+                  : `${item.quantity} ${item.unit}`;
+              const hasValidImg = Boolean(
+                item.imageUrl && failedUrls[item.id] !== item.imageUrl,
+              );
+              const imgSrc = hasValidImg
+                ? item.imageUrl!
+                : PRODUCT_IMAGE_PLACEHOLDER;
+              return (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-md">
+                    <img
+                      src={imgSrc}
+                      alt=""
+                      width={48}
+                      height={48}
+                      onError={() => {
+                        if (item.imageUrl) {
+                          setFailedUrls((prev) => ({
+                            ...prev,
+                            [item.id]: item.imageUrl!,
+                          }));
+                        }
+                      }}
+                      className="h-12 w-12 shrink-0 rounded-button border border-outline-variant bg-surface-container object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-title-md text-on-surface malayalam-text">
+                        {item.productName}
+                      </p>
+                      <p className="text-body-md text-on-surface-variant malayalam-text tabular-nums">
+                        {qtyLabel} • {formatRate(item.unitPricePaise, item.unit)}
+                        {item.variants.length > 0
+                          ? ` • ${item.variants.join(", ")}`
+                          : ""}
+                      </p>
+                      <p className="text-label-lg text-primary tabular-nums">
+                        {formatPaise(lineTotal)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      aria-label={`Edit ${item.productName} ${qtyLabel}`}
+                      onClick={() => {
+                        setSaveError(null);
+                        onEditItem(item);
+                      }}
+                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button text-on-surface-variant hover:bg-surface-container"
+                    >
+                      <Pencil className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      aria-label={`Remove ${item.productName} ${qtyLabel}`}
+                      onClick={() => {
+                        setSaveError(null);
+                        onRemoveItem(item.id);
+                      }}
+                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button text-danger hover:bg-danger-container/30"
+                    >
+                      <Trash2 className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Order summary */}
+          <section
+            aria-label="Order summary"
+            className="flex flex-col gap-md rounded-card border border-outline-variant bg-surface-container-low p-md"
+          >
+            <div className="flex items-center justify-between gap-sm">
+              <span className="text-body-lg text-on-surface-variant">
+                Subtotal
+              </span>
+              <span className="text-title-md text-on-surface tabular-nums">
+                {formatPaise(subtotalPaise)}
+              </span>
+            </div>
+
+            {canDiscount && (
+              <div className="flex flex-col gap-xs">
+                <div className="flex flex-wrap items-center justify-between gap-sm">
+                  <label
+                    htmlFor={discountInputId}
+                    className="text-body-lg text-on-surface-variant"
+                  >
+                    Discount
+                  </label>
+                  <div className="flex flex-wrap items-center gap-xs">
+                    <input
+                      id={discountInputId}
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={discountInput}
+                      disabled={saving}
+                      aria-invalid={discountInvalid ? true : undefined}
+                      onChange={(event) => {
+                        setSaveError(null);
+                        setDiscountInput(
+                          event.target.value.replace(/[^0-9.]/g, ""),
+                        );
+                      }}
+                      className="min-h-touch-min w-24 rounded-button border border-outline bg-surface px-md py-sm text-right text-label-lg text-on-surface tabular-nums focus:border-primary"
+                    />
+                    <div className="min-w-[100px]">
+                      <SegmentedControl
+                        label="Discount unit"
+                        value={discountMode}
+                        onChange={setDiscountMode}
+                        options={[
+                          { value: "inr", label: "₹", disabled: saving },
+                          { value: "pct", label: "%", disabled: saving },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                </div>
+                {discountInvalid && (
+                  <p role="alert" className="text-right text-label-sm text-danger">
+                    Enter a valid discount (up to 2 decimals)
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-baseline justify-between gap-sm border-t border-outline-variant pt-sm">
+              <span className="text-title-lg text-on-surface">Total</span>
+              <span
+                data-testid="cart-total"
+                aria-live="polite"
+                aria-atomic="true"
+                className="text-display-lg text-on-surface tabular-nums"
+              >
+                {formatPaise(totalPaise)}
+              </span>
+            </div>
+          </section>
+
+          {/* Payment mode */}
+          <section aria-label="Payment mode" className="flex flex-col gap-sm">
+            <h3 className="text-title-md text-on-surface">Payment mode</h3>
+            <div className="grid grid-cols-2 gap-sm min-[380px]:grid-cols-4">
+              {PAYMENT_MODES.map(({ key, label, icon: Icon }) => {
+                const selected = paymentMode === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={saving}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setPaymentMode(key);
+                      setSaveError(null);
+                    }}
+                    className={cn(
+                      "flex min-h-[64px] flex-col items-center justify-center gap-xs rounded-button border px-xs py-sm text-label-md transition-colors duration-state-change",
+                      selected
+                        ? "border-2 border-primary bg-primary-container text-on-primary-container"
+                        : "border-outline-variant bg-surface text-on-surface hover:bg-surface-container",
+                    )}
+                  >
+                    <span className="flex items-center gap-xs">
+                      {selected && (
+                        <Check
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {paymentMode === "split" && (
+              <div className="flex flex-col gap-sm pt-xs">
+                <TextField
+                  label="Paid now (₹)"
+                  name="paidAmount"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="e.g. 200"
+                  value={paidInput}
+                  disabled={saving}
+                  error={
+                    splitPaidInvalid
+                      ? "Paid amount cannot exceed total."
+                      : undefined
+                  }
+                  leftAdornment={<span className="text-title-md">₹</span>}
+                  onChange={(event) => {
+                    setSaveError(null);
+                    setPaidInput(event.target.value.replace(/[^0-9.]/g, ""));
+                  }}
+                  className="text-title-lg font-bold tabular-nums"
+                />
+                <div
+                  role="status"
+                  className="flex items-center justify-between rounded-card border border-outline-variant bg-surface-container-low px-md py-sm tabular-nums"
+                >
+                  <span className="text-label-lg text-on-surface-variant">
+                    Due balance
+                  </span>
+                  <span
+                    className={cn(
+                      "text-title-lg font-bold",
+                      duePaise > 0 ? "text-danger" : "text-success",
+                    )}
+                  >
+                    {formatPaise(duePaise)}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {creditNeedsCustomer && (
+              <Alert variant="danger">Choose a customer for credit</Alert>
+            )}
+          </section>
+        </div>
+      )}
+    </BottomSheet>
+  );
+}

@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Price History — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-20 bg-primary text-on-primary px-lg py-xs flex items-center gap-sm shadow-sm">
+      <a href="../product-edit/ProductEdit.html" aria-label="Back to product" class="min-h-touch-min min-w-[48px] -ml-2 rounded-button inline-flex items-center justify-center hover:opacity-90">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <div class="flex flex-col min-w-0">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md leading-tight">Price History</h1>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-90 truncate">Broiler Chicken</span>
+      </div>
+    </header>
+
+    <!-- State Switcher -->
+    <div role="group" aria-label="Price history state preview" class="px-lg pt-sm pb-xs flex items-center gap-xs overflow-x-auto">
+      <button type="button" data-state="active" class="ph-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Active</button>
+      <button type="button" data-state="loading" class="ph-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Loading</button>
+      <button type="button" data-state="empty" class="ph-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Empty</button>
+      <button type="button" data-state="no-permission" class="ph-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">No permission</button>
+      <button type="button" data-state="network-error" class="ph-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Network error</button>
+    </div>
+
+    <!-- Network Error -->
+    <div id="ph-network-error" hidden class="px-lg pt-sm">
+      <div role="alert" class="w-full bg-danger-container text-on-danger-container rounded-card p-md flex items-center justify-between gap-md border border-danger">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-danger shrink-0" aria-hidden="true">wifi_off</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Could not load price history. Try again.</span>
+        </div>
+        <button id="ph-retry-btn" type="button" class="min-h-touch-min px-lg py-sm rounded-button bg-danger text-on-danger font-label shrink-0">Retry</button>
+      </div>
+    </div>
+
+    <!-- No Permission -->
+    <div id="ph-no-permission" hidden class="px-lg py-xl flex-1 flex flex-col items-center justify-center text-center gap-md">
+      <div class="w-16 h-16 rounded-full bg-danger-container text-danger flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">lock</span>
+      </div>
+      <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">You do not have access</p>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-xs">Ask the shop owner to view price change history.</p>
+    </div>
+
+    <!-- Loading -->
+    <div id="ph-loading" hidden class="px-lg py-md flex-1 flex flex-col gap-sm">
+      <div class="h-20 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="h-20 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="h-20 bg-surface-container rounded-card animate-pulse"></div>
+    </div>
+
+    <!-- Empty -->
+    <div id="ph-empty" hidden class="px-lg py-xl flex-1 flex flex-col items-center justify-center text-center gap-md">
+      <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">history</span>
+      </div>
+      <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">No price changes yet</p>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Future price updates will be recorded here automatically.</p>
+    </div>
+
+    <!-- Price History List -->
+    <main id="ph-list" class="px-lg py-md flex-1 flex flex-col gap-sm">
+      <article class="bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center gap-sm tabular-nums">
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant line-through">₹220/kg</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-success">₹240/kg</span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Changed by Rasheed (Owner)</span>
+        </div>
+        <div class="text-right shrink-0">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface block">Today</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">9:15 AM</span>
+        </div>
+      </article>
+
+      <article class="bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center gap-sm tabular-nums">
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant line-through">₹230/kg</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">₹220/kg</span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Changed by Rasheed (Owner)</span>
+        </div>
+        <div class="text-right shrink-0">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface block">14 Dec 2026</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">7:40 AM</span>
+        </div>
+      </article>
+
+      <article class="bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center gap-sm tabular-nums">
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant line-through">₹210/kg</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">₹230/kg</span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Changed by Rasheed (Owner)</span>
+        </div>
+        <div class="text-right shrink-0">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface block">02 Dec 2026</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">8:05 AM</span>
+        </div>
+      </article>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const pills = document.querySelectorAll('.ph-state-pill');
+      const list = document.getElementById('ph-list');
+      const loading = document.getElementById('ph-loading');
+      const empty = document.getElementById('ph-empty');
+      const noPerm = document.getElementById('ph-no-permission');
+      const netErr = document.getElementById('ph-network-error');
+
+      function setState(state) {
+        pills.forEach(p => {
+          const active = p.dataset.state === state;
+          p.className = active
+            ? 'ph-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+            : 'ph-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+        });
+        list.hidden = state !== 'active';
+        loading.hidden = state !== 'loading';
+        empty.hidden = state !== 'empty';
+        noPerm.hidden = state !== 'no-permission';
+        netErr.hidden = state !== 'network-error';
+      }
+
+      pills.forEach(p => p.addEventListener('click', () => setState(p.dataset.state)));
+      document.getElementById('ph-retry-btn').addEventListener('click', () => setState('active'));
+    })();
+  </script>
+
+
+
+</body></html>

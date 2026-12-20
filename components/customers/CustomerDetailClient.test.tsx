@@ -1,0 +1,116 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { CustomerDetailData } from "@/lib/customers/queries";
+import { CustomerDetailClient } from "./CustomerDetailClient";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
+const DUE_DATA: CustomerDetailData = {
+  customer: {
+    id: "cust-1",
+    name: "Rahim Hotel",
+    phone: "9847012345",
+    notes: "Morning delivery",
+    isActive: true,
+  },
+  storeName: "Malabar Poultry",
+  balancePaise: 120000,
+  recomputedBalancePaise: 120000,
+  balanceMismatch: false,
+  hasLastOrder: true,
+  lastOrderSaleId: "sale-123",
+  timeline: [
+    {
+      id: "le-2",
+      entryType: "debit",
+      amountPaise: 45000,
+      paymentMode: null,
+      note: "Partial credit sale",
+      createdAt: "2026-12-20T05:00:00Z",
+      staffName: "Arun",
+      saleId: "sale-123",
+      saleTotalPaise: 85000,
+      salePaidPaise: 40000,
+      saleDuePaise: 45000,
+      saleVoided: false,
+      runningBalancePaise: 120000,
+    },
+    {
+      id: "le-1",
+      entryType: "payment",
+      amountPaise: 50000,
+      paymentMode: "upi",
+      note: "GPay ref 99",
+      createdAt: "2026-12-19T12:00:00Z",
+      staffName: "Meera",
+      saleId: null,
+      saleTotalPaise: null,
+      salePaidPaise: null,
+      saleDuePaise: null,
+      saleVoided: false,
+      runningBalancePaise: 75000,
+    },
+  ],
+  notFound: false,
+  error: null,
+};
+
+describe("CustomerDetailClient", () => {
+  it("renders balance card, actions, repeat link, and timeline with running balance", () => {
+    render(
+      <CustomerDetailClient initialData={DUE_DATA} currentStaffName="Arun" />,
+    );
+
+    expect(screen.getByTestId("customer-balance-amount")).toHaveTextContent(
+      "₹1,200",
+    );
+    expect(
+      screen.getByRole("button", { name: "Record payment" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Repeat last order" }),
+    ).toHaveAttribute("href", "/sell?repeatSale=sale-123&customerId=cust-1");
+    expect(
+      screen.getByRole("button", { name: "Remind on WhatsApp" }),
+    ).toBeEnabled();
+
+    expect(
+      screen.getByText("Sale ₹850, paid ₹400, due ₹450"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("₹1,200 due")).toBeInTheDocument();
+    expect(screen.getByText("Payment received ₹500")).toBeInTheDocument();
+    expect(screen.getByText("₹750 due")).toBeInTheDocument();
+  });
+
+  it("disables Remind on WhatsApp when phone is missing and warns on balance mismatch", () => {
+    render(
+      <CustomerDetailClient
+        initialData={{
+          ...DUE_DATA,
+          customer: { ...DUE_DATA.customer!, phone: null },
+          balanceMismatch: true,
+          recomputedBalancePaise: 110000,
+          hasLastOrder: false,
+          lastOrderSaleId: null,
+        }}
+        currentStaffName="Arun"
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Remind on WhatsApp" }),
+    ).toBeDisabled();
+    expect(
+      screen.getAllByText("No phone number saved").length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByRole("button", { name: "Repeat last order" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(/Balance check mismatch detected/i),
+    ).toBeInTheDocument();
+  });
+});
+

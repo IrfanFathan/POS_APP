@@ -1,0 +1,322 @@
+import { signProductImagePaths } from "@/lib/catalog/signed-images";
+import type { ProductUnit } from "@/lib/format";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import type { PaymentMode } from "./validation";
+
+export type SellCategory = {
+  id: string;
+  name: string;
+  sortOrder: number;
+};
+
+export type SellProduct = {
+  id: string;
+  categoryId: string;
+  name: string;
+  unit: ProductUnit;
+  pricePaise: number;
+  variants: string[];
+  imageUrl: string | null;
+};
+
+export type SellCustomer = {
+  id: string;
+  name: string;
+  phone: string | null;
+  balancePaise: number;
+};
+
+export type SaleReceiptItem = {
+  id: string;
+  productName: string;
+  unit: ProductUnit;
+  unitPricePaise: number;
+  quantity: number;
+  lineTotalPaise: number;
+  options: { variants?: string[] };
+};
+
+export type SaleReceipt = {
+  id: string;
+  shortId: string;
+  storeName: string;
+  billFooter: string;
+  staffName: string;
+  customerId: string | null;
+  customerName: string;
+  customerPhone: string | null;
+  customerBalancePaise: number | null;
+  paymentMode: PaymentMode;
+  subtotalPaise: number;
+  discountPaise: number;
+  totalPaise: number;
+  paidPaise: number;
+  duePaise: number;
+  createdAt: string;
+  items: SaleReceiptItem[];
+};
+
+type CategoryDbRow = {
+  id: string;
+  name: string;
+  sort_order: number;
+};
+
+type ProductDbRow = {
+  id: string;
+  category_id: string;
+  name: string;
+  unit: ProductUnit;
+  price_paise: number;
+  variants: unknown;
+  image_path: string | null;
+};
+
+type CustomerDbRow = {
+  id: string;
+  name: string;
+  phone: string | null;
+};
+
+type BalanceDbRow = {
+  customer_id: string;
+  balance_paise: number;
+};
+
+export async function getSellScreenData(storeId: string): Promise<{
+  categories: SellCategory[];
+  products: SellProduct[];
+  customers: SellCustomer[];
+  error: string | null;
+}> {
+  const supabase = await createServerSupabaseClient();
+
+  const [catResult, prodResult, custResult, balResult] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, name, sort_order")
+      .eq("store_id", storeId)
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
+    supabase
+      .from("products")
+      .select("id, category_id, name, unit, price_paise, variants, image_path")
+      .eq("store_id", storeId)
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
+    supabase
+      .from("customers")
+      .select("id, name, phone")
+      .eq("store_id", storeId)
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
+    supabase
+      .from("customer_balances")
+      .select("customer_id, balance_paise")
+      .eq("store_id", storeId),
+  ]);
+
+  if (
+    catResult.error ||
+    prodResult.error ||
+    custResult.error ||
+    balResult.error
+  ) {
+    return {
+      categories: [],
+      products: [],
+      customers: [],
+      error: "Could not load sale screen. Check your connection and try again.",
+    };
+  }
+
+  const catRows = (catResult.data ?? []) as CategoryDbRow[];
+  const activeCatIds = new Set(catRows.map((cat) => cat.id));
+  const prodRows = ((prodResult.data ?? []) as ProductDbRow[]).filter((prod) =>
+    activeCatIds.has(prod.category_id),
+  );
+
+  const signedUrls = await signProductImagePaths(
+    supabase,
+    storeId,
+    prodRows.map((prod) => prod.image_path),
+  );
+
+  const balanceMap = new Map<string, number>();
+  for (const row of (balResult.data ?? []) as BalanceDbRow[]) {
+    balanceMap.set(row.customer_id, Number(row.balance_paise) || 0);
+  }
+
+  return {
+    categories: catRows.map((cat) => ({
+      id: cat.id,
+      name: cat.name,
+      sortOrder: cat.sort_order,
+    })),
+    products: prodRows.map((prod) => ({
+      id: prod.id,
+      categoryId: prod.category_id,
+      name: prod.name,
+      unit: prod.unit,
+      pricePaise: prod.price_paise,
+      variants: Array.isArray(prod.variants)
+        ? prod.variants.filter((v): v is string => typeof v === "string")
+        : [],
+      imageUrl: prod.image_path
+        ? (signedUrls.get(prod.image_path) ?? null)
+        : null,
+    })),
+    customers: ((custResult.data ?? []) as CustomerDbRow[]).map((cust) => ({
+      id: cust.id,
+      name: cust.name,
+      phone: cust.phone,
+      balancePaise: balanceMap.get(cust.id) ?? 0,
+    })),
+    error: null,
+  };
+}
+
+export async function getSaleReceiptData(
+  storeId: string,
+  saleId: string,
+): Promise<{
+  receipt: SaleReceipt | null;
+  notFound: boolean;
+  error: string | null;
+}> {
+  const supabase = await createServerSupabaseClient();
+
+  const [saleResult, itemsResult, storeResult] = await Promise.all([
+    supabase
+      .from("sales")
+      .select(
+        "id, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, created_at, staff(name), customers(name, phone)",
+      )
+      .eq("store_id", storeId)
+      .eq("id", saleId)
+      .maybeSingle(),
+    supabase
+      .from("sale_items")
+      .select(
+        "id, product_name, unit, unit_price_paise, quantity, line_total_paise, options",
+      )
+      .eq("store_id", storeId)
+      .eq("sale_id", saleId)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("stores")
+      .select("name, bill_footer")
+      .eq("id", storeId)
+      .maybeSingle(),
+  ]);
+
+  if (saleResult.error || itemsResult.error || storeResult.error) {
+    return {
+      receipt: null,
+      notFound: false,
+      error: "Could not sync receipt. Check your internet and try again.",
+    };
+  }
+
+  if (!saleResult.data) {
+    return {
+      receipt: null,
+      notFound: true,
+      error: null,
+    };
+  }
+
+  type SaleDbRow = {
+    id: string;
+    customer_id: string | null;
+    payment_mode: PaymentMode;
+    subtotal_paise: number;
+    discount_paise: number;
+    total_paise: number;
+    paid_paise: number;
+    due_paise: number;
+    created_at: string;
+    staff: { name: string } | Array<{ name: string }> | null;
+    customers:
+      | { name: string; phone: string | null }
+      | Array<{ name: string; phone: string | null }>
+      | null;
+  };
+
+  type ItemDbRow = {
+    id: string;
+    product_name: string;
+    unit: ProductUnit;
+    unit_price_paise: number;
+    quantity: number;
+    line_total_paise: number;
+    options: unknown;
+  };
+
+  const sale = saleResult.data as SaleDbRow;
+  const staffObj = Array.isArray(sale.staff) ? sale.staff[0] : sale.staff;
+  const custObj = Array.isArray(sale.customers)
+    ? sale.customers[0]
+    : sale.customers;
+
+  let customerBalancePaise: number | null = 0;
+  if (sale.customer_id) {
+    const { data: balData, error: balErr } = await supabase.rpc(
+      "get_customer_balance",
+      { p_customer_id: sale.customer_id },
+    );
+    if (balErr || typeof balData !== "number") {
+      customerBalancePaise = null;
+    } else {
+      customerBalancePaise = balData;
+    }
+  }
+
+  const storeRow = storeResult.data as
+    | { name: string; bill_footer: string }
+    | null;
+
+  return {
+    receipt: {
+      id: sale.id,
+      shortId: sale.id.slice(0, 6).toUpperCase(),
+      storeName: storeRow?.name ?? "Chicken Shop POS",
+      billFooter: storeRow?.bill_footer ?? "",
+      staffName: staffObj?.name ?? "Staff",
+      customerId: sale.customer_id,
+      customerName: custObj?.name ?? "Walk-in",
+      customerPhone: custObj?.phone ?? null,
+      customerBalancePaise,
+      paymentMode: sale.payment_mode,
+      subtotalPaise: sale.subtotal_paise,
+      discountPaise: sale.discount_paise,
+      totalPaise: sale.total_paise,
+      paidPaise: sale.paid_paise,
+      duePaise: sale.due_paise,
+      createdAt: sale.created_at,
+      items: ((itemsResult.data ?? []) as ItemDbRow[]).map((item) => {
+        const opt =
+          item.options && typeof item.options === "object"
+            ? (item.options as { variants?: unknown })
+            : {};
+        return {
+          id: item.id,
+          productName: item.product_name,
+          unit: item.unit,
+          unitPricePaise: item.unit_price_paise,
+          quantity: item.quantity,
+          lineTotalPaise: item.line_total_paise,
+          options: {
+            variants: Array.isArray(opt.variants)
+              ? opt.variants.filter((v): v is string => typeof v === "string")
+              : undefined,
+          },
+        };
+      }),
+    },
+    notFound: false,
+    error: null,
+  };
+}
+

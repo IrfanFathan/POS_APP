@@ -1,0 +1,386 @@
+"use client";
+
+import { AlertCircle, ArrowRight, ChevronDown, Package, User, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Alert, Button, Chip, EmptyState, ErrorRetry } from "@/components/ui";
+import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
+import type { RepeatOrderPayload } from "@/lib/customers/queries";
+import {
+  computeLineTotalPaise,
+  formatGrams,
+  formatPaise,
+  formatRate,
+} from "@/lib/format";
+import type {
+  SellCategory,
+  SellCustomer,
+  SellProduct,
+} from "@/lib/sales/queries";
+import { CartSheet } from "./CartSheet";
+import { CustomerPickerSheet } from "./CustomerPickerSheet";
+import { WeightEntrySheet, type CartItemDraft } from "./WeightEntrySheet";
+
+type Props = {
+  initialCategories: SellCategory[];
+  initialProducts: SellProduct[];
+  initialCustomers: SellCustomer[];
+  initialError: string | null;
+  canDiscount: boolean;
+  initialRepeatOrder?: RepeatOrderPayload | null;
+};
+
+export function SellClient({
+  initialCategories,
+  initialProducts,
+  initialCustomers,
+  initialError,
+  canDiscount,
+  initialRepeatOrder = null,
+}: Props) {
+  const router = useRouter();
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [addedCustomers, setAddedCustomers] = useState<SellCustomer[]>([]);
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<SellCustomer | null>(() => {
+      if (!initialRepeatOrder) return null;
+      return (
+        initialCustomers.find((c) => c.id === initialRepeatOrder.customerId) ??
+        null
+      );
+    });
+
+  const [cartItems, setCartItems] = useState<CartItemDraft[]>(() => {
+    if (!initialRepeatOrder) return [];
+    return initialRepeatOrder.items.map((item, idx) => ({
+      id: `repeat-${initialRepeatOrder.saleId}-${item.productId}-${idx}`,
+      productId: item.productId,
+      productName: item.productName,
+      unit: item.unit,
+      unitPricePaise: item.currentPricePaise,
+      quantity: item.quantity,
+      variants: item.variants,
+      availableVariants: item.availableVariants,
+      imageUrl: item.imageUrl,
+    }));
+  });
+  const [repeatNoticeDismissed, setRepeatNoticeDismissed] = useState(false);
+  const [weightProduct, setWeightProduct] = useState<SellProduct | null>(null);
+  const [editingCartItem, setEditingCartItem] = useState<CartItemDraft | null>(
+    null,
+  );
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [failedUrls, setFailedUrls] = useState<Record<string, string>>({});
+
+  const customers = useMemo(() => {
+    const existingIds = new Set(initialCustomers.map((c) => c.id));
+    const extras = addedCustomers.filter((c) => !existingIds.has(c.id));
+    return [...initialCustomers, ...extras];
+  }, [initialCustomers, addedCustomers]);
+
+  const filteredProducts = useMemo(() => {
+    if (selectedCategory === "all") return initialProducts;
+    return initialProducts.filter((p) => p.categoryId === selectedCategory);
+  }, [initialProducts, selectedCategory]);
+
+  const cartSummary = useMemo(() => {
+    let totalPaise = 0;
+    let totalGrams = 0;
+    let totalPieces = 0;
+    for (const item of cartItems) {
+      totalPaise += computeLineTotalPaise(
+        item.quantity,
+        item.unitPricePaise,
+        item.unit,
+      );
+      if (item.unit === "kg") totalGrams += item.quantity;
+      else totalPieces += item.quantity;
+    }
+    const metaParts: string[] = [
+      `${cartItems.length} ${cartItems.length === 1 ? "item" : "items"}`,
+    ];
+    if (totalGrams > 0) metaParts.push(formatGrams(totalGrams));
+    if (totalPieces > 0) metaParts.push(`${totalPieces} qty`);
+    return {
+      totalPaise,
+      meta: metaParts.join(" • "),
+    };
+  }, [cartItems]);
+
+  function handleConfirmWeightItem(nextItem: CartItemDraft) {
+    setCartItems((prev) => {
+      const idx = prev.findIndex((item) => item.id === nextItem.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = nextItem;
+        return copy;
+      }
+      return [...prev, nextItem];
+    });
+    setWeightProduct(null);
+    setEditingCartItem(null);
+  }
+
+  function handleEditCartItem(item: CartItemDraft) {
+    const product =
+      initialProducts.find((p) => p.id === item.productId) ??
+      ({
+        id: item.productId,
+        categoryId: "",
+        name: item.productName,
+        unit: item.unit,
+        pricePaise: item.unitPricePaise,
+        variants: item.availableVariants,
+        imageUrl: item.imageUrl,
+      } satisfies SellProduct);
+    setCartOpen(false);
+    // Defer opening WeightEntrySheet by one frame so CartSheet focus cleanup finishes first
+    requestAnimationFrame(() => {
+      setEditingCartItem(item);
+      setWeightProduct(product);
+    });
+  }
+
+  const repeatPriceChanges = useMemo(
+    () =>
+      initialRepeatOrder
+        ? initialRepeatOrder.items.filter((item) => item.priceChanged)
+        : [],
+    [initialRepeatOrder],
+  );
+  const repeatSkipped = initialRepeatOrder?.skippedItems ?? [];
+  const showRepeatNotice =
+    Boolean(initialRepeatOrder) &&
+    !repeatNoticeDismissed &&
+    (repeatPriceChanges.length > 0 || repeatSkipped.length > 0);
+
+  if (initialError) {
+    return (
+      <ErrorRetry message={initialError} onRetry={() => router.refresh()} />
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-md pb-36">
+      {/* Repeat order price-change / skipped-item notice */}
+      {showRepeatNotice && (
+        <Alert
+          variant="info"
+          title="Last order loaded at current prices"
+          className="relative pr-14"
+        >
+          <div className="flex flex-col gap-xs">
+            {repeatPriceChanges.map((item) => (
+              <p key={item.productId} className="tabular-nums malayalam-text">
+                Price changed: {item.productName}{" "}
+                {formatRate(item.oldPricePaise, item.unit)} →{" "}
+                {formatRate(item.currentPricePaise, item.unit)}
+              </p>
+            ))}
+            {repeatSkipped.map((item, idx) => (
+              <p key={`${item.productName}-${idx}`} className="malayalam-text">
+                Skipped {item.productName} (
+                {item.reason === "unit_changed"
+                  ? "unit changed"
+                  : "no longer active"}
+                ).
+              </p>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss price change notice"
+            onClick={() => setRepeatNoticeDismissed(true)}
+            className="absolute right-2 top-2 inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button hover:bg-surface/40"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </Alert>
+      )}
+
+      {/* Walk-in / Customer selector strip */}
+      <div className="flex flex-wrap items-center justify-between gap-sm">
+        <button
+          type="button"
+          onClick={() => setCustomerPickerOpen(true)}
+          className="inline-flex min-h-touch-min max-w-full items-center gap-xs rounded-chip border border-outline bg-surface px-md py-xs text-label-md text-on-surface hover:bg-surface-container"
+        >
+          <User className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <span className="truncate malayalam-text">
+            {selectedCustomer ? selectedCustomer.name : "Walk-in"}
+          </span>
+          {selectedCustomer && selectedCustomer.balancePaise > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-xs rounded-chip bg-danger-container px-xs py-0.5 text-label-sm text-on-danger-container tabular-nums">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{formatPaise(selectedCustomer.balancePaise)} due</span>
+            </span>
+          )}
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-on-surface-variant"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+
+      {/* Category filter chips */}
+      <div
+        role="group"
+        aria-label="Product categories"
+        className="flex flex-wrap items-center gap-sm"
+      >
+        <Chip
+          selected={selectedCategory === "all"}
+          onClick={() => setSelectedCategory("all")}
+        >
+          All
+        </Chip>
+        {initialCategories.map((cat) => (
+          <Chip
+            key={cat.id}
+            selected={selectedCategory === cat.id}
+            onClick={() => setSelectedCategory(cat.id)}
+          >
+            {cat.name}
+          </Chip>
+        ))}
+      </div>
+
+      <p aria-live="polite" className="sr-only">
+        {filteredProducts.length}{" "}
+        {filteredProducts.length === 1 ? "product" : "products"} shown
+      </p>
+
+      {/* 2-Column Product Grid */}
+      {filteredProducts.length === 0 ? (
+        <EmptyState
+          icon={<Package className="h-6 w-6" aria-hidden="true" />}
+          title="No active products"
+          description="Add active products in the Products tab to start selling."
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-md min-[320px]:grid-cols-2">
+          {filteredProducts.map((product) => {
+            const hasValidImg = Boolean(
+              product.imageUrl && failedUrls[product.id] !== product.imageUrl,
+            );
+            const imgSrc = hasValidImg
+              ? product.imageUrl!
+              : PRODUCT_IMAGE_PLACEHOLDER;
+            return (
+              <button
+                key={product.id}
+                type="button"
+                onClick={() => {
+                  setEditingCartItem(null);
+                  setWeightProduct(product);
+                }}
+                className="flex h-full min-w-0 flex-col overflow-hidden rounded-card border border-outline-variant bg-surface text-left transition-colors duration-state-change hover:border-primary active:scale-[0.98]"
+              >
+                <div className="h-28 w-full shrink-0 overflow-hidden bg-surface-container">
+                  <img
+                    src={imgSrc}
+                    alt=""
+                    width={200}
+                    height={112}
+                    loading="lazy"
+                    onError={() => {
+                      if (product.imageUrl) {
+                        setFailedUrls((prev) => ({
+                          ...prev,
+                          [product.id]: product.imageUrl!,
+                        }));
+                      }
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col justify-between gap-xs p-md">
+                  <span className="text-title-md text-on-surface malayalam-text">
+                    {product.name}
+                  </span>
+                  <span className="text-label-lg text-primary tabular-nums">
+                    {formatRate(product.pricePaise, product.unit)}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Sticky CartBar sitting cleanly above BottomNav (safe-area aware) */}
+      {cartItems.length > 0 && (
+        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-20 mx-auto w-full max-w-md border-t border-outline-variant bg-surface px-lg py-sm shadow-upward">
+          <div className="flex flex-wrap items-center justify-between gap-sm">
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="flex min-w-0 flex-col"
+            >
+              <span className="text-label-md text-on-surface-variant tabular-nums">
+                {cartSummary.meta}
+              </span>
+              <span
+                data-testid="cartbar-total"
+                className="text-headline-md text-on-surface tabular-nums"
+              >
+                {formatPaise(cartSummary.totalPaise)}
+              </span>
+            </div>
+
+            <Button
+              type="button"
+              variant="commit"
+              size="lg"
+              rightIcon={<ArrowRight className="h-5 w-5" aria-hidden="true" />}
+              onClick={() => setCartOpen(true)}
+            >
+              Checkout
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <WeightEntrySheet
+        isOpen={Boolean(weightProduct)}
+        product={weightProduct}
+        editingItem={editingCartItem}
+        onClose={() => {
+          setWeightProduct(null);
+          setEditingCartItem(null);
+        }}
+        onConfirm={handleConfirmWeightItem}
+      />
+
+      <CustomerPickerSheet
+        isOpen={customerPickerOpen}
+        customers={customers}
+        selectedCustomerId={selectedCustomer?.id ?? null}
+        onClose={() => setCustomerPickerOpen(false)}
+        onSelect={setSelectedCustomer}
+        onCustomerCreated={(customer) =>
+          setAddedCustomers((prev) => [...prev, customer])
+        }
+      />
+
+      <CartSheet
+        isOpen={cartOpen}
+        items={cartItems}
+        selectedCustomer={selectedCustomer}
+        canDiscount={canDiscount}
+        onClose={() => setCartOpen(false)}
+        onOpenCustomerPicker={() => setCustomerPickerOpen(true)}
+        onEditItem={handleEditCartItem}
+        onRemoveItem={(itemId) =>
+          setCartItems((prev) => prev.filter((item) => item.id !== itemId))
+        }
+        onSaleCompleted={() => {
+          setCartItems([]);
+          setSelectedCustomer(null);
+          setCartOpen(false);
+        }}
+      />
+    </div>
+  );
+}

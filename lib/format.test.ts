@@ -1,0 +1,77 @@
+import { describe, expect, test } from "vitest";
+import {
+  computeLineTotalPaise,
+  formatGrams,
+  formatPaise,
+  formatRate,
+} from "./format";
+
+describe("formatPaise", () => {
+  test("formats whole rupees in en-IN grouping without decimals", () => {
+    expect(formatPaise(0)).toBe("₹0");
+    expect(formatPaise(22000)).toBe("₹220");
+    expect(formatPaise(142000)).toBe("₹1,420");
+    expect(formatPaise(12500000)).toBe("₹1,25,000");
+  });
+
+  test("formats fractional paise with two decimals", () => {
+    expect(formatPaise(22050)).toBe("₹220.50");
+    expect(formatPaise(5)).toBe("₹0.05");
+    expect(formatPaise(-50)).toBe("-₹0.50");
+  });
+
+  test("formats negative paise cleanly", () => {
+    expect(formatPaise(-142000)).toBe("-₹1,420");
+  });
+
+  test("throws on non-integer or non-finite paise", () => {
+    expect(() => formatPaise(220.5)).toThrow(/integer/);
+    expect(() => formatPaise(Number.NaN)).toThrow(/integer/);
+    expect(() => formatPaise(Number.POSITIVE_INFINITY)).toThrow(/integer/);
+  });
+});
+
+describe("formatRate", () => {
+  test("formats rate with unit suffix", () => {
+    expect(formatRate(22000, "kg")).toBe("₹220/kg");
+    expect(formatRate(700, "piece")).toBe("₹7/piece");
+    expect(formatRate(8550, "pack")).toBe("₹85.50/pack");
+  });
+});
+
+describe("formatGrams", () => {
+  test("formats weights under 1kg in grams and >= 1kg in kg", () => {
+    expect(formatGrams(0)).toBe("0g");
+    expect(formatGrams(500)).toBe("500g");
+    expect(formatGrams(1000)).toBe("1 kg");
+    expect(formatGrams(1500)).toBe("1.5 kg");
+    expect(formatGrams(1250)).toBe("1.25 kg");
+  });
+
+  test("throws on negative or non-integer grams", () => {
+    expect(() => formatGrams(-100)).toThrow(/non-negative integer/);
+    expect(() => formatGrams(1.5)).toThrow(/non-negative integer/);
+  });
+});
+
+describe("computeLineTotalPaise", () => {
+  test("computes integer paise for weight-based items including rounding", () => {
+    expect(computeLineTotalPaise(0, 22000, "kg")).toBe(0);
+    expect(computeLineTotalPaise(1000, 22000, "kg")).toBe(22000);
+    expect(computeLineTotalPaise(500, 22000, "kg")).toBe(11000);
+    expect(computeLineTotalPaise(333, 22000, "kg")).toBe(7326);
+    expect(computeLineTotalPaise(500, 101, "kg")).toBe(51);
+    expect(computeLineTotalPaise(333, 22100, "kg")).toBe(7359);
+  });
+
+  test("computes integer paise for piece and pack items", () => {
+    expect(computeLineTotalPaise(6, 700, "piece")).toBe(4200);
+    expect(computeLineTotalPaise(2, 12500, "pack")).toBe(25000);
+  });
+
+  test("throws on invalid quantities or prices", () => {
+    expect(() => computeLineTotalPaise(-1, 700, "piece")).toThrow();
+    expect(() => computeLineTotalPaise(1000, -1, "kg")).toThrow();
+    expect(() => computeLineTotalPaise(1.5, 22000, "kg")).toThrow();
+  });
+});

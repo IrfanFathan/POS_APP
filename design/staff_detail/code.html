@@ -1,0 +1,345 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Detail — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-20 bg-primary text-on-primary px-lg py-xs flex items-center gap-sm shadow-sm">
+      <a href="../staff/Staff.html" aria-label="Back to staff" class="min-h-touch-min min-w-[48px] -ml-2 rounded-button inline-flex items-center justify-center hover:opacity-90">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md leading-tight">Staff Detail</h1>
+    </header>
+
+    <!-- State Switcher -->
+    <div role="group" aria-label="Staff detail state preview" class="px-lg pt-sm pb-xs flex items-center gap-xs overflow-x-auto">
+      <button type="button" data-state="staff" class="sf-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Cashier</button>
+      <button type="button" data-state="owner" class="sf-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Owner (Locked)</button>
+      <button type="button" data-state="deactivate" class="sf-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Deactivate dialog</button>
+      <button type="button" data-state="loading" class="sf-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Loading</button>
+      <button type="button" data-state="no-permission" class="sf-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">No permission</button>
+      <button type="button" data-state="network-error" class="sf-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Network error</button>
+    </div>
+
+    <!-- Network Error -->
+    <div id="sf-network-error" hidden class="px-lg pt-sm">
+      <div role="alert" class="w-full bg-danger-container text-on-danger-container rounded-card p-md flex items-center justify-between gap-md border border-danger">
+        <span data-design-text-token="body-md" class="font-body text-body-md">Could not load staff details. Try again.</span>
+        <button id="sf-retry-btn" type="button" class="min-h-touch-min px-lg py-sm rounded-button bg-danger text-on-danger font-label shrink-0">Retry</button>
+      </div>
+    </div>
+
+    <!-- No Permission -->
+    <div id="sf-no-permission" hidden class="px-lg py-xl flex-1 flex flex-col items-center justify-center text-center gap-md">
+      <div class="w-16 h-16 rounded-full bg-danger-container text-danger flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">lock</span>
+      </div>
+      <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">You do not have access</p>
+    </div>
+
+    <!-- Loading -->
+    <div id="sf-loading" hidden class="px-lg py-md flex-1 flex flex-col gap-md">
+      <div class="h-24 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="h-48 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="h-24 bg-surface-container rounded-card animate-pulse"></div>
+    </div>
+
+    <!-- Main Detail -->
+    <main id="sf-main" class="px-lg py-sm pb-12 flex-1 flex flex-col gap-md">
+
+      <!-- Staff Profile Card -->
+      <section class="bg-surface rounded-card border border-outline-variant p-md flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <div id="sf-avatar" class="w-12 h-12 rounded-full bg-surface-container text-on-surface font-title text-title-md flex items-center justify-center shrink-0">AK</div>
+            <div class="flex flex-col min-w-0">
+              <div class="flex items-center gap-xs">
+                <span id="sf-name" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface truncate">Arun Kumar</span>
+                <span id="sf-role-badge" class="px-sm py-0.5 rounded-chip bg-surface-container text-on-surface font-label text-label-sm">Cashier</span>
+              </div>
+              <span id="sf-phone" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">+91 94471 77889</span>
+            </div>
+          </div>
+          <button id="sf-active-switch" type="button" role="switch" aria-checked="true" aria-label="Staff active" class="min-h-touch-min min-w-[48px] flex items-center justify-end shrink-0">
+            <span class="w-12 h-7 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5">
+              <span class="w-5 h-5 rounded-full bg-surface shadow-sm"></span>
+            </span>
+          </button>
+        </div>
+
+        <button type="button" class="w-full min-h-touch-min rounded-button bg-surface text-on-surface border border-outline font-label text-label-lg inline-flex items-center justify-center gap-xs hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">pin</span>
+          <span>Reset PIN</span>
+        </button>
+      </section>
+
+      <!-- Permission Switches -->
+      <section class="bg-surface rounded-card border border-outline-variant p-md flex flex-col gap-xs">
+        <div class="flex items-center justify-between pb-xs">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Permissions</h2>
+          <span id="sf-locked-note" hidden data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Owner permissions locked on</span>
+        </div>
+
+        <div class="divide-y divide-outline-variant">
+          <div class="py-sm flex items-center justify-between min-h-[52px]">
+            <span class="font-body text-body-md">Edit prices</span>
+            <button type="button" role="switch" aria-checked="false" class="sf-perm-switch min-h-touch-min min-w-[48px] flex items-center justify-end">
+              <span class="w-11 h-6 rounded-chip bg-surface-container border border-outline flex items-center justify-start p-0.5"><span class="w-4 h-4 rounded-full bg-outline"></span></span>
+            </button>
+          </div>
+          <div class="py-sm flex items-center justify-between min-h-[52px]">
+            <span class="font-body text-body-md">Void sales</span>
+            <button type="button" role="switch" aria-checked="false" class="sf-perm-switch min-h-touch-min min-w-[48px] flex items-center justify-end">
+              <span class="w-11 h-6 rounded-chip bg-surface-container border border-outline flex items-center justify-start p-0.5"><span class="w-4 h-4 rounded-full bg-outline"></span></span>
+            </button>
+          </div>
+          <div class="py-sm flex items-center justify-between min-h-[52px]">
+            <span class="font-body text-body-md">Give discounts</span>
+            <button type="button" role="switch" aria-checked="true" class="sf-perm-switch min-h-touch-min min-w-[48px] flex items-center justify-end">
+              <span class="w-11 h-6 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5"><span class="w-4 h-4 rounded-full bg-surface"></span></span>
+            </button>
+          </div>
+          <div class="py-sm flex items-center justify-between min-h-[52px]">
+            <span class="font-body text-body-md">View reports</span>
+            <button type="button" role="switch" aria-checked="false" class="sf-perm-switch min-h-touch-min min-w-[48px] flex items-center justify-end">
+              <span class="w-11 h-6 rounded-chip bg-surface-container border border-outline flex items-center justify-start p-0.5"><span class="w-4 h-4 rounded-full bg-outline"></span></span>
+            </button>
+          </div>
+          <div class="py-sm flex items-center justify-between min-h-[52px]">
+            <span class="font-body text-body-md">Manage products</span>
+            <button type="button" role="switch" aria-checked="false" class="sf-perm-switch min-h-touch-min min-w-[48px] flex items-center justify-end">
+              <span class="w-11 h-6 rounded-chip bg-surface-container border border-outline flex items-center justify-start p-0.5"><span class="w-4 h-4 rounded-full bg-outline"></span></span>
+            </button>
+          </div>
+          <div class="py-sm flex items-center justify-between min-h-[52px]">
+            <span class="font-body text-body-md">Manage customers</span>
+            <button type="button" role="switch" aria-checked="true" class="sf-perm-switch min-h-touch-min min-w-[48px] flex items-center justify-end">
+              <span class="w-11 h-6 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5"><span class="w-4 h-4 rounded-full bg-surface"></span></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sales Totals -->
+      <section class="grid grid-cols-2 gap-sm">
+        <div class="bg-surface rounded-card border border-outline-variant p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Today&#39;s sales</span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">₹18,120</span>
+        </div>
+        <div class="bg-surface rounded-card border border-outline-variant p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Last 7 days</span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">₹1,14,850</span>
+        </div>
+      </section>
+
+      <!-- Recent Sales List -->
+      <section class="bg-surface rounded-card border border-outline-variant p-md flex flex-col gap-xs">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface pb-xs">Recent sales</h2>
+        <div class="divide-y divide-outline-variant">
+          <div class="py-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-title text-body-lg">Rahim Hotel • #1048</span>
+              <span class="font-body text-body-md text-on-surface-variant">10:42 AM • Credit</span>
+            </div>
+            <span class="font-title text-title-md tabular-nums">₹850</span>
+          </div>
+          <div class="py-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-title text-body-lg">Kochi Biriyani House • #1045</span>
+              <span class="font-body text-body-md text-on-surface-variant">9:54 AM • Cash</span>
+            </div>
+            <span class="font-title text-title-md tabular-nums">₹1,360</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Red Outlined Deactivate Staff Button -->
+      <button id="sf-deact-btn" type="button" class="w-full h-16 rounded-button bg-surface text-danger border-2 border-danger font-label text-label-lg inline-flex items-center justify-center gap-sm hover:bg-danger-container/30">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person_off</span>
+        <span>Deactivate staff</span>
+      </button>
+
+    </main>
+
+    <!-- Deactivate Confirm Dialog -->
+    <div id="sf-deact-dialog" hidden class="fixed inset-0 z-30 max-w-md mx-auto bg-on-background/40 flex items-end">
+      <section role="dialog" aria-modal="true" class="w-full bg-surface rounded-t-card shadow-2xl px-lg pt-sm pb-xl flex flex-col gap-md">
+        <div class="flex justify-center pb-xs"><div class="w-10 h-1 rounded-chip bg-outline-variant"></div></div>
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Deactivate Arun Kumar?</h2>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant">They will be logged out immediately. Their past sales stay on record.</p>
+        <div class="grid grid-cols-2 gap-md pt-xs">
+          <button type="button" class="sf-close-dialog h-16 rounded-button bg-surface text-on-surface border border-outline font-label text-label-lg">Cancel</button>
+          <a href="../staff/Staff.html" class="h-16 rounded-button bg-danger text-on-danger font-label text-label-lg inline-flex items-center justify-center">Deactivate</a>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const pills = document.querySelectorAll('.sf-state-pill');
+      const main = document.getElementById('sf-main');
+      const deactDialog = document.getElementById('sf-deact-dialog');
+      const deactBtn = document.getElementById('sf-deact-btn');
+      const activeSwitch = document.getElementById('sf-active-switch');
+      const lockedNote = document.getElementById('sf-locked-note');
+      const permSwitches = document.querySelectorAll('.sf-perm-switch');
+      const sfName = document.getElementById('sf-name');
+      const sfAvatar = document.getElementById('sf-avatar');
+      const sfBadge = document.getElementById('sf-role-badge');
+      const sfPhone = document.getElementById('sf-phone');
+      const loading = document.getElementById('sf-loading');
+      const noPerm = document.getElementById('sf-no-permission');
+      const netErr = document.getElementById('sf-network-error');
+
+      function setState(state) {
+        pills.forEach(p => {
+          const active = p.dataset.state === state;
+          p.className = active
+            ? 'sf-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+            : 'sf-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+        });
+
+        const showMain = state === 'staff' || state === 'owner' || state === 'deactivate';
+        main.hidden = !showMain;
+        deactDialog.hidden = state !== 'deactivate';
+        loading.hidden = state !== 'loading';
+        noPerm.hidden = state !== 'no-permission';
+        netErr.hidden = state !== 'network-error';
+
+        if (state === 'owner') {
+          sfName.textContent = 'Rasheed K';
+          sfAvatar.textContent = 'RK';
+          sfBadge.textContent = 'Owner';
+          sfPhone.textContent = '+91 98470 11223';
+          activeSwitch.hidden = true;
+          deactBtn.hidden = true;
+          lockedNote.hidden = false;
+          permSwitches.forEach(sw => {
+            sw.innerHTML = '<span class="w-11 h-6 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5"><span class="w-4 h-4 rounded-full bg-surface"></span></span>';
+          });
+        } else if (state === 'staff') {
+          sfName.textContent = 'Arun Kumar';
+          sfAvatar.textContent = 'AK';
+          sfBadge.textContent = 'Cashier';
+          sfPhone.textContent = '+91 94471 77889';
+          activeSwitch.hidden = false;
+          deactBtn.hidden = false;
+          lockedNote.hidden = true;
+        }
+      }
+
+      pills.forEach(p => p.addEventListener('click', () => setState(p.dataset.state)));
+      deactBtn.addEventListener('click', () => setState('deactivate'));
+      document.querySelectorAll('.sf-close-dialog').forEach(b => b.addEventListener('click', () => setState('staff')));
+      document.getElementById('sf-retry-btn').addEventListener('click', () => setState('staff'));
+    })();
+  </script>
+
+
+
+</body></html>

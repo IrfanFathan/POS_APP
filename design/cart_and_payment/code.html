@@ -1,0 +1,568 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart and Payment — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (Red #B71C1C: Back Arrow, Title 'Cart', Customer Selector on Right) -->
+    <header class="sticky top-0 z-20 bg-primary text-on-primary px-sm py-xs flex items-center justify-between gap-sm shadow-sm">
+      <div class="flex items-center gap-xs min-w-0">
+        <button type="button" aria-label="Back to Sale" class="min-h-touch-min min-w-[48px] rounded-button inline-flex items-center justify-center hover:opacity-90 active:scale-[0.96]">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+        </button>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md leading-tight">Cart</h1>
+      </div>
+
+      <!-- Customer Selector (Default: Walk-in) -->
+      <button id="open-customer-sheet-btn" type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="min-h-touch-min px-md py-xs rounded-chip bg-surface text-on-surface font-label inline-flex items-center gap-xs shrink-0 mr-xs transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">person</span>
+        <span id="customer-label" data-design-text-token="label-md" class="text-label-md">Walk-in</span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+      </button>
+    </header>
+
+    <!-- State Switcher (for testing Empty, Credit+Walk-in, and Connection Error states) -->
+    <div role="group" aria-label="Cart state preview" class="px-lg pt-sm pb-xs flex items-center gap-xs overflow-x-auto">
+      <button type="button" data-state="active" class="state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Active</button>
+      <button type="button" data-state="empty" class="state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Empty cart</button>
+      <button type="button" data-state="credit-walkin" class="state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Credit + Walk-in</button>
+      <button type="button" data-state="network-error" class="state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Network error</button>
+    </div>
+
+    <!-- Connection Error Banner (Hidden by default) -->
+    <div id="network-error-banner" hidden class="px-lg pt-sm">
+      <div role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="w-full bg-danger-container text-on-danger-container rounded-card p-md flex items-center justify-between gap-md border border-danger">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-danger shrink-0" aria-hidden="true">wifi_off</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Could not save sale. Check your internet and try again.</span>
+        </div>
+        <button id="retry-sale-btn" type="button" class="min-h-touch-min px-lg py-sm rounded-button bg-danger text-on-danger font-label shrink-0 inline-flex items-center justify-center">
+          <span data-design-text-token="label-lg" class="text-label-lg">Retry</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Empty Cart State (Hidden by default) -->
+    <section id="empty-cart-view" hidden class="flex-1 px-lg py-2xl flex flex-col items-center justify-center text-center gap-lg">
+      <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">shopping_cart</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">No items yet</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Add chicken or eggs from the product grid to start a sale.</p>
+      </div>
+      <button id="back-to-products-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-touch-min px-xl py-md rounded-button bg-primary text-on-primary font-label inline-flex items-center justify-center gap-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg" class="text-label-lg">Back to products</span>
+      </button>
+    </section>
+
+    <!-- Main Cart & Payment Content -->
+    <main id="cart-main-view" class="flex-1 px-lg pt-sm pb-36 flex flex-col gap-lg">
+
+      <!-- Item List -->
+      <section aria-label="Cart items" class="flex flex-col gap-sm">
+        <div id="cart-items-list" class="flex flex-col gap-sm">
+
+          <!-- Item 1 -->
+          <article data-line-total="275" class="cart-item bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-md min-w-0">
+              <img src="images/image_1.png" alt="Broiler Chicken" class="w-12 h-12 rounded-button object-cover border border-outline-variant shrink-0">
+              <div class="flex flex-col min-w-0">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Broiler Chicken</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Skinless, Curry cut • 1.25 kg</p>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹275</span>
+              </div>
+            </div>
+            <div class="flex items-center shrink-0">
+              <button type="button" aria-label="Edit Broiler Chicken" class="min-h-touch-min min-w-[48px] rounded-button text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" aria-label="Remove Broiler Chicken" class="remove-item-btn min-h-touch-min min-w-[48px] rounded-button text-danger inline-flex items-center justify-center hover:bg-danger-container/40">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Item 2 -->
+          <article data-line-total="380" class="cart-item bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-md min-w-0">
+              <img src="images/image_2.png" alt="Country Chicken" class="w-12 h-12 rounded-button object-cover border border-outline-variant shrink-0">
+              <div class="flex flex-col min-w-0">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Country Chicken</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Skin on, Curry cut • 1 kg</p>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹380</span>
+              </div>
+            </div>
+            <div class="flex items-center shrink-0">
+              <button type="button" aria-label="Edit Country Chicken" class="min-h-touch-min min-w-[48px] rounded-button text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" aria-label="Remove Country Chicken" class="remove-item-btn min-h-touch-min min-w-[48px] rounded-button text-danger inline-flex items-center justify-center hover:bg-danger-container/40">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Item 3 -->
+          <article data-line-total="84" class="cart-item bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-md min-w-0">
+              <img src="images/image_3.png" alt="Eggs" class="w-12 h-12 rounded-button object-cover border border-outline-variant shrink-0">
+              <div class="flex flex-col min-w-0">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Eggs</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">12 pieces • ₹7/piece</p>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹84</span>
+              </div>
+            </div>
+            <div class="flex items-center shrink-0">
+              <button type="button" aria-label="Edit Eggs" class="min-h-touch-min min-w-[48px] rounded-button text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" aria-label="Remove Eggs" class="remove-item-btn min-h-touch-min min-w-[48px] rounded-button text-danger inline-flex items-center justify-center hover:bg-danger-container/40">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Subtotal, Discount (₹ or %), and Total -->
+      <section aria-label="Order summary" class="bg-surface rounded-card border border-outline-variant p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant">Subtotal</span>
+          <span id="subtotal-amount" data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">₹739</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-md">
+          <label for="discount-input" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant shrink-0">Discount</label>
+          <div class="flex items-center gap-xs">
+            <input id="discount-input" type="text" inputmode="numeric" value="0" aria-label="Discount amount" class="w-24 min-h-touch-min px-md py-sm rounded-button bg-surface text-on-surface border border-outline text-right font-label text-label-lg tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+            <div role="group" aria-label="Discount unit" class="inline-flex rounded-button bg-surface border border-outline p-xs gap-xs">
+              <button type="button" data-disc-unit="inr" aria-pressed="true" class="disc-unit-btn min-h-touch-min px-md rounded-sm bg-primary text-on-primary font-label text-label-md">₹</button>
+              <button type="button" data-disc-unit="pct" aria-pressed="false" class="disc-unit-btn min-h-touch-min px-md rounded-sm bg-surface text-on-surface font-label text-label-md">%</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-outline-variant pt-md flex items-baseline justify-between">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Total</span>
+          <span id="total-amount" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface tabular-nums">₹739</span>
+        </div>
+      </section>
+
+      <!-- Payment Mode (Three 64px PaymentModeButtons: Cash, UPI, Credit) -->
+      <section aria-label="Payment mode" class="flex flex-col gap-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Payment mode</h2>
+        <div class="grid grid-cols-3 gap-sm">
+          <button type="button" data-mode="cash" data-component-id="button-payment-cash" data-component-type="button" data-component-variant="secondary" aria-pressed="true" class="mode-btn h-16 px-sm rounded-button bg-primary-container text-on-primary-container border-2 border-primary font-label inline-flex flex-col items-center justify-center gap-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">payments</span>
+            <span data-design-text-token="label-md" class="text-label-md">Cash</span>
+          </button>
+
+          <button type="button" data-mode="upi" data-component-id="button-payment-upi" data-component-type="button" data-component-variant="secondary" aria-pressed="false" class="mode-btn h-16 px-sm rounded-button bg-surface text-on-surface border border-outline-variant font-label inline-flex flex-col items-center justify-center gap-xs transition-colors duration-state-change hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">qr_code_2</span>
+            <span data-design-text-token="label-md" class="text-label-md">UPI</span>
+          </button>
+
+          <button type="button" data-mode="credit" data-component-id="button-payment-credit" data-component-type="button" data-component-variant="secondary" aria-pressed="false" class="mode-btn h-16 px-sm rounded-button bg-surface text-on-surface border border-outline-variant font-label inline-flex flex-col items-center justify-center gap-xs transition-colors duration-state-change hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-md" class="text-label-md">Credit</span>
+          </button>
+        </div>
+
+        <!-- Inline Error: Credit chosen with Walk-in selected -->
+        <div id="credit-walkin-error" hidden role="alert" class="bg-danger-container text-on-danger-container rounded-card px-md py-sm border border-danger flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[20px] text-danger shrink-0" aria-hidden="true">error</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Choose a customer for credit</span>
+        </div>
+      </section>
+
+      <!-- Amount Paid + Live Red 'due' Label + NumberPad -->
+      <section aria-label="Amount paid" class="bg-surface rounded-card border border-outline-variant p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-md">
+          <label for="amount-paid-input" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Amount paid</label>
+          <div id="due-badge" hidden class="flex items-center gap-xs text-danger">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+            <span id="due-amount-label" data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">₹739 due</span>
+          </div>
+        </div>
+
+        <div class="relative flex items-center">
+          <span class="font-headline text-headline-md text-on-surface-variant absolute left-4 pointer-events-none">₹</span>
+          <input id="amount-paid-input" type="text" readonly value="739" aria-label="Amount paid in rupees" class="w-full min-h-touch-min pl-9 pr-lg py-md rounded-button bg-surface text-on-surface border border-outline font-display text-display-lg tabular-nums text-right focus:border-primary focus:ring-1 focus:ring-primary">
+        </div>
+
+        <!-- 64px Key NumberPad -->
+        <div data-component-id="number-pad-default" data-component-type="number-pad" data-component-variant="default" role="group" aria-label="Amount paid numeric keypad" class="grid grid-cols-3 gap-sm">
+          <button type="button" data-key="1" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">1</span></button>
+          <button type="button" data-key="2" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">2</span></button>
+          <button type="button" data-key="3" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">3</span></button>
+          <button type="button" data-key="4" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">4</span></button>
+          <button type="button" data-key="5" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">5</span></button>
+          <button type="button" data-key="6" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">6</span></button>
+          <button type="button" data-key="7" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">7</span></button>
+          <button type="button" data-key="8" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">8</span></button>
+          <button type="button" data-key="9" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">9</span></button>
+          <button type="button" data-key="clear" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-label text-label-lg flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="label-lg">C</span></button>
+          <button type="button" data-key="0" class="paid-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">0</span></button>
+          <button type="button" data-key="backspace" aria-label="Backspace" class="paid-key h-16 rounded-button bg-surface-container-high text-on-surface flex items-center justify-center active:opacity-80">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">backspace</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Sticky Bottom Bar: Total + Full-width Green #2E7D32 Complete Sale (64px tall) -->
+    <footer id="cart-sticky-footer" class="fixed bottom-0 left-0 right-0 z-20 max-w-md mx-auto bg-surface border-t border-outline-variant px-lg py-md flex flex-col gap-sm shadow-sm">
+      <div class="flex items-center justify-between">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Total payable</span>
+        <span id="sticky-total" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">₹739</span>
+      </div>
+      <button id="complete-sale-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full h-16 rounded-button bg-success text-on-success font-label inline-flex items-center justify-center gap-sm transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98]">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check_circle</span>
+        <span data-design-text-token="label-lg" class="text-label-lg">Complete Sale</span>
+      </button>
+    </footer>
+
+    <!-- Customer Picker Bottom Sheet (Hidden by default) -->
+    <div id="customer-sheet-scrim" hidden class="fixed inset-0 z-30 max-w-md mx-auto bg-on-surface/50 flex flex-col justify-end">
+      <section role="dialog" aria-modal="true" aria-label="Select customer" data-component-id="bottom-sheet-default" data-component-type="bottom-sheet" data-component-variant="default" style="box-shadow: 0 -4px 20px rgba(33, 33, 33, 0.16);" class="w-full bg-surface rounded-t-card px-lg pt-sm pb-xl flex flex-col gap-md">
+        <div class="w-10 h-1 rounded-full bg-outline-variant mx-auto"></div>
+        <header class="flex items-center justify-between">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Choose customer</h2>
+          <button id="close-customer-sheet-btn" type="button" aria-label="Close customer picker" class="min-h-touch-min min-w-[48px] rounded-button border border-outline-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search name or phone" inputmode="search" class="w-full min-h-touch-min pl-10 pr-lg py-sm rounded-button bg-surface text-on-surface border border-outline placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary text-body-md">
+        </div>
+
+        <div class="flex flex-col gap-sm">
+          <button type="button" data-pick-customer="Walk-in" class="pick-customer-btn min-h-touch-min px-lg py-sm rounded-card bg-surface-container-low border border-outline-variant flex items-center justify-between text-left">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Walk-in</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Default</span>
+          </button>
+
+          <button type="button" data-pick-customer="Rahim Hotel" class="pick-customer-btn min-h-touch-min px-lg py-sm rounded-card bg-surface border border-outline-variant flex items-center justify-between text-left">
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Rahim Hotel</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">+91 98470 12345</p>
+            </div>
+            <span class="flex items-center gap-xs text-danger font-label text-label-md tabular-nums">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+              <span>₹1,250 due</span>
+            </span>
+          </button>
+
+          <button type="button" data-pick-customer="Suresh Catering" class="pick-customer-btn min-h-touch-min px-lg py-sm rounded-card bg-surface border border-outline-variant flex items-center justify-between text-left">
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Suresh Catering</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">+91 94471 88910</p>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-success">Settled</span>
+          </button>
+        </div>
+
+        <!-- + New Customer (Name and Phone only) -->
+        <div class="border-t border-outline-variant pt-md flex flex-col gap-sm">
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-primary">+ New customer</p>
+          <input id="new-cust-name" type="text" placeholder="Customer name" class="w-full min-h-touch-min px-lg py-sm rounded-button bg-surface text-on-surface border border-outline placeholder:text-on-surface-variant text-body-md">
+          <input id="new-cust-phone" type="tel" inputmode="numeric" placeholder="Phone number" class="w-full min-h-touch-min px-lg py-sm rounded-button bg-surface text-on-surface border border-outline placeholder:text-on-surface-variant text-body-md">
+          <button id="save-new-cust-btn" type="button" class="w-full min-h-touch-min rounded-button bg-primary text-on-primary font-label text-label-lg">Save &amp; select</button>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const formatINR = (n) => '₹' + new Intl.NumberFormat('en-IN').format(Math.max(0, Math.round(n)));
+      let customer = 'Walk-in';
+      let mode = 'cash';
+      let discUnit = 'inr';
+      let paidRaw = '739';
+      let paidEditedManually = false;
+
+      const customerLabel = document.getElementById('customer-label');
+      const subtotalEl = document.getElementById('subtotal-amount');
+      const totalEl = document.getElementById('total-amount');
+      const stickyTotalEl = document.getElementById('sticky-total');
+      const discountInput = document.getElementById('discount-input');
+      const paidInput = document.getElementById('amount-paid-input');
+      const dueBadge = document.getElementById('due-badge');
+      const dueLabel = document.getElementById('due-amount-label');
+      const creditWalkinErr = document.getElementById('credit-walkin-error');
+      const completeBtn = document.getElementById('complete-sale-btn');
+      const emptyView = document.getElementById('empty-cart-view');
+      const mainView = document.getElementById('cart-main-view');
+      const stickyFooter = document.getElementById('cart-sticky-footer');
+      const networkBanner = document.getElementById('network-error-banner');
+      const sheetScrim = document.getElementById('customer-sheet-scrim');
+
+      function getTotal() {
+        let sub = 0;
+        document.querySelectorAll('.cart-item').forEach((el) => {
+          if (!el.hidden) sub += Number(el.dataset.lineTotal || 0);
+        });
+        const discVal = parseFloat(discountInput.value) || 0;
+        const disc = discUnit === 'pct' ? Math.round((sub * discVal) / 100) : discVal;
+        return { sub, total: Math.max(0, sub - disc) };
+      }
+
+      function render() {
+        const { sub, total } = getTotal();
+        subtotalEl.textContent = formatINR(sub);
+        totalEl.textContent = formatINR(total);
+        stickyTotalEl.textContent = formatINR(total);
+        customerLabel.textContent = customer;
+
+        if (!paidEditedManually) {
+          paidRaw = mode === 'credit' ? '0' : String(total);
+        }
+        paidInput.value = paidRaw;
+
+        const paid = parseFloat(paidRaw) || 0;
+        const due = Math.max(0, total - paid);
+        if (due > 0) {
+          dueBadge.hidden = false;
+          dueLabel.textContent = formatINR(due) + ' due';
+        } else {
+          dueBadge.hidden = true;
+        }
+
+        const isCreditWalkin = mode === 'credit' && customer === 'Walk-in';
+        creditWalkinErr.hidden = !isCreditWalkin;
+        completeBtn.disabled = isCreditWalkin;
+        completeBtn.className = isCreditWalkin
+          ? 'w-full h-16 rounded-button bg-surface-container-high text-on-surface-variant font-label inline-flex items-center justify-center gap-sm cursor-not-allowed opacity-60'
+          : 'w-full h-16 rounded-button bg-success text-on-success font-label inline-flex items-center justify-center gap-sm transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98]';
+      }
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        paidEditedManually = false;
+        document.querySelectorAll('.mode-btn').forEach((b) => {
+          const active = b.dataset.mode === mode;
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.className = active
+            ? 'mode-btn h-16 px-sm rounded-button bg-primary-container text-on-primary-container border-2 border-primary font-label inline-flex flex-col items-center justify-center gap-xs transition-colors duration-state-change'
+            : 'mode-btn h-16 px-sm rounded-button bg-surface text-on-surface border border-outline-variant font-label inline-flex flex-col items-center justify-center gap-xs transition-colors duration-state-change hover:bg-surface-container';
+        });
+        render();
+      }
+
+      document.querySelectorAll('.mode-btn').forEach((b) => {
+        b.addEventListener('click', () => setMode(b.dataset.mode));
+      });
+
+      document.querySelectorAll('.disc-unit-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          discUnit = b.dataset.discUnit;
+          document.querySelectorAll('.disc-unit-btn').forEach((u) => {
+            const active = u === b;
+            u.setAttribute('aria-pressed', active ? 'true' : 'false');
+            u.className = active
+              ? 'disc-unit-btn min-h-touch-min px-md rounded-sm bg-primary text-on-primary font-label text-label-md'
+              : 'disc-unit-btn min-h-touch-min px-md rounded-sm bg-surface text-on-surface font-label text-label-md';
+          });
+          render();
+        });
+      });
+
+      discountInput.addEventListener('input', render);
+
+      document.querySelectorAll('.paid-key').forEach((key) => {
+        key.addEventListener('click', () => {
+          paidEditedManually = true;
+          const k = key.dataset.key;
+          if (k === 'clear') paidRaw = '0';
+          else if (k === 'backspace') paidRaw = paidRaw.length > 1 ? paidRaw.slice(0, -1) : '0';
+          else paidRaw = paidRaw === '0' ? k : paidRaw + k;
+          render();
+        });
+      });
+
+      document.querySelectorAll('.remove-item-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.closest('.cart-item').hidden = true;
+          const anyVisible = Array.from(document.querySelectorAll('.cart-item')).some((el) => !el.hidden);
+          if (!anyVisible) {
+            mainView.hidden = true;
+            stickyFooter.hidden = true;
+            emptyView.hidden = false;
+          }
+          render();
+        });
+      });
+
+      document.getElementById('open-customer-sheet-btn').addEventListener('click', () => { sheetScrim.hidden = false; });
+      document.getElementById('close-customer-sheet-btn').addEventListener('click', () => { sheetScrim.hidden = true; });
+      document.querySelectorAll('.pick-customer-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          customer = btn.dataset.pickCustomer;
+          sheetScrim.hidden = true;
+          render();
+        });
+      });
+      document.getElementById('save-new-cust-btn').addEventListener('click', () => {
+        const name = document.getElementById('new-cust-name').value.trim();
+        if (name) customer = name;
+        sheetScrim.hidden = true;
+        render();
+      });
+
+      document.getElementById('back-to-products-btn').addEventListener('click', () => {
+        document.querySelectorAll('.cart-item').forEach((el) => { el.hidden = false; });
+        emptyView.hidden = true;
+        mainView.hidden = false;
+        stickyFooter.hidden = false;
+        render();
+      });
+
+      document.querySelectorAll('.state-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.state-pill').forEach((p) => {
+            const active = p === pill;
+            p.className = active
+              ? 'state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+              : 'state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+          });
+          const s = pill.dataset.state;
+          networkBanner.hidden = s !== 'network-error';
+          if (s === 'empty') {
+            mainView.hidden = true;
+            stickyFooter.hidden = true;
+            emptyView.hidden = false;
+          } else {
+            document.querySelectorAll('.cart-item').forEach((el) => { el.hidden = false; });
+            emptyView.hidden = true;
+            mainView.hidden = false;
+            stickyFooter.hidden = false;
+            if (s === 'credit-walkin') {
+              customer = 'Walk-in';
+              setMode('credit');
+            } else {
+              setMode('cash');
+            }
+          }
+        });
+      });
+
+      document.getElementById('retry-sale-btn').addEventListener('click', () => {
+        networkBanner.hidden = true;
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

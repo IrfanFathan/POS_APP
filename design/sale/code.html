@@ -1,0 +1,338 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sale — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (Brand Red #B71C1C + Walk-in Selector Top Right) -->
+    <header class="sticky top-0 z-20 bg-primary text-on-primary px-lg py-sm flex items-center justify-between gap-md shadow-sm">
+      <div class="flex items-center gap-sm min-w-0">
+        <span class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">storefront</span>
+        <div class="flex flex-col min-w-0">
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg leading-tight truncate">Malabar Poultry</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-90">Counter 1 • Arun</span>
+        </div>
+      </div>
+
+      <!-- Customer Selector (Default: Walk-in) -->
+      <button id="customer-selector-btn" type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="min-h-touch-min px-md py-xs rounded-chip bg-surface text-on-surface font-label inline-flex items-center gap-xs shrink-0 transition-colors duration-state-change ease-state-change hover:bg-surface-container active:scale-[0.98]">
+        <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">person</span>
+        <span id="selected-customer-label" data-design-text-token="label-md" class="text-label-md">Walk-in</span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+      </button>
+    </header>
+
+    <!-- Inline Customer Search Drawer (Hidden by default; toggles on Walk-in tap) -->
+    <section id="customer-search-panel" hidden class="bg-surface border-b border-outline-variant px-lg py-md flex flex-col gap-sm">
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+        <input id="customer-search-input" type="search" placeholder="Search customer by name or phone" inputmode="search" class="w-full min-h-touch-min pl-10 pr-lg py-sm rounded-button bg-surface text-on-surface border border-outline placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary text-body-md">
+      </div>
+      <div class="flex flex-wrap gap-sm">
+        <button type="button" data-customer="Walk-in" class="customer-option min-h-touch-min px-md py-xs rounded-chip bg-primary text-on-primary font-label text-label-md">Walk-in</button>
+        <button type="button" data-customer="Rahim Hotel" class="customer-option min-h-touch-min px-md py-xs rounded-chip bg-surface-container text-on-surface border border-outline-variant font-label text-label-md inline-flex items-center gap-xs">
+          <span>Rahim Hotel</span>
+          <span class="text-danger font-label text-label-sm">₹1,250 due</span>
+        </button>
+        <button type="button" data-customer="Suresh Catering" class="customer-option min-h-touch-min px-md py-xs rounded-chip bg-surface-container text-on-surface border border-outline-variant font-label text-label-md">Suresh Catering</button>
+      </div>
+    </section>
+
+    <!-- Category Filter Chips -->
+    <section aria-label="Product categories" class="px-lg pt-md pb-sm">
+      <div class="flex items-center gap-sm overflow-x-auto pb-xs">
+        <button data-category="all" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="true" class="category-chip min-h-touch-min px-lg py-sm rounded-chip bg-primary text-on-primary font-label inline-flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md" class="text-label-md">All</span>
+        </button>
+        <button data-category="broiler" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="category-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label inline-flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+          <span data-design-text-token="label-md" class="text-label-md">Broiler</span>
+        </button>
+        <button data-category="country" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="category-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label inline-flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+          <span data-design-text-token="label-md" class="text-label-md">Country</span>
+        </button>
+        <button data-category="cuts" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="category-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label inline-flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+          <span data-design-text-token="label-md" class="text-label-md">Cuts</span>
+        </button>
+        <button data-category="eggs" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="category-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label inline-flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+          <span data-design-text-token="label-md" class="text-label-md">Eggs</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2-Column Product Tile Grid -->
+    <main class="flex-1 px-lg pt-sm pb-40">
+      <div id="product-grid" class="grid grid-cols-2 gap-md items-stretch">
+
+        <!-- Product 1: Broiler Chicken -->
+        <div role="button" tabindex="0" data-category="broiler" data-name="Broiler Chicken" data-price="220" data-step-grams="1000" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="product-tile bg-surface rounded-card border border-outline-variant overflow-hidden flex flex-col text-left transition-colors duration-state-change ease-state-change hover:border-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer h-full">
+          <div class="w-full h-28 bg-surface-container overflow-hidden">
+            <img src="images/image_1.png" alt="Fresh Broiler Chicken cuts" class="w-full h-full object-cover">
+          </div>
+          <div class="p-md flex flex-col justify-between gap-xs flex-1">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">Broiler Chicken</h2>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹220/kg</p>
+          </div>
+        </div>
+
+        <!-- Product 2: Country Chicken -->
+        <div role="button" tabindex="0" data-category="country" data-name="Country Chicken" data-price="380" data-step-grams="1000" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="product-tile bg-surface rounded-card border border-outline-variant overflow-hidden flex flex-col text-left transition-colors duration-state-change ease-state-change hover:border-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer h-full">
+          <div class="w-full h-28 bg-surface-container overflow-hidden">
+            <img src="images/image_2.png" alt="Fresh Country Chicken curry cuts" class="w-full h-full object-cover">
+          </div>
+          <div class="p-md flex flex-col justify-between gap-xs flex-1">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">Country Chicken</h2>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹380/kg</p>
+          </div>
+        </div>
+
+        <!-- Product 3: Chicken Legs -->
+        <div role="button" tabindex="0" data-category="cuts" data-name="Chicken Legs" data-price="260" data-step-grams="500" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="product-tile bg-surface rounded-card border border-outline-variant overflow-hidden flex flex-col text-left transition-colors duration-state-change ease-state-change hover:border-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer h-full">
+          <div class="w-full h-28 bg-surface-container overflow-hidden">
+            <img src="images/image_3.png" alt="Fresh Chicken Legs and drumsticks" class="w-full h-full object-cover">
+          </div>
+          <div class="p-md flex flex-col justify-between gap-xs flex-1">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">Chicken Legs</h2>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹260/kg</p>
+          </div>
+        </div>
+
+        <!-- Product 4: Boneless -->
+        <div role="button" tabindex="0" data-category="cuts" data-name="Boneless" data-price="340" data-step-grams="500" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="product-tile bg-surface rounded-card border border-outline-variant overflow-hidden flex flex-col text-left transition-colors duration-state-change ease-state-change hover:border-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer h-full">
+          <div class="w-full h-28 bg-surface-container overflow-hidden">
+            <img src="images/image_4.png" alt="Fresh Boneless chicken breast cubes" class="w-full h-full object-cover">
+          </div>
+          <div class="p-md flex flex-col justify-between gap-xs flex-1">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">Boneless</h2>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹340/kg</p>
+          </div>
+        </div>
+
+        <!-- Product 5: Chicken Wings -->
+        <div role="button" tabindex="0" data-category="cuts" data-name="Chicken Wings" data-price="240" data-step-grams="500" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="product-tile bg-surface rounded-card border border-outline-variant overflow-hidden flex flex-col text-left transition-colors duration-state-change ease-state-change hover:border-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer h-full">
+          <div class="w-full h-28 bg-surface-container overflow-hidden">
+            <img src="images/image_5.png" alt="Fresh Chicken Wings" class="w-full h-full object-cover">
+          </div>
+          <div class="p-md flex flex-col justify-between gap-xs flex-1">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">Chicken Wings</h2>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹240/kg</p>
+          </div>
+        </div>
+
+        <!-- Product 6: Eggs -->
+        <div role="button" tabindex="0" data-category="eggs" data-name="Eggs" data-price="7" data-step-grams="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="product-tile bg-surface rounded-card border border-outline-variant overflow-hidden flex flex-col text-left transition-colors duration-state-change ease-state-change hover:border-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer h-full">
+          <div class="w-full h-28 bg-surface-container overflow-hidden">
+            <img src="images/image_6.png" alt="Fresh farm chicken eggs" class="w-full h-full object-cover">
+          </div>
+          <div class="p-md flex flex-col justify-between gap-xs flex-1">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">Eggs</h2>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">₹7/piece</p>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Sticky Bottom Dock: CartBar + Bottom Navigation -->
+    <div class="fixed bottom-0 left-0 right-0 z-20 max-w-md mx-auto">
+
+      <!-- Sticky CartBar (Top border, item count, en-IN total, Success Green Checkout CTA) -->
+      <div data-component-id="cart-bar-default" data-component-type="cart-bar" data-component-variant="default" class="bg-surface border-t border-outline-variant px-lg py-md flex items-center justify-between gap-md shadow-sm">
+        <div class="flex flex-col">
+          <span id="cart-summary-meta" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">3 items • 2.5 kg</span>
+          <span id="cart-summary-total" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">₹1,420</span>
+        </div>
+        <button type="button" data-component-id="button-checkout" data-component-type="button" data-component-variant="primary" class="min-h-touch-min px-xl py-md rounded-button bg-success text-on-success font-label inline-flex items-center justify-center gap-sm transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98]">
+          <span data-design-text-token="label-lg" class="text-label-lg">Checkout</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <nav aria-label="Primary navigation" data-component-id="bottom-nav-default" data-component-type="bottom-nav" data-component-variant="default" class="bg-surface border-t border-outline-variant grid grid-cols-5 px-xs py-xs">
+        <a href="#sell" aria-current="page" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-primary">
+          <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">point_of_sale</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Sell</span>
+        </a>
+        <a href="#customers" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-on-surface-variant">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">group</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Customers</span>
+        </a>
+        <a href="#products" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-on-surface-variant">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Products</span>
+        </a>
+        <a href="#reports" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-on-surface-variant">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">bar_chart</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Reports</span>
+        </a>
+        <a href="#more" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-on-surface-variant">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">more_horiz</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+        </a>
+      </nav>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const formatINR = (amount) => '₹' + new Intl.NumberFormat('en-IN').format(amount);
+      let itemCount = 3;
+      let totalGrams = 2500;
+      let totalRupees = 1420;
+
+      const metaEl = document.getElementById('cart-summary-meta');
+      const totalEl = document.getElementById('cart-summary-total');
+      const customerBtn = document.getElementById('customer-selector-btn');
+      const customerPanel = document.getElementById('customer-search-panel');
+      const customerLabel = document.getElementById('selected-customer-label');
+
+      customerBtn.addEventListener('click', () => {
+        customerPanel.hidden = !customerPanel.hidden;
+      });
+
+      document.querySelectorAll('.customer-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          customerLabel.textContent = btn.dataset.customer;
+          customerPanel.hidden = true;
+        });
+      });
+
+      document.querySelectorAll('.category-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const selected = chip.dataset.category;
+          document.querySelectorAll('.category-chip').forEach((c) => {
+            const active = c === chip;
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.classList.toggle('bg-primary', active);
+            c.classList.toggle('text-on-primary', active);
+            c.classList.toggle('bg-surface', !active);
+            c.classList.toggle('text-on-surface', !active);
+            c.classList.toggle('border', !active);
+            c.classList.toggle('border-outline-variant', !active);
+          });
+          document.querySelectorAll('.product-tile').forEach((tile) => {
+            tile.hidden = selected !== 'all' && tile.dataset.category !== selected;
+          });
+        });
+      });
+
+      document.querySelectorAll('.product-tile').forEach((tile) => {
+        tile.addEventListener('click', () => {
+          const price = Number(tile.dataset.price);
+          const grams = Number(tile.dataset.stepGrams);
+          itemCount += 1;
+          totalGrams += grams;
+          totalRupees += grams > 0 ? Math.round((price * grams) / 1000) : price;
+          const weightText = (totalGrams / 1000).toFixed(2).replace(/\.00$/, '') + ' kg';
+          metaEl.textContent = itemCount + ' items • ' + weightText;
+          totalEl.textContent = formatINR(totalRupees);
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

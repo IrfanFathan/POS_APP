@@ -1,0 +1,422 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (Red #B71C1C: Title 'Products' + Search Icon) -->
+    <header class="sticky top-0 z-20 bg-primary text-on-primary px-lg py-xs flex items-center justify-between gap-md shadow-sm">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md leading-tight">Products</h1>
+      <button id="prod-search-toggle" type="button" aria-label="Search products" class="min-h-touch-min min-w-[48px] rounded-button inline-flex items-center justify-center hover:opacity-90 active:scale-[0.96]">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">search</span>
+      </button>
+    </header>
+
+    <!-- Collapsible Search Bar -->
+    <section id="prod-search-bar" hidden class="bg-surface border-b border-outline-variant px-lg py-sm">
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+        <input id="prod-search-input" type="search" placeholder="Search product name" inputmode="search" class="w-full min-h-touch-min pl-10 pr-lg py-sm rounded-button bg-surface text-on-surface border border-outline placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary text-body-md">
+      </div>
+    </section>
+
+    <!-- State Switcher -->
+    <div role="group" aria-label="Products state preview" class="px-lg pt-sm pb-xs flex items-center gap-xs overflow-x-auto">
+      <button type="button" data-state="active" class="prod-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Active</button>
+      <button type="button" data-state="loading" class="prod-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Loading</button>
+      <button type="button" data-state="empty" class="prod-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Empty</button>
+      <button type="button" data-state="no-permission" class="prod-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">No permission</button>
+      <button type="button" data-state="network-error" class="prod-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Network error</button>
+    </div>
+
+    <!-- Network Error State -->
+    <div id="prod-network-error" hidden class="px-lg pt-sm">
+      <div role="alert" class="w-full bg-danger-container text-on-danger-container rounded-card p-md flex items-center justify-between gap-md border border-danger">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-danger shrink-0" aria-hidden="true">wifi_off</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Could not load products. Check your connection and try again.</span>
+        </div>
+        <button id="prod-retry-btn" type="button" class="min-h-touch-min px-lg py-sm rounded-button bg-danger text-on-danger font-label shrink-0 inline-flex items-center justify-center">
+          <span data-design-text-token="label-lg" class="text-label-lg">Retry</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- No Permission State -->
+    <div id="prod-no-permission" hidden class="px-lg py-xl flex flex-col items-center justify-center text-center gap-md flex-1">
+      <div class="w-16 h-16 rounded-full bg-danger-container text-danger flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">lock</span>
+      </div>
+      <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">You do not have access</p>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-xs">Ask the shop owner for permission to view or manage the product catalog.</p>
+    </div>
+
+    <!-- Loading State -->
+    <div id="prod-loading" hidden class="px-lg py-md flex flex-col gap-md flex-1">
+      <div class="h-12 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="h-16 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="h-16 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="h-16 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="h-16 bg-surface-container rounded-card animate-pulse"></div>
+    </div>
+
+    <!-- Category Filter Chips + Edit Categories Chip -->
+    <section id="prod-categories" aria-label="Product categories" class="px-lg pt-sm pb-xs">
+      <div class="flex items-center gap-sm overflow-x-auto pb-xs">
+        <button type="button" data-category="all" aria-pressed="true" class="prod-cat-chip min-h-touch-min px-lg py-sm rounded-chip bg-primary text-on-primary font-label text-label-md shrink-0">All</button>
+        <button type="button" data-category="Chicken" aria-pressed="false" class="prod-cat-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md shrink-0">Chicken</button>
+        <button type="button" data-category="Eggs" aria-pressed="false" class="prod-cat-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md shrink-0">Eggs</button>
+        <button type="button" data-category="Cuts" aria-pressed="false" class="prod-cat-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md shrink-0">Cuts</button>
+        <button type="button" data-category="Other" aria-pressed="false" class="prod-cat-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md shrink-0">Other</button>
+        <a href="../category-manager/CategoryManager.html" class="min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline font-label text-label-md inline-flex items-center gap-xs shrink-0 hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">edit</span>
+          <span>Edit categories</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Main Product List Grouped by Category -->
+    <main id="prod-list" class="px-lg pt-sm pb-28 flex-1 flex flex-col gap-lg">
+
+      <!-- Group: Chicken -->
+      <section class="prod-group flex flex-col gap-sm" data-group="Chicken">
+        <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant uppercase tracking-wide px-xs">Chicken</h2>
+
+        <div class="bg-surface rounded-card border border-outline-variant px-md py-sm min-h-[64px] flex items-center justify-between gap-md">
+          <a href="../product-edit/ProductEdit.html" class="flex items-center gap-md min-w-0 flex-1 min-h-touch-min">
+            <img src="images/image_1.png" alt="Broiler Chicken" class="w-12 h-12 rounded-button object-cover shrink-0 bg-surface-container">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Broiler Chicken</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">₹220/kg</span>
+            </div>
+          </a>
+          <button type="button" role="switch" aria-checked="true" aria-label="Toggle Broiler Chicken active" class="prod-switch min-h-touch-min min-w-[48px] flex items-center justify-end shrink-0">
+            <span class="w-12 h-7 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5 transition-colors">
+              <span class="w-5 h-5 rounded-full bg-surface shadow-sm"></span>
+            </span>
+          </button>
+        </div>
+
+        <div class="bg-surface rounded-card border border-outline-variant px-md py-sm min-h-[64px] flex items-center justify-between gap-md">
+          <a href="../product-edit/ProductEdit.html" class="flex items-center gap-md min-w-0 flex-1 min-h-touch-min">
+            <img src="images/image_2.png" alt="Country Chicken" class="w-12 h-12 rounded-button object-cover shrink-0 bg-surface-container">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Country Chicken</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">₹340/kg</span>
+            </div>
+          </a>
+          <button type="button" role="switch" aria-checked="true" aria-label="Toggle Country Chicken active" class="prod-switch min-h-touch-min min-w-[48px] flex items-center justify-end shrink-0">
+            <span class="w-12 h-7 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5 transition-colors">
+              <span class="w-5 h-5 rounded-full bg-surface shadow-sm"></span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Group: Cuts -->
+      <section class="prod-group flex flex-col gap-sm" data-group="Cuts">
+        <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant uppercase tracking-wide px-xs">Cuts</h2>
+
+        <div class="bg-surface rounded-card border border-outline-variant px-md py-sm min-h-[64px] flex items-center justify-between gap-md">
+          <a href="../product-edit/ProductEdit.html" class="flex items-center gap-md min-w-0 flex-1 min-h-touch-min">
+            <img src="images/image_3.png" alt="Boneless Breast" class="w-12 h-12 rounded-button object-cover shrink-0 bg-surface-container">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Boneless Breast</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">₹360/kg</span>
+            </div>
+          </a>
+          <button type="button" role="switch" aria-checked="true" aria-label="Toggle Boneless Breast active" class="prod-switch min-h-touch-min min-w-[48px] flex items-center justify-end shrink-0">
+            <span class="w-12 h-7 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5 transition-colors">
+              <span class="w-5 h-5 rounded-full bg-surface shadow-sm"></span>
+            </span>
+          </button>
+        </div>
+
+        <div class="bg-surface rounded-card border border-outline-variant px-md py-sm min-h-[64px] flex items-center justify-between gap-md">
+          <a href="../product-edit/ProductEdit.html" class="flex items-center gap-md min-w-0 flex-1 min-h-touch-min">
+            <img src="images/image_4.png" alt="Chicken Legs" class="w-12 h-12 rounded-button object-cover shrink-0 bg-surface-container">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Chicken Legs</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">₹280/kg</span>
+            </div>
+          </a>
+          <button type="button" role="switch" aria-checked="true" aria-label="Toggle Chicken Legs active" class="prod-switch min-h-touch-min min-w-[48px] flex items-center justify-end shrink-0">
+            <span class="w-12 h-7 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5 transition-colors">
+              <span class="w-5 h-5 rounded-full bg-surface shadow-sm"></span>
+            </span>
+          </button>
+        </div>
+
+        <div class="bg-surface-container/50 rounded-card border border-outline-variant px-md py-sm min-h-[64px] flex items-center justify-between gap-md">
+          <a href="../product-edit/ProductEdit.html" class="flex items-center gap-md min-w-0 flex-1 min-h-touch-min">
+            <img src="images/image_5.png" alt="Chicken Liver &amp; Wings" class="w-12 h-12 rounded-button object-cover shrink-0 bg-surface-container">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Chicken Wings</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">₹180/kg</span>
+            </div>
+          </a>
+          <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chicken Wings active" class="prod-switch min-h-touch-min min-w-[48px] flex items-center justify-end shrink-0">
+            <span class="w-12 h-7 rounded-chip bg-surface-container border border-outline flex items-center justify-start p-0.5 transition-colors">
+              <span class="w-5 h-5 rounded-full bg-outline shadow-sm"></span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Group: Eggs -->
+      <section class="prod-group flex flex-col gap-sm" data-group="Eggs">
+        <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant uppercase tracking-wide px-xs">Eggs</h2>
+
+        <div class="bg-surface rounded-card border border-outline-variant px-md py-sm min-h-[64px] flex items-center justify-between gap-md">
+          <a href="../product-edit/ProductEdit.html" class="flex items-center gap-md min-w-0 flex-1 min-h-touch-min">
+            <img src="images/image_6.png" alt="Farm Eggs" class="w-12 h-12 rounded-button object-cover shrink-0 bg-surface-container">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Farm Eggs</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">₹7/piece</span>
+            </div>
+          </a>
+          <button type="button" role="switch" aria-checked="true" aria-label="Toggle Farm Eggs active" class="prod-switch min-h-touch-min min-w-[48px] flex items-center justify-end shrink-0">
+            <span class="w-12 h-7 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5 transition-colors">
+              <span class="w-5 h-5 rounded-full bg-surface shadow-sm"></span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Empty State -->
+    <div id="prod-empty" hidden class="px-lg py-xl flex-1 flex flex-col items-center justify-center text-center gap-md">
+      <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">inventory_2</span>
+      </div>
+      <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">No products yet</p>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Add your first chicken cut or egg item to start selling.</p>
+      <a href="../product-edit/ProductEdit.html" class="min-h-touch-min px-xl py-md rounded-button bg-primary text-on-primary font-label text-label-lg inline-flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        <span>Add product</span>
+      </a>
+    </div>
+
+    <!-- Floating Add Product Button -->
+    <div id="prod-fab-wrap" class="fixed bottom-20 right-4 z-20 max-w-md mx-auto">
+      <a href="../product-edit/ProductEdit.html" class="min-h-touch-min h-14 px-lg rounded-chip bg-primary text-on-primary shadow-lg font-label text-label-lg inline-flex items-center gap-sm hover:opacity-95 active:scale-[0.98]">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
+        <span>Add product</span>
+      </a>
+    </div>
+
+    <!-- Bottom Navigation Bar (Products Active) -->
+    <nav aria-label="Primary navigation" class="sticky bottom-0 z-20 bg-surface border-t border-outline-variant">
+      <div class="grid grid-cols-5 items-center">
+        <a href="../sale/Sale.html" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">point_of_sale</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Sell</span>
+        </a>
+        <a href="../customers/Customers.html" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">group</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Customers</span>
+        </a>
+        <a href="Products.html" aria-current="page" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-primary">
+          <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Products</span>
+        </a>
+        <a href="../reports/Reports.html" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">bar_chart</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Reports</span>
+        </a>
+        <a href="../category-manager/CategoryManager.html" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">more_horiz</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const searchToggle = document.getElementById('prod-search-toggle');
+      const searchBar = document.getElementById('prod-search-bar');
+      const searchInput = document.getElementById('prod-search-input');
+      const catChips = document.querySelectorAll('.prod-cat-chip');
+      const groups = document.querySelectorAll('.prod-group');
+      const switches = document.querySelectorAll('.prod-switch');
+      const statePills = document.querySelectorAll('.prod-state-pill');
+
+      const prodCats = document.getElementById('prod-categories');
+      const prodList = document.getElementById('prod-list');
+      const prodEmpty = document.getElementById('prod-empty');
+      const prodLoading = document.getElementById('prod-loading');
+      const prodNoPerm = document.getElementById('prod-no-permission');
+      const prodNetErr = document.getElementById('prod-network-error');
+      const prodFab = document.getElementById('prod-fab-wrap');
+
+      searchToggle.addEventListener('click', () => {
+        searchBar.hidden = !searchBar.hidden;
+        if (!searchBar.hidden) searchInput.focus();
+      });
+
+      catChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          const selected = chip.dataset.category;
+          catChips.forEach(c => {
+            const active = c === chip;
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.className = active
+              ? 'prod-cat-chip min-h-touch-min px-lg py-sm rounded-chip bg-primary text-on-primary font-label text-label-md shrink-0'
+              : 'prod-cat-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md shrink-0';
+          });
+          groups.forEach(g => {
+            g.hidden = selected !== 'all' && g.dataset.group !== selected;
+          });
+        });
+      });
+
+      switches.forEach(sw => {
+        sw.addEventListener('click', () => {
+          const checked = sw.getAttribute('aria-checked') === 'true';
+          const next = !checked;
+          sw.setAttribute('aria-checked', String(next));
+          const track = sw.firstElementChild;
+          const thumb = track.firstElementChild;
+          const row = sw.closest('div');
+          if (next) {
+            track.className = 'w-12 h-7 rounded-chip bg-primary border border-primary flex items-center justify-end p-0.5 transition-colors';
+            thumb.className = 'w-5 h-5 rounded-full bg-surface shadow-sm';
+            row.classList.remove('opacity-70');
+          } else {
+            track.className = 'w-12 h-7 rounded-chip bg-surface-container border border-outline flex items-center justify-start p-0.5 transition-colors';
+            thumb.className = 'w-5 h-5 rounded-full bg-outline shadow-sm';
+            row.classList.add('opacity-70');
+          }
+        });
+      });
+
+      function setState(state) {
+        statePills.forEach(p => {
+          const active = p.dataset.state === state;
+          p.className = active
+            ? 'prod-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+            : 'prod-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+        });
+
+        prodCats.hidden = state !== 'active';
+        prodList.hidden = state !== 'active';
+        prodFab.hidden = state !== 'active';
+        prodEmpty.hidden = state !== 'empty';
+        prodLoading.hidden = state !== 'loading';
+        prodNoPerm.hidden = state !== 'no-permission';
+        prodNetErr.hidden = state !== 'network-error';
+      }
+
+      statePills.forEach(p => p.addEventListener('click', () => setState(p.dataset.state)));
+      document.getElementById('prod-retry-btn').addEventListener('click', () => setState('active'));
+    })();
+  </script>
+
+
+
+</body></html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weight Entry — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Dimmed Sale Screen Background -->
+    <div aria-hidden="true" class="flex flex-col flex-1 select-none pointer-events-none">
+      <header class="bg-primary text-on-primary px-lg py-sm flex items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px]">storefront</span>
+          <div class="flex flex-col">
+            <span class="font-title text-title-lg leading-tight">Malabar Poultry</span>
+            <span class="font-label text-label-sm opacity-90">Counter 1 • Arun</span>
+          </div>
+        </div>
+        <div class="min-h-touch-min px-md py-xs rounded-chip bg-surface text-on-surface font-label inline-flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[18px] text-primary">person</span>
+          <span class="text-label-md">Walk-in</span>
+        </div>
+      </header>
+      <div class="px-lg pt-md pb-sm flex items-center gap-sm">
+        <span class="min-h-touch-min px-lg py-sm rounded-chip bg-primary text-on-primary font-label text-label-md inline-flex items-center">All</span>
+        <span class="min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md inline-flex items-center">Broiler</span>
+        <span class="min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md inline-flex items-center">Country</span>
+      </div>
+      <div class="px-lg pt-sm grid grid-cols-2 gap-md">
+        <div class="bg-surface rounded-card border border-outline-variant overflow-hidden">
+          <div class="w-full h-24 bg-surface-container"><img src="images/image_1.png" alt class="w-full h-full object-cover"></div>
+          <div class="p-md"><p class="font-title text-title-md">Broiler Chicken</p><p class="font-label text-label-lg text-primary">₹220/kg</p></div>
+        </div>
+        <div class="bg-surface rounded-card border border-outline-variant overflow-hidden">
+          <div class="w-full h-24 bg-surface-container"><img src="images/image_2.png" alt class="w-full h-full object-cover"></div>
+          <div class="p-md"><p class="font-title text-title-md">Country Chicken</p><p class="font-label text-label-lg text-primary">₹380/kg</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrim Overlay -->
+    <div class="fixed inset-0 z-10 max-w-md mx-auto bg-on-surface/50 flex flex-col justify-end">
+
+      <!-- Weight Entry Bottom Sheet -->
+      <section role="dialog" aria-modal="true" aria-label="Weight entry for Broiler Chicken" data-component-id="bottom-sheet-default" data-component-type="bottom-sheet" data-component-variant="default" style="box-shadow: 0 -4px 20px rgba(33, 33, 33, 0.16);" class="w-full bg-surface rounded-t-card px-lg pt-sm pb-lg flex flex-col gap-md">
+        <!-- Drag / Close Handle -->
+        <div class="w-10 h-1 rounded-full bg-outline-variant mx-auto"></div>
+
+        <!-- Sheet Header: Product Thumbnail, Name, Price/kg, Close -->
+        <header class="flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <img src="images/image_1.png" alt="Broiler Chicken" class="w-12 h-12 rounded-button object-cover border border-outline-variant shrink-0">
+            <div class="flex flex-col min-w-0">
+              <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface leading-tight truncate">Broiler Chicken</h1>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-primary tabular-nums">₹220/kg</p>
+            </div>
+          </div>
+          <button type="button" aria-label="Close weight entry" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="min-h-touch-min min-w-[48px] rounded-button bg-surface text-on-surface border border-outline-variant inline-flex items-center justify-center shrink-0 hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <!-- Large Weight Display + kg/g Toggle + Live Line Total -->
+        <div class="bg-surface-container-low rounded-card border border-outline-variant px-lg py-md flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-md">
+            <div class="flex items-baseline gap-xs min-w-0">
+              <span id="weight-display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface tabular-nums">1.25</span>
+              <span id="unit-display" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface-variant">kg</span>
+            </div>
+
+            <!-- kg / g Segmented Toggle -->
+            <div role="group" aria-label="Weight unit" class="inline-flex rounded-button bg-surface border border-outline p-xs gap-xs shrink-0">
+              <button type="button" data-unit="kg" aria-pressed="true" class="unit-btn min-h-touch-min px-md rounded-sm bg-primary text-on-primary font-label text-label-md">kg</button>
+              <button type="button" data-unit="g" aria-pressed="false" class="unit-btn min-h-touch-min px-md rounded-sm bg-surface text-on-surface font-label text-label-md">g</button>
+            </div>
+          </div>
+
+          <!-- Live Line Total or Error Message -->
+          <div id="line-total-row" class="flex items-center justify-between">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Line total</span>
+            <span id="line-total" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">₹275</span>
+          </div>
+          <div id="weight-error-row" hidden role="alert" class="flex items-center gap-xs text-danger">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Enter a weight</span>
+          </div>
+        </div>
+
+        <!-- Quick Weight Chips: 250 g, 500 g, 1 kg, 2 kg -->
+        <div role="group" aria-label="Quick weights" class="grid grid-cols-4 gap-sm">
+          <button type="button" data-grams="250" class="quick-weight-chip min-h-touch-min px-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md tabular-nums hover:bg-surface-container">250 g</button>
+          <button type="button" data-grams="500" class="quick-weight-chip min-h-touch-min px-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md tabular-nums hover:bg-surface-container">500 g</button>
+          <button type="button" data-grams="1000" class="quick-weight-chip min-h-touch-min px-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md tabular-nums hover:bg-surface-container">1 kg</button>
+          <button type="button" data-grams="2000" class="quick-weight-chip min-h-touch-min px-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md tabular-nums hover:bg-surface-container">2 kg</button>
+        </div>
+
+        <!-- Options: Skin on / Skinless + Cut Chips -->
+        <div class="flex flex-col gap-sm">
+          <div role="group" aria-label="Skin option" class="grid grid-cols-2 rounded-button bg-surface border border-outline p-xs gap-xs">
+            <button type="button" aria-pressed="false" class="skin-btn min-h-touch-min rounded-sm bg-surface text-on-surface font-label text-label-md">Skin on</button>
+            <button type="button" aria-pressed="true" class="skin-btn min-h-touch-min rounded-sm bg-primary text-on-primary font-label text-label-md">Skinless</button>
+          </div>
+          <div role="group" aria-label="Cut option" class="grid grid-cols-3 gap-sm">
+            <button type="button" aria-pressed="false" class="cut-btn min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md">Whole</button>
+            <button type="button" aria-pressed="true" class="cut-btn min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-md">Curry cut</button>
+            <button type="button" aria-pressed="false" class="cut-btn min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md">Boneless</button>
+          </div>
+        </div>
+
+        <!-- 64px Key NumberPad -->
+        <div data-component-id="number-pad-default" data-component-type="number-pad" data-component-variant="default" role="group" aria-label="Weight numeric keypad" class="grid grid-cols-3 gap-sm">
+          <button type="button" data-key="1" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">1</span></button>
+          <button type="button" data-key="2" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">2</span></button>
+          <button type="button" data-key="3" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">3</span></button>
+          <button type="button" data-key="4" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">4</span></button>
+          <button type="button" data-key="5" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">5</span></button>
+          <button type="button" data-key="6" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">6</span></button>
+          <button type="button" data-key="7" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">7</span></button>
+          <button type="button" data-key="8" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">8</span></button>
+          <button type="button" data-key="9" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">9</span></button>
+          <button type="button" data-key="." class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">.</span></button>
+          <button type="button" data-key="0" class="num-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums flex items-center justify-center active:bg-surface-container-high"><span data-design-text-token="headline-md">0</span></button>
+          <button type="button" data-key="backspace" aria-label="Backspace" class="num-key h-16 rounded-button bg-surface-container-high text-on-surface flex items-center justify-center active:opacity-80">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">backspace</span>
+          </button>
+        </div>
+
+        <!-- Primary Action: Add to cart (Red #B71C1C, 64px tall, full width) -->
+        <button id="add-to-cart-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full h-16 rounded-button bg-primary text-on-primary font-label inline-flex items-center justify-center gap-sm transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98]">
+          <span data-design-text-token="label-lg" class="text-label-lg">Add to cart</span>
+        </button>
+
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const pricePerKg = 220;
+      const formatINR = (amount) => '₹' + new Intl.NumberFormat('en-IN').format(amount);
+      let unit = 'kg';
+      let rawValue = '1.25';
+
+      const weightDisplay = document.getElementById('weight-display');
+      const unitDisplay = document.getElementById('unit-display');
+      const lineTotalRow = document.getElementById('line-total-row');
+      const lineTotalEl = document.getElementById('line-total');
+      const errorRow = document.getElementById('weight-error-row');
+      const addBtn = document.getElementById('add-to-cart-btn');
+
+      function render() {
+        const numeric = parseFloat(rawValue) || 0;
+        const kg = unit === 'kg' ? numeric : numeric / 1000;
+        const total = Math.round(kg * pricePerKg);
+
+        weightDisplay.textContent = rawValue || '0';
+        unitDisplay.textContent = unit;
+
+        if (numeric <= 0) {
+          lineTotalRow.hidden = true;
+          errorRow.hidden = false;
+          addBtn.disabled = true;
+          addBtn.className = 'w-full h-16 rounded-button bg-surface-container-high text-on-surface-variant font-label inline-flex items-center justify-center gap-sm cursor-not-allowed opacity-60';
+        } else {
+          lineTotalRow.hidden = false;
+          errorRow.hidden = true;
+          lineTotalEl.textContent = formatINR(total);
+          addBtn.disabled = false;
+          addBtn.className = 'w-full h-16 rounded-button bg-primary text-on-primary font-label inline-flex items-center justify-center gap-sm transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98]';
+        }
+      }
+
+      document.querySelectorAll('.unit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextUnit = btn.dataset.unit;
+          if (nextUnit === unit) return;
+          const num = parseFloat(rawValue) || 0;
+          rawValue = nextUnit === 'g' ? String(Math.round(num * 1000)) : String(Number((num / 1000).toFixed(3)));
+          unit = nextUnit;
+          document.querySelectorAll('.unit-btn').forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.className = active
+              ? 'unit-btn min-h-touch-min px-md rounded-sm bg-primary text-on-primary font-label text-label-md'
+              : 'unit-btn min-h-touch-min px-md rounded-sm bg-surface text-on-surface font-label text-label-md';
+          });
+          render();
+        });
+      });
+
+      document.querySelectorAll('.quick-weight-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const grams = Number(chip.dataset.grams);
+          rawValue = unit === 'kg' ? String(grams / 1000) : String(grams);
+          render();
+        });
+      });
+
+      document.querySelectorAll('.num-key').forEach((key) => {
+        key.addEventListener('click', () => {
+          const k = key.dataset.key;
+          if (k === 'backspace') {
+            rawValue = rawValue.length > 1 ? rawValue.slice(0, -1) : '0';
+          } else if (k === '.') {
+            if (!rawValue.includes('.')) rawValue = (rawValue || '0') + '.';
+          } else {
+            rawValue = rawValue === '0' ? k : rawValue + k;
+          }
+          render();
+        });
+      });
+
+      document.querySelectorAll('.skin-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.skin-btn').forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.className = active
+              ? 'skin-btn min-h-touch-min rounded-sm bg-primary text-on-primary font-label text-label-md'
+              : 'skin-btn min-h-touch-min rounded-sm bg-surface text-on-surface font-label text-label-md';
+          });
+        });
+      });
+
+      document.querySelectorAll('.cut-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cut-btn').forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.className = active
+              ? 'cut-btn min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-md'
+              : 'cut-btn min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md';
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

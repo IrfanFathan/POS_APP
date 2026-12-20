@@ -1,0 +1,380 @@
+"use client";
+
+import { AlertCircle } from "lucide-react";
+import { useId, useState } from "react";
+import {
+  BottomSheet,
+  Button,
+  Chip,
+  NumberPad,
+  SegmentedControl,
+} from "@/components/ui";
+import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
+import {
+  computeLineTotalPaise,
+  formatGrams,
+  formatPaise,
+  formatRate,
+} from "@/lib/format";
+import type { SellProduct } from "@/lib/sales/queries";
+
+export type CartItemDraft = {
+  id: string;
+  productId: string;
+  productName: string;
+  unit: SellProduct["unit"];
+  unitPricePaise: number;
+  imageUrl: string | null;
+  availableVariants: string[];
+  quantity: number; // grams for kg, count for piece/pack
+  variants: string[];
+};
+
+type Props = {
+  isOpen: boolean;
+  product: SellProduct | null;
+  editingItem?: CartItemDraft | null;
+  onClose: () => void;
+  onConfirm: (item: CartItemDraft) => void;
+};
+
+type WeightUnit = "kg" | "g";
+
+const KG_QUICK_GRAMS = [250, 500, 1000, 2000] as const;
+const PIECE_QUICK_COUNTS = [6, 12, 30] as const;
+const PACK_QUICK_COUNTS = [1, 2, 5] as const;
+
+function parseRawQuantityToInt(
+  rawValue: string,
+  productUnit: SellProduct["unit"],
+  weightUnit: WeightUnit,
+): number {
+  const trimmed = rawValue.trim();
+  if (!trimmed) return 0;
+
+  if (productUnit === "kg" && weightUnit === "kg") {
+    if (!/^\d*(?:\.\d{0,3})?$/.test(trimmed)) return 0;
+    const [whole = "0", frac = ""] = trimmed.split(".");
+    const w = whole ? Number.parseInt(whole, 10) : 0;
+    const g = frac ? Number.parseInt(frac.padEnd(3, "0"), 10) : 0;
+    return w * 1000 + g;
+  }
+
+  if (!/^\d+$/.test(trimmed)) return 0;
+  return Number.parseInt(trimmed, 10);
+}
+
+function gramsToDisplay(grams: number, weightUnit: WeightUnit): string {
+  if (grams <= 0) return "";
+  if (weightUnit === "g") return String(grams);
+  const whole = Math.trunc(grams / 1000);
+  const rem = grams % 1000;
+  if (rem === 0) return String(whole);
+  return `${whole}.${String(rem).padStart(3, "0").replace(/0+$/, "")}`;
+}
+
+export function WeightEntrySheet({
+  isOpen,
+  product,
+  editingItem,
+  onClose,
+  onConfirm,
+}: Props) {
+  return product ? (
+    <WeightEntrySheetInner
+      key={`${product.id}:${editingItem?.id ?? "new"}:${isOpen ? "open" : "closed"}`}
+      isOpen={isOpen}
+      product={product}
+      editingItem={editingItem ?? null}
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />
+  ) : null;
+}
+
+function WeightEntrySheetInner({
+  isOpen,
+  product,
+  editingItem,
+  onClose,
+  onConfirm,
+}: {
+  isOpen: boolean;
+  product: SellProduct;
+  editingItem: CartItemDraft | null;
+  onClose: () => void;
+  onConfirm: (item: CartItemDraft) => void;
+}) {
+  const formId = useId();
+  const isKg = product.unit === "kg";
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
+  const [rawValue, setRawValue] = useState<string>(() => {
+    if (editingItem) {
+      return isKg
+        ? gramsToDisplay(editingItem.quantity, "kg")
+        : String(editingItem.quantity);
+    }
+    return isKg ? "" : "1";
+  });
+  const [selectedVariants, setSelectedVariants] = useState<string[]>(
+    editingItem?.variants ?? [],
+  );
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [hasInteracted, setHasInteracted] = useState(false);
+
+  const quantityInt = parseRawQuantityToInt(rawValue, product.unit, weightUnit);
+  const lineTotalPaise =
+    quantityInt > 0
+      ? computeLineTotalPaise(quantityInt, product.pricePaise, product.unit)
+      : 0;
+  const isEmpty = quantityInt <= 0;
+  // Avoid flashing an error mid-entry when user types "0" on the way to "0.5"
+  const showEmptyError = hasInteracted && rawValue === "" && isEmpty;
+  const imgSrc =
+    product.imageUrl && failedUrl !== product.imageUrl
+      ? product.imageUrl
+      : PRODUCT_IMAGE_PLACEHOLDER;
+
+  function handleDigit(digit: string) {
+    setHasInteracted(true);
+    setRawValue((prev) => {
+      if (prev.length >= 6) return prev;
+      if (prev === "0") return digit;
+      if (isKg && weightUnit === "kg" && prev.includes(".")) {
+        const [, frac = ""] = prev.split(".");
+        if (frac.length >= 3) return prev;
+      }
+      return `${prev}${digit}`;
+    });
+  }
+
+  function handleDecimal() {
+    if (!isKg || weightUnit !== "kg") return;
+    setHasInteracted(true);
+    setRawValue((prev) => {
+      if (prev.includes(".")) return prev;
+      return prev === "" ? "0." : `${prev}.`;
+    });
+  }
+
+  function handleBackspace() {
+    setHasInteracted(true);
+    setRawValue((prev) => prev.slice(0, -1));
+  }
+
+  function handleWeightUnitSwitch(nextUnit: WeightUnit) {
+    if (nextUnit === weightUnit) return;
+    const currentGrams = parseRawQuantityToInt(rawValue, "kg", weightUnit);
+    setWeightUnit(nextUnit);
+    setRawValue(gramsToDisplay(currentGrams, nextUnit));
+  }
+
+  function toggleVariant(variant: string) {
+    setSelectedVariants((prev) =>
+      prev.includes(variant)
+        ? prev.filter((item) => item !== variant)
+        : [...prev, variant],
+    );
+  }
+
+  function handleAdd() {
+    if (isEmpty) {
+      setHasInteracted(true);
+      return;
+    }
+
+    onConfirm({
+      id: editingItem?.id ?? crypto.randomUUID(),
+      productId: product.id,
+      productName: product.name,
+      unit: product.unit,
+      unitPricePaise: product.pricePaise,
+      imageUrl: product.imageUrl,
+      availableVariants: product.variants,
+      quantity: quantityInt,
+      variants: selectedVariants,
+    });
+  }
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={product.name}
+      subtitle={formatRate(product.pricePaise, product.unit)}
+      headerExtra={
+        <img
+          src={imgSrc}
+          alt=""
+          width={48}
+          height={48}
+          onError={() => {
+            if (product.imageUrl) setFailedUrl(product.imageUrl);
+          }}
+          className="h-12 w-12 shrink-0 rounded-button border border-outline-variant bg-surface-container object-cover"
+        />
+      }
+      footer={
+        <div className="flex w-full flex-col gap-xs">
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            className="flex items-center justify-between gap-sm text-label-lg"
+          >
+            {showEmptyError ? (
+              <p
+                role="alert"
+                className="inline-flex items-center gap-xs text-danger"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{isKg ? "Enter a weight" : "Enter a quantity"}</span>
+              </p>
+            ) : (
+              <>
+                <span className="text-on-surface-variant">Line total</span>
+                <span
+                  data-testid="line-total"
+                  className="text-headline-md text-on-surface tabular-nums"
+                >
+                  {formatPaise(lineTotalPaise)}
+                </span>
+              </>
+            )}
+          </div>
+
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={isEmpty}
+            disabledHint={isKg ? "Enter a weight" : "Enter a quantity"}
+          >
+            {editingItem ? "Update item" : "Add to cart"}
+          </Button>
+        </div>
+      }
+    >
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleAdd();
+        }}
+        className="flex flex-col gap-md"
+      >
+        {/* Live weight display + unit toggle */}
+        <div className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface-container-low px-md py-sm">
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            className="flex items-baseline gap-xs tabular-nums"
+          >
+            <span
+              data-testid="quantity-display"
+              className="text-display-lg text-on-surface"
+            >
+              {rawValue || "0"}
+            </span>
+            <span className="text-title-lg text-on-surface-variant">
+              {isKg ? weightUnit : product.unit}
+            </span>
+          </div>
+
+          {isKg && (
+            <div className="min-w-[116px]">
+              <SegmentedControl
+                label="Weight unit"
+                value={weightUnit}
+                onChange={handleWeightUnitSwitch}
+                options={[
+                  { value: "kg", label: "kg" },
+                  { value: "g", label: "g" },
+                ]}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Quick chips */}
+        {isKg ? (
+          <div
+            role="group"
+            aria-label="Quick weights"
+            className="grid grid-cols-2 gap-sm min-[390px]:grid-cols-4"
+          >
+            {KG_QUICK_GRAMS.map((grams) => (
+              <Chip
+                key={grams}
+                selected={quantityInt === grams}
+                onClick={() => {
+                  setHasInteracted(true);
+                  setRawValue(gramsToDisplay(grams, weightUnit));
+                }}
+                className="px-sm tabular-nums"
+              >
+                {formatGrams(grams)}
+              </Chip>
+            ))}
+          </div>
+        ) : (
+          <div
+            role="group"
+            aria-label="Quick quantities"
+            className="flex flex-wrap gap-sm"
+          >
+            {(product.unit === "piece"
+              ? PIECE_QUICK_COUNTS
+              : PACK_QUICK_COUNTS
+            ).map((count) => (
+              <Chip
+                key={count}
+                selected={quantityInt === count}
+                onClick={() => {
+                  setHasInteracted(true);
+                  setRawValue(String(count));
+                }}
+                className="tabular-nums"
+              >
+                {count} {product.unit}
+              </Chip>
+            ))}
+          </div>
+        )}
+
+        {/* Optional product variants */}
+        {product.variants.length > 0 && (
+          <div
+            role="group"
+            aria-label="Cutting and packing options"
+            className="flex flex-wrap gap-sm"
+          >
+            {product.variants.map((variant) => (
+              <Chip
+                key={variant}
+                selected={selectedVariants.includes(variant)}
+                onClick={() => toggleVariant(variant)}
+              >
+                {variant}
+              </Chip>
+            ))}
+          </div>
+        )}
+
+        <NumberPad
+          label={isKg ? "Weight numeric keypad" : "Quantity numeric keypad"}
+          leftKey={isKg && weightUnit === "kg" ? "decimal" : "clear"}
+          onDigit={handleDigit}
+          onDecimal={handleDecimal}
+          onClear={() => {
+            setHasInteracted(true);
+            setRawValue("");
+          }}
+          onBackspace={handleBackspace}
+        />
+      </form>
+    </BottomSheet>
+  );
+}

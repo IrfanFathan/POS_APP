@@ -1,0 +1,74 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, test } from "vitest";
+import { BottomSheet } from "./BottomSheet";
+import { Button } from "./Button";
+
+function SheetHarness({
+  withFooter = true,
+  closeOnBackdropClick = true,
+}: {
+  withFooter?: boolean;
+  closeOnBackdropClick?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open sheet
+      </button>
+      <BottomSheet
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title="ബ്രോയിലർ ചിക്കൻ"
+        subtitle="₹220/kg"
+        closeOnBackdropClick={closeOnBackdropClick}
+        footer={withFooter ? <Button variant="primary">Add to cart</Button> : undefined}
+      >
+        <button type="button">500g</button>
+      </BottomSheet>
+    </div>
+  );
+}
+
+describe("BottomSheet", () => {
+  test("opens with dialog semantics, traps Tab, closes on Escape, and restores focus", async () => {
+    const user = userEvent.setup();
+    render(<SheetHarness />);
+
+    const trigger = screen.getByRole("button", { name: "Open sheet" });
+    await user.click(trigger);
+
+    const dialog = screen.getByRole("dialog", { name: "ബ്രോയിലർ ചിക്കൻ" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveClass("max-h-[90dvh]");
+
+    const closeBtn = screen.getByRole("button", { name: "Close sheet" });
+    const quickBtn = screen.getByRole("button", { name: "500g" });
+    const addBtn = screen.getByRole("button", { name: "Add to cart" });
+
+    expect(closeBtn).toHaveFocus();
+
+    await user.tab();
+    expect(quickBtn).toHaveFocus();
+    await user.tab();
+    expect(addBtn).toHaveFocus();
+    await user.tab();
+    expect(closeBtn).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  test("applies safe-bottom-bar on body when footer is omitted", async () => {
+    const user = userEvent.setup();
+    render(<SheetHarness withFooter={false} closeOnBackdropClick={false} />);
+
+    await user.click(screen.getByRole("button", { name: "Open sheet" }));
+    const quickBtn = screen.getByRole("button", { name: "500g" });
+    expect(quickBtn.parentElement).toHaveClass("safe-bottom-bar");
+  });
+});

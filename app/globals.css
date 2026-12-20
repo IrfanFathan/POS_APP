@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Colors (design.md YAML) */
+  --color-primary: #b71c1c;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #ffdad6;
+  --color-on-primary-container: #410002;
+  --color-accent: #f57c00;
+  --color-on-accent: #311300;
+  --color-accent-container: #ffede4;
+  --color-on-accent-container: #502400;
+  --color-background: #fff8f5;
+  --color-on-background: #212121;
+  --color-surface: #ffffff;
+  --color-on-surface: #212121;
+  --color-on-surface-variant: #616161;
+  --color-surface-container-low: #fff8f5;
+  --color-surface-container: #f2f0f0;
+  --color-surface-container-high: #e4e2e2;
+  --color-outline: #755754;
+  --color-outline-variant: #e4e2e2;
+  --color-success: #2e7d32;
+  --color-on-success: #ffffff;
+  --color-success-container: #c8ffbf;
+  --color-on-success-container: #003909;
+  --color-danger: #c62828;
+  --color-on-danger: #ffffff;
+  --color-danger-container: #ffdad6;
+  --color-on-danger-container: #410003;
+  --color-text: #212121;
+  --color-text-secondary: #616161;
+
+  /* Spacing (design.md YAML) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --touch-min: 48px;
+
+  /* Radii (design.md YAML) */
+  --radius-sm: 8px;
+  --radius-default: 12px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-card: 16px;
+  --radius-button: 12px;
+  --radius-chip: 9999px;
+  --radius-full: 9999px;
+
+  /* Motion (design.md YAML) */
+  --motion-state-duration: 100ms;
+  --motion-state-easing: ease-out;
+  --motion-enter-duration: 220ms;
+  --motion-enter-easing: cubic-bezier(0.2, 0, 0, 1);
+  --motion-exit-duration: 150ms;
+  --motion-exit-easing: cubic-bezier(0.3, 0, 1, 1);
+
+  /* Elevation (design.md) */
+  --shadow-upward: 0 -2px 10px rgba(33, 33, 33, 0.08);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-background);
+    color: var(--color-on-background);
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible,
+  [role="button"]:focus-visible,
+  [role="switch"]:focus-visible,
+  [role="tab"]:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-bottom-bar {
+    padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
+  }
+
+  .safe-top-header {
+    padding-top: calc(var(--space-xs) + env(safe-area-inset-top));
+    padding-bottom: var(--space-xs);
+  }
+
+  .pb-nav-safe {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  .text-display-lg {
+    font-feature-settings: "tnum";
+    font-variant-numeric: tabular-nums;
+  }
+
+  .malayalam-text {
+    line-height: 1.5;
+  }
+}
+

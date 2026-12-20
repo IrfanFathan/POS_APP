@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { buildWhatsAppBillUrl, computeDiscountPaise } from "./validation";
+
+describe("sales validation helpers", () => {
+  it("computes INR and percentage discounts accurately in integer paise", () => {
+    expect(computeDiscountPaise(100000, "50", "inr")).toBe(5000);
+    expect(computeDiscountPaise(100000, "2000", "inr")).toBe(100000);
+    expect(computeDiscountPaise(100000, "10", "pct")).toBe(10000);
+    expect(computeDiscountPaise(33333, "10", "pct")).toBe(3333);
+    expect(computeDiscountPaise(100000, "150", "pct")).toBe(100000);
+    expect(computeDiscountPaise(100000, "abc", "inr")).toBe(0);
+  });
+
+  it("builds valid WhatsApp bill links and returns null without phone", () => {
+    expect(
+      buildWhatsAppBillUrl({
+        phone: null,
+        storeName: "Malabar Poultry",
+        billShortId: "1A2B3C",
+        customerName: "Suresh",
+        totalPaise: 50000,
+        paidPaise: 50000,
+        duePaise: 0,
+        newBalancePaise: 0,
+        items: [],
+        billFooter: "Thanks!",
+      }),
+    ).toBeNull();
+
+    const url = buildWhatsAppBillUrl({
+      phone: "+91 98470 11223",
+      storeName: "Malabar Poultry",
+      billShortId: "1A2B3C",
+      customerName: "Rahim Hotel",
+      totalPaise: 27500,
+      paidPaise: 10000,
+      duePaise: 17500,
+      newBalancePaise: 125000,
+      items: [
+        {
+          productName: "Broiler Chicken",
+          unit: "kg",
+          quantity: 1250,
+          lineTotalPaise: 27500,
+        },
+      ],
+      billFooter: "Thank you!",
+    });
+
+    expect(url).toContain("https://wa.me/919847011223?text=");
+    expect(decodeURIComponent(url!)).toContain("Broiler Chicken (1.25 kg)");
+    expect(decodeURIComponent(url!)).toContain("Due this bill: ₹175");
+  });
+});
+

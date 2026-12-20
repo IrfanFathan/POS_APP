@@ -1,0 +1,407 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Detail — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (Red #B71C1C: Back Arrow, Customer Name & Phone) -->
+    <header class="sticky top-0 z-20 bg-primary text-on-primary px-sm py-xs flex items-center gap-xs shadow-sm">
+      <button type="button" aria-label="Back to Customers" class="min-h-touch-min min-w-[48px] rounded-button inline-flex items-center justify-center shrink-0 hover:opacity-90 active:scale-[0.96]">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+      </button>
+      <div class="flex flex-col min-w-0">
+        <h1 id="cd-name" data-design-text-token="title-lg" class="font-title text-title-lg leading-tight truncate">Rahim Hotel</h1>
+        <p id="cd-phone" data-design-text-token="label-md" class="font-label text-label-md opacity-90 tabular-nums">+91 98470 12345</p>
+      </div>
+    </header>
+
+    <!-- State Switcher (Due, Paid up, No phone, Network error) -->
+    <div role="group" aria-label="Customer detail state preview" class="px-lg pt-sm pb-xs flex items-center gap-xs overflow-x-auto">
+      <button type="button" data-state="due" class="cd-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Due ₹1,200</button>
+      <button type="button" data-state="paid" class="cd-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Paid up</button>
+      <button type="button" data-state="no-phone" class="cd-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">No phone</button>
+      <button type="button" data-state="network-error" class="cd-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Network error</button>
+    </div>
+
+    <!-- Network Error Banner (Hidden by default) -->
+    <div id="cd-network-error" hidden class="px-lg pt-sm">
+      <div role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="w-full bg-danger-container text-on-danger-container rounded-card p-md flex items-center justify-between gap-md border border-danger">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-danger shrink-0" aria-hidden="true">wifi_off</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Could not save payment. Check your internet and try again.</span>
+        </div>
+        <button id="cd-retry-btn" type="button" class="min-h-touch-min px-lg py-sm rounded-button bg-danger text-on-danger font-label shrink-0 inline-flex items-center justify-center">
+          <span data-design-text-token="label-lg" class="text-label-lg">Retry</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="flex-1 px-lg pt-sm pb-xl flex flex-col gap-lg">
+
+      <!-- Large Balance Card (display-lg: Red with 'due' label when owed, Green 'Paid up' when zero) -->
+      <section id="cd-balance-card" aria-label="Customer balance" class="bg-danger-container/40 rounded-card border border-danger p-lg flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <span id="cd-balance-eyebrow" data-design-text-token="label-md" class="font-label text-label-md text-danger inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+            <span>Outstanding due</span>
+          </span>
+          <p id="cd-balance-amount" data-design-text-token="display-lg" class="font-display text-display-lg text-danger tabular-nums">₹1,200</p>
+        </div>
+        <span id="cd-balance-pill" class="px-md py-xs rounded-chip bg-danger text-on-danger font-label text-label-md">due</span>
+      </section>
+
+      <!-- Three 64px Action Buttons -->
+      <section aria-label="Customer actions" class="flex flex-col gap-sm">
+        <button id="open-record-payment-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full h-16 rounded-button bg-success text-on-success font-label inline-flex items-center justify-center gap-sm transition-opacity duration-state-change hover:opacity-90 active:scale-[0.98]">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">payments</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Record payment</span>
+        </button>
+
+        <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full h-16 rounded-button bg-surface text-on-surface border border-outline font-label inline-flex items-center justify-center gap-sm transition-colors duration-state-change hover:bg-surface-container active:scale-[0.98]">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">replay</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Repeat last order</span>
+        </button>
+
+        <div class="flex flex-col gap-xs">
+          <button id="open-remind-btn" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full h-16 rounded-button bg-surface text-success border-2 border-success font-label inline-flex items-center justify-center gap-sm transition-colors duration-state-change hover:bg-success-container/30 active:scale-[0.98]">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chat</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Remind on WhatsApp</span>
+          </button>
+          <p id="cd-no-phone-hint" hidden data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-center">No phone number saved</p>
+        </div>
+      </section>
+
+      <!-- History Timeline (Grouped by Date, Newest First) -->
+      <section aria-label="Account history" class="flex flex-col gap-md">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">History</h2>
+
+        <!-- Group: Today -->
+        <div class="flex flex-col gap-sm">
+          <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Today</h3>
+
+          <article class="bg-surface rounded-card border border-outline-variant p-md flex items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">Sale ₹850, paid ₹400, due ₹450</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Arun • 10:15 AM</p>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-danger tabular-nums shrink-0">₹1,200 due</span>
+          </article>
+        </div>
+
+        <!-- Group: Yesterday -->
+        <div class="flex flex-col gap-sm">
+          <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Yesterday</h3>
+
+          <article class="bg-surface rounded-card border border-outline-variant p-md flex items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-success tabular-nums">Payment received ₹500</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Meera • 6:40 PM • UPI</p>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-danger tabular-nums shrink-0">₹750 due</span>
+          </article>
+
+          <article class="bg-surface rounded-card border border-outline-variant p-md flex items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">Sale ₹1,250, paid ₹0, due ₹1,250</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Arun • 9:20 AM</p>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-danger tabular-nums shrink-0">₹1,250 due</span>
+          </article>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Sheet 1: Record Payment (Hidden by default) -->
+    <div id="record-payment-scrim" hidden class="fixed inset-0 z-30 max-w-md mx-auto bg-on-surface/50 flex flex-col justify-end">
+      <section role="dialog" aria-modal="true" aria-label="Record payment" data-component-id="bottom-sheet-default" data-component-type="bottom-sheet" data-component-variant="default" style="box-shadow: 0 -4px 20px rgba(33, 33, 33, 0.16);" class="w-full bg-surface rounded-t-card px-lg pt-sm pb-lg flex flex-col gap-md">
+        <div class="w-10 h-1 rounded-full bg-outline-variant mx-auto"></div>
+        <header class="flex items-center justify-between">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Record payment</h2>
+          <button id="close-record-payment-btn" type="button" aria-label="Close record payment" class="min-h-touch-min min-w-[48px] rounded-button border border-outline-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="relative flex items-center">
+          <span class="font-headline text-headline-md text-on-surface-variant absolute left-4 pointer-events-none">₹</span>
+          <input id="rp-amount-input" type="text" readonly value="1200" aria-label="Payment amount" class="w-full min-h-touch-min pl-9 pr-lg py-sm rounded-button bg-surface text-on-surface border border-outline font-display text-display-lg tabular-nums text-right">
+        </div>
+
+        <!-- Quick Chips: Full amount, Half -->
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" data-rp-preset="1200" class="rp-preset-btn min-h-touch-min rounded-chip bg-primary text-on-primary font-label text-label-md">Full amount (₹1,200)</button>
+          <button type="button" data-rp-preset="600" class="rp-preset-btn min-h-touch-min rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md">Half (₹600)</button>
+        </div>
+
+        <!-- Payment Mode: Cash or UPI -->
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" data-rp-mode="cash" aria-pressed="true" class="rp-mode-btn min-h-touch-min rounded-button bg-primary-container text-on-primary-container border-2 border-primary font-label text-label-lg inline-flex items-center justify-center gap-xs">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span>
+            <span>Cash</span>
+          </button>
+          <button type="button" data-rp-mode="upi" aria-pressed="false" class="rp-mode-btn min-h-touch-min rounded-button bg-surface text-on-surface border border-outline-variant font-label text-label-lg inline-flex items-center justify-center gap-xs">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_2</span>
+            <span>UPI</span>
+          </button>
+        </div>
+
+        <!-- Optional Note -->
+        <input type="text" placeholder="Optional note (e.g. GPay ref)" class="w-full min-h-touch-min px-lg py-sm rounded-button bg-surface text-on-surface border border-outline placeholder:text-on-surface-variant text-body-md">
+
+        <!-- 64px Key NumberPad -->
+        <div role="group" aria-label="Payment keypad" class="grid grid-cols-3 gap-sm">
+          <button type="button" data-key="1" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">1</button>
+          <button type="button" data-key="2" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">2</button>
+          <button type="button" data-key="3" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">3</button>
+          <button type="button" data-key="4" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">4</button>
+          <button type="button" data-key="5" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">5</button>
+          <button type="button" data-key="6" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">6</button>
+          <button type="button" data-key="7" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">7</button>
+          <button type="button" data-key="8" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">8</button>
+          <button type="button" data-key="9" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">9</button>
+          <button type="button" data-key="clear" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-label text-label-lg">C</button>
+          <button type="button" data-key="0" class="rp-key h-16 rounded-button bg-surface-container text-on-surface font-headline text-headline-md tabular-nums">0</button>
+          <button type="button" data-key="backspace" aria-label="Backspace" class="rp-key h-16 rounded-button bg-surface-container-high text-on-surface flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">backspace</span>
+          </button>
+        </div>
+
+        <button id="save-payment-btn" type="button" class="w-full h-16 rounded-button bg-success text-on-success font-label text-label-lg inline-flex items-center justify-center gap-sm">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check_circle</span>
+          <span>Save payment</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- Bottom Sheet 2: Remind on WhatsApp (Hidden by default) -->
+    <div id="remind-scrim" hidden class="fixed inset-0 z-30 max-w-md mx-auto bg-on-surface/50 flex flex-col justify-end">
+      <section role="dialog" aria-modal="true" aria-label="Remind on WhatsApp" data-component-id="bottom-sheet-default" data-component-type="bottom-sheet" data-component-variant="default" style="box-shadow: 0 -4px 20px rgba(33, 33, 33, 0.16);" class="w-full bg-surface rounded-t-card px-lg pt-sm pb-xl flex flex-col gap-md">
+        <div class="w-10 h-1 rounded-full bg-outline-variant mx-auto"></div>
+        <header class="flex items-center justify-between">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Remind on WhatsApp</h2>
+          <button id="close-remind-btn" type="button" aria-label="Close reminder" class="min-h-touch-min min-w-[48px] rounded-button border border-outline-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Message preview</span>
+          <textarea rows="4" class="w-full p-md rounded-button bg-surface text-on-surface border border-outline text-body-md focus:border-primary focus:ring-1 focus:ring-primary">Hello Rahim Hotel, your pending balance at Malabar Poultry is ₹1,200. Please pay via UPI or Cash at your convenience. Thank you!</textarea>
+        </label>
+
+        <button id="send-wa-remind-btn" type="button" class="w-full h-16 rounded-button bg-success text-on-success font-label text-label-lg inline-flex items-center justify-center gap-sm">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chat</span>
+          <span>Send on WhatsApp</span>
+        </button>
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const rpScrim = document.getElementById('record-payment-scrim');
+      const remindScrim = document.getElementById('remind-scrim');
+      const rpInput = document.getElementById('rp-amount-input');
+      const balCard = document.getElementById('cd-balance-card');
+      const balEyebrow = document.getElementById('cd-balance-eyebrow');
+      const balAmount = document.getElementById('cd-balance-amount');
+      const balPill = document.getElementById('cd-balance-pill');
+      const remindBtn = document.getElementById('open-remind-btn');
+      const noPhoneHint = document.getElementById('cd-no-phone-hint');
+      const cdPhone = document.getElementById('cd-phone');
+      const netErr = document.getElementById('cd-network-error');
+
+      let rpRaw = '1200';
+
+      document.getElementById('open-record-payment-btn').addEventListener('click', () => { rpScrim.hidden = false; });
+      document.getElementById('close-record-payment-btn').addEventListener('click', () => { rpScrim.hidden = true; });
+      document.getElementById('save-payment-btn').addEventListener('click', () => { rpScrim.hidden = true; });
+
+      document.getElementById('open-remind-btn').addEventListener('click', () => { remindScrim.hidden = false; });
+      document.getElementById('close-remind-btn').addEventListener('click', () => { remindScrim.hidden = true; });
+      document.getElementById('send-wa-remind-btn').addEventListener('click', () => { remindScrim.hidden = true; });
+
+      document.querySelectorAll('.rp-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          rpRaw = btn.dataset.rpPreset;
+          rpInput.value = rpRaw;
+          document.querySelectorAll('.rp-preset-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'rp-preset-btn min-h-touch-min rounded-chip bg-primary text-on-primary font-label text-label-md'
+              : 'rp-preset-btn min-h-touch-min rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md';
+          });
+        });
+      });
+
+      document.querySelectorAll('.rp-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.rp-mode-btn').forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.className = active
+              ? 'rp-mode-btn min-h-touch-min rounded-button bg-primary-container text-on-primary-container border-2 border-primary font-label text-label-lg inline-flex items-center justify-center gap-xs'
+              : 'rp-mode-btn min-h-touch-min rounded-button bg-surface text-on-surface border border-outline-variant font-label text-label-lg inline-flex items-center justify-center gap-xs';
+          });
+        });
+      });
+
+      document.querySelectorAll('.rp-key').forEach((key) => {
+        key.addEventListener('click', () => {
+          const k = key.dataset.key;
+          if (k === 'clear') rpRaw = '0';
+          else if (k === 'backspace') rpRaw = rpRaw.length > 1 ? rpRaw.slice(0, -1) : '0';
+          else rpRaw = rpRaw === '0' ? k : rpRaw + k;
+          rpInput.value = rpRaw;
+        });
+      });
+
+      document.querySelectorAll('.cd-state-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.cd-state-pill').forEach((p) => {
+            const active = p === pill;
+            p.className = active
+              ? 'cd-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+              : 'cd-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+          });
+          const s = pill.dataset.state;
+          netErr.hidden = s !== 'network-error';
+
+          if (s === 'paid') {
+            balCard.className = 'bg-success-container/40 rounded-card border border-success p-lg flex items-center justify-between gap-md';
+            balEyebrow.className = 'font-label text-label-md text-success inline-flex items-center gap-xs';
+            balAmount.className = 'font-display text-display-lg text-success tabular-nums';
+            balAmount.textContent = '₹0';
+            balPill.className = 'px-md py-xs rounded-chip bg-success text-on-success font-label text-label-md';
+            balPill.textContent = 'Paid up';
+          } else {
+            balCard.className = 'bg-danger-container/40 rounded-card border border-danger p-lg flex items-center justify-between gap-md';
+            balEyebrow.className = 'font-label text-label-md text-danger inline-flex items-center gap-xs';
+            balAmount.className = 'font-display text-display-lg text-danger tabular-nums';
+            balAmount.textContent = '₹1,200';
+            balPill.className = 'px-md py-xs rounded-chip bg-danger text-on-danger font-label text-label-md';
+            balPill.textContent = 'due';
+          }
+
+          const hasPhone = s !== 'no-phone';
+          cdPhone.textContent = hasPhone ? '+91 98470 12345' : 'No phone saved';
+          remindBtn.disabled = !hasPhone;
+          noPhoneHint.hidden = hasPhone;
+          remindBtn.className = hasPhone
+            ? 'w-full h-16 rounded-button bg-surface text-success border-2 border-success font-label inline-flex items-center justify-center gap-sm transition-colors duration-state-change hover:bg-success-container/30 active:scale-[0.98]'
+            : 'w-full h-16 rounded-button bg-surface-container-high text-on-surface-variant border border-outline-variant font-label inline-flex items-center justify-center gap-sm cursor-not-allowed opacity-60';
+        });
+      });
+
+      document.getElementById('cd-retry-btn').addEventListener('click', () => {
+        netErr.hidden = true;
+      });
+    })();
+  </script>
+
+
+</body></html>

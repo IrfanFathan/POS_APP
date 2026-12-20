@@ -1,0 +1,73 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { SellProduct } from "@/lib/sales/queries";
+import { WeightEntrySheet } from "./WeightEntrySheet";
+
+const broiler: SellProduct = {
+  id: "prod-1",
+  categoryId: "cat-1",
+  name: "Broiler Chicken",
+  unit: "kg",
+  pricePaise: 22000,
+  variants: ["Skinless", "Curry cut"],
+  imageUrl: null,
+};
+
+describe("WeightEntrySheet", () => {
+  it("keeps Add to cart disabled with hint when weight is empty, updates live total, and submits grams", async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+
+    render(
+      <WeightEntrySheet
+        isOpen
+        product={broiler}
+        onClose={vi.fn()}
+        onConfirm={onConfirm}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Add to cart" }),
+    ).toBeDisabled();
+    expect(screen.getByText("Enter a weight")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "1" }));
+    await user.click(screen.getByRole("button", { name: "Decimal point" }));
+    await user.click(screen.getByRole("button", { name: "2" }));
+    await user.click(screen.getByRole("button", { name: "5" }));
+
+    expect(screen.getByTestId("line-total")).toHaveTextContent("₹275");
+
+    await user.click(screen.getByRole("button", { name: "Skinless" }));
+    await user.click(screen.getByRole("button", { name: "Add to cart" }));
+
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productId: "prod-1",
+        quantity: 1250,
+        variants: ["Skinless"],
+      }),
+    );
+  });
+
+  it("supports quick weight chips and kg/g toggle", async () => {
+    const user = userEvent.setup();
+    render(
+      <WeightEntrySheet
+        isOpen
+        product={broiler}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "500g" }));
+    expect(screen.getByTestId("line-total")).toHaveTextContent("₹110");
+
+    await user.click(screen.getByRole("radio", { name: "g" }));
+    expect(screen.getByTestId("quantity-display")).toHaveTextContent("500");
+  });
+});
+

@@ -1,0 +1,360 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customers — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (Red #B71C1C: Title 'Customers' + Add Customer Icon) -->
+    <header class="sticky top-0 z-20 bg-primary text-on-primary px-lg py-xs flex items-center justify-between gap-md shadow-sm">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md leading-tight">Customers</h1>
+      <button id="add-customer-header-btn" type="button" aria-label="Add customer" class="min-h-touch-min min-w-[48px] rounded-button inline-flex items-center justify-center hover:opacity-90 active:scale-[0.96]">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">person_add</span>
+      </button>
+    </header>
+
+    <!-- State Switcher (for testing Empty, No search results, and Network error states) -->
+    <div role="group" aria-label="Customers state preview" class="px-lg pt-sm pb-xs flex items-center gap-xs overflow-x-auto">
+      <button type="button" data-state="active" class="cust-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Active</button>
+      <button type="button" data-state="empty" class="cust-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Empty list</button>
+      <button type="button" data-state="no-results" class="cust-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">No results</button>
+      <button type="button" data-state="network-error" class="cust-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Network error</button>
+    </div>
+
+    <!-- Network Error Banner (Hidden by default) -->
+    <div id="cust-network-error" hidden class="px-lg pt-sm">
+      <div role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="w-full bg-danger-container text-on-danger-container rounded-card p-md flex items-center justify-between gap-md border border-danger">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-danger shrink-0" aria-hidden="true">wifi_off</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Could not load customers. Check your internet and try again.</span>
+        </div>
+        <button id="cust-retry-btn" type="button" class="min-h-touch-min px-lg py-sm rounded-button bg-danger text-on-danger font-label shrink-0 inline-flex items-center justify-center">
+          <span data-design-text-token="label-lg" class="text-label-lg">Retry</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search + Filter Chips + Summary -->
+    <section id="cust-controls" class="px-lg pt-sm flex flex-col gap-sm">
+      <!-- Search Field -->
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+        <input id="cust-search-input" type="search" placeholder="Search name or phone" inputmode="search" class="w-full min-h-touch-min pl-10 pr-lg py-sm rounded-button bg-surface text-on-surface border border-outline placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary text-body-md">
+      </div>
+
+      <!-- Filter Chips: All, Has due, Paid up -->
+      <div role="group" aria-label="Filter customers" class="flex items-center gap-sm">
+        <button type="button" data-filter="all" aria-pressed="true" class="cust-filter-chip min-h-touch-min px-lg py-sm rounded-chip bg-primary text-on-primary font-label text-label-md">All</button>
+        <button type="button" data-filter="due" aria-pressed="false" class="cust-filter-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md">Has due</button>
+        <button type="button" data-filter="paid" aria-pressed="false" class="cust-filter-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md">Paid up</button>
+      </div>
+
+      <!-- Total Outstanding Summary Card -->
+      <div class="bg-danger-container/40 rounded-card border border-danger px-lg py-md flex items-center gap-md text-danger">
+        <span class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">account_balance_wallet</span>
+        <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">Total due ₹18,450 from 12 customers</span>
+      </div>
+    </section>
+
+    <!-- Empty Customer List State (Hidden by default) -->
+    <section id="cust-empty-view" hidden class="flex-1 px-lg py-2xl pb-24 flex flex-col items-center justify-center text-center gap-lg">
+      <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">group</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">No customers yet</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Add regular hotels, caterers, or credit buyers to track their balance.</p>
+      </div>
+      <button type="button" class="min-h-touch-min px-xl py-md rounded-button bg-primary text-on-primary font-label inline-flex items-center justify-center gap-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+        <span data-design-text-token="label-lg" class="text-label-lg">Add customer</span>
+      </button>
+    </section>
+
+    <!-- Search No Results State (Hidden by default) -->
+    <section id="cust-no-results-view" hidden class="flex-1 px-lg py-2xl pb-24 flex flex-col items-center justify-center text-center gap-md">
+      <span class="material-symbols-outlined text-[40px] text-on-surface-variant" aria-hidden="true">search_off</span>
+      <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">No matching customers</h2>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Check the spelling or phone number, or add a new customer.</p>
+    </section>
+
+    <!-- Customers List (Sorted Highest Due First, min 64px rows) -->
+    <main id="cust-list-view" class="flex-1 px-lg pt-md pb-24 flex flex-col gap-sm">
+
+      <!-- Row 1: Highest due (₹6,400) -->
+      <article data-due="6400" data-search="malabar catering 9847055112" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="cust-row min-h-16 bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <div class="w-11 h-11 rounded-full bg-primary-container text-on-primary-container font-title text-title-md flex items-center justify-center shrink-0">MC</div>
+          <div class="flex flex-col min-w-0">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Malabar Catering</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">+91 98470 55112</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-xs text-danger shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">Due ₹6,400</span>
+        </div>
+      </article>
+
+      <!-- Row 2: Due ₹1,200 -->
+      <article data-due="1200" data-search="rahim hotel 9847012345" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="cust-row min-h-16 bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <div class="w-11 h-11 rounded-full bg-primary-container text-on-primary-container font-title text-title-md flex items-center justify-center shrink-0">RH</div>
+          <div class="flex flex-col min-w-0">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Rahim Hotel</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">+91 98470 12345</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-xs text-danger shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">Due ₹1,200</span>
+        </div>
+      </article>
+
+      <!-- Row 3: Due ₹850 -->
+      <article data-due="850" data-search="kochi biriyani house 9447233445" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="cust-row min-h-16 bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <div class="w-11 h-11 rounded-full bg-primary-container text-on-primary-container font-title text-title-md flex items-center justify-center shrink-0">KB</div>
+          <div class="flex flex-col min-w-0">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Kochi Biriyani House</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">+91 94472 33445</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-xs text-danger shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">Due ₹850</span>
+        </div>
+      </article>
+
+      <!-- Row 4: Paid up -->
+      <article data-due="0" data-search="suresh catering 9447188910" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="cust-row min-h-16 bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <div class="w-11 h-11 rounded-full bg-surface-container text-on-surface-variant font-title text-title-md flex items-center justify-center shrink-0">SC</div>
+          <div class="flex flex-col min-w-0">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Suresh Catering</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">+91 94471 88910</p>
+          </div>
+        </div>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant shrink-0">Paid up</span>
+      </article>
+
+      <!-- Row 5: Paid up -->
+      <article data-due="0" data-search="alappuzha mess 9895022334" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="cust-row min-h-16 bg-surface rounded-card border border-outline-variant p-md flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <div class="w-11 h-11 rounded-full bg-surface-container text-on-surface-variant font-title text-title-md flex items-center justify-center shrink-0">AM</div>
+          <div class="flex flex-col min-w-0">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Alappuzha Mess</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">+91 98950 22334</p>
+          </div>
+        </div>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant shrink-0">Paid up</span>
+      </article>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Customers Selected) -->
+    <nav aria-label="Primary navigation" data-component-id="bottom-nav-default" data-component-type="bottom-nav" data-component-variant="default" class="fixed bottom-0 left-0 right-0 z-20 max-w-md mx-auto bg-surface border-t border-outline-variant grid grid-cols-5 px-xs py-xs">
+      <a href="#sell" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">point_of_sale</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Sell</span>
+      </a>
+      <a href="#customers" aria-current="page" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-primary">
+        <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">group</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Customers</span>
+      </a>
+      <a href="#products" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">inventory_2</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Products</span>
+      </a>
+      <a href="#reports" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">bar_chart</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Reports</span>
+      </a>
+      <a href="#more" class="min-h-touch-min flex flex-col items-center justify-center gap-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">more_horiz</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      let currentFilter = 'all';
+      const searchInput = document.getElementById('cust-search-input');
+      const controls = document.getElementById('cust-controls');
+      const listView = document.getElementById('cust-list-view');
+      const emptyView = document.getElementById('cust-empty-view');
+      const noResultsView = document.getElementById('cust-no-results-view');
+      const networkError = document.getElementById('cust-network-error');
+
+      function applyFilter() {
+        const q = searchInput.value.trim().toLowerCase();
+        let visibleCount = 0;
+        document.querySelectorAll('.cust-row').forEach((row) => {
+          const due = Number(row.dataset.due || 0);
+          const text = (row.dataset.search || '').toLowerCase();
+          const matchesFilter = currentFilter === 'all' || (currentFilter === 'due' && due > 0) || (currentFilter === 'paid' && due === 0);
+          const matchesQuery = !q || text.includes(q);
+          const show = matchesFilter && matchesQuery;
+          row.hidden = !show;
+          if (show) visibleCount += 1;
+        });
+        listView.hidden = visibleCount === 0;
+        noResultsView.hidden = visibleCount > 0;
+      }
+
+      document.querySelectorAll('.cust-filter-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          currentFilter = chip.dataset.filter;
+          document.querySelectorAll('.cust-filter-chip').forEach((c) => {
+            const active = c === chip;
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.className = active
+              ? 'cust-filter-chip min-h-touch-min px-lg py-sm rounded-chip bg-primary text-on-primary font-label text-label-md'
+              : 'cust-filter-chip min-h-touch-min px-lg py-sm rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-md';
+          });
+          applyFilter();
+        });
+      });
+
+      searchInput.addEventListener('input', applyFilter);
+
+      document.querySelectorAll('.cust-state-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.cust-state-pill').forEach((p) => {
+            const active = p === pill;
+            p.className = active
+              ? 'cust-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+              : 'cust-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+          });
+          const s = pill.dataset.state;
+          networkError.hidden = s !== 'network-error';
+          if (s === 'empty') {
+            controls.hidden = true;
+            listView.hidden = true;
+            noResultsView.hidden = true;
+            emptyView.hidden = false;
+          } else if (s === 'no-results') {
+            controls.hidden = false;
+            emptyView.hidden = true;
+            searchInput.value = 'Zebra';
+            applyFilter();
+          } else {
+            controls.hidden = false;
+            emptyView.hidden = true;
+            searchInput.value = '';
+            applyFilter();
+          }
+        });
+      });
+
+      document.getElementById('cust-retry-btn').addEventListener('click', () => {
+        networkError.hidden = true;
+      });
+    })();
+  </script>
+
+
+</body></html>

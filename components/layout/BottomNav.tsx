@@ -1,0 +1,90 @@
+"use client";
+
+import {
+  BarChart3,
+  Check,
+  MoreHorizontal,
+  Package,
+  Store,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/cn";
+import type { BottomNavItem } from "@/lib/auth/permissions";
+
+type Props = {
+  items: BottomNavItem[];
+};
+
+const GRID_COLS_BY_COUNT: Record<number, string> = {
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-4",
+  5: "grid-cols-5",
+};
+
+function NavIcon({ itemKey }: { itemKey: BottomNavItem["key"] }) {
+  switch (itemKey) {
+    case "sell":
+      return <Store className="h-5 w-5" aria-hidden="true" />;
+    case "customers":
+      return <Users className="h-5 w-5" aria-hidden="true" />;
+    case "products":
+      return <Package className="h-5 w-5" aria-hidden="true" />;
+    case "reports":
+      return <BarChart3 className="h-5 w-5" aria-hidden="true" />;
+    case "more":
+      return <MoreHorizontal className="h-5 w-5" aria-hidden="true" />;
+  }
+}
+
+export function BottomNav({ items }: Props) {
+  const pathname = usePathname();
+  if (items.length === 0) return null;
+
+  const gridColsClass = GRID_COLS_BY_COUNT[items.length] ?? "grid-cols-5";
+
+  return (
+    <nav
+      aria-label="Primary navigation"
+      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-outline-variant bg-surface shadow-upward pb-safe"
+    >
+      <div className={cn("grid items-center gap-0.5 px-xs py-xs", gridColsClass)}>
+        {items.map((item) => {
+          const isActive =
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "relative flex min-h-touch-min min-w-0 flex-col items-center justify-center gap-0.5 rounded-button px-xs py-xs transition-colors duration-state-change ease-state-change",
+                isActive
+                  ? "text-primary"
+                  : "text-on-surface-variant hover:text-on-surface",
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-flex max-w-full items-center justify-center gap-0.5 rounded-chip px-sm py-0.5",
+                  isActive && "bg-primary-container text-on-primary-container",
+                )}
+              >
+                <NavIcon itemKey={item.key} />
+                {isActive && (
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+              </span>
+              <span className="max-w-full truncate text-label-sm">
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

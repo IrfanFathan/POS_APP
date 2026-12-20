@@ -1,0 +1,74 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { SaleReceipt } from "@/lib/sales/queries";
+import { ThankYouClient } from "./ThankYouClient";
+
+const creditReceipt: SaleReceipt = {
+  id: "f0000000-0000-4000-8000-000000000099",
+  shortId: "F00000",
+  storeName: "Malabar Poultry",
+  billFooter: "Fresh daily!",
+  staffName: "Arun",
+  customerId: "cust-1",
+  customerName: "Rahim Hotel",
+  customerPhone: "9847011223",
+  customerBalancePaise: 170000,
+  paymentMode: "split",
+  subtotalPaise: 73900,
+  discountPaise: 0,
+  totalPaise: 73900,
+  paidPaise: 28900,
+  duePaise: 45000,
+  createdAt: "2026-12-20T05:00:00Z",
+  items: [],
+};
+
+describe("ThankYouClient", () => {
+  it("shows due card and enabled WhatsApp link for customer with phone", () => {
+    render(<ThankYouClient receipt={creditReceipt} />);
+
+    expect(screen.getByText("Sale complete")).toBeInTheDocument();
+    expect(screen.getByText("Due ₹450")).toBeInTheDocument();
+    expect(screen.getByText("New balance: ₹1,700 due")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Send bill on WhatsApp/i }),
+    ).toHaveAttribute("href", expect.stringContaining("https://wa.me/919847011223"));
+    expect(screen.getByRole("link", { name: "New Sale" })).toHaveAttribute(
+      "href",
+      "/sell",
+    );
+  });
+
+  it("shows balance unavailable message instead of ₹0 when balance fetch fails", () => {
+    render(
+      <ThankYouClient
+        receipt={{
+          ...creditReceipt,
+          customerBalancePaise: null,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText("Balance unavailable right now"),
+    ).toBeInTheDocument();
+  });
+
+  it("disables WhatsApp with hint when customer has no phone saved", () => {
+    render(
+      <ThankYouClient
+        receipt={{
+          ...creditReceipt,
+          customerPhone: null,
+          duePaise: 0,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Send bill on WhatsApp" }),
+    ).toBeDisabled();
+    expect(screen.getByText("No phone number saved")).toBeInTheDocument();
+  });
+});
+

@@ -1,0 +1,220 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirm Price Change — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Background Product Edit Preview (Dimmed) -->
+    <div aria-hidden="true" class="flex flex-col opacity-40 pointer-events-none select-none">
+      <header class="bg-primary text-on-primary px-lg py-xs flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[24px]">arrow_back</span>
+        <span class="font-headline text-headline-md">Edit Product</span>
+      </header>
+      <div class="p-lg flex flex-col gap-md">
+        <div class="bg-surface rounded-card border border-outline-variant p-md flex items-center gap-md">
+          <img src="images/image_1.png" alt class="w-16 h-16 rounded-card object-cover">
+          <div class="flex flex-col">
+            <span class="font-title text-title-md">Broiler Chicken</span>
+            <span class="font-body text-body-md text-on-surface-variant">Chicken • per kg</span>
+          </div>
+        </div>
+        <div class="bg-surface rounded-card border border-outline-variant p-md">
+          <span class="font-label text-label-lg">Selling price</span>
+          <div class="font-display text-display-lg tabular-nums mt-xs">₹240</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrim -->
+    <div class="fixed inset-0 bg-on-background/40 z-20 max-w-md mx-auto"></div>
+
+    <!-- Price Change Confirmation Bottom Sheet -->
+    <section role="dialog" aria-modal="true" aria-labelledby="pcc-title" class="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto bg-surface rounded-t-card shadow-2xl px-lg pt-sm pb-xl flex flex-col gap-md">
+      <!-- Drag Handle -->
+      <div class="flex justify-center pb-xs">
+        <div class="w-10 h-1 rounded-chip bg-outline-variant"></div>
+      </div>
+
+      <!-- State Switcher -->
+      <div role="group" aria-label="Confirmation state preview" class="flex items-center gap-xs overflow-x-auto">
+        <button type="button" data-state="active" class="pcc-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Confirm</button>
+        <button type="button" data-state="loading" class="pcc-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Loading</button>
+        <button type="button" data-state="no-permission" class="pcc-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">No permission</button>
+        <button type="button" data-state="network-error" class="pcc-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Network error</button>
+      </div>
+
+      <!-- Network Error -->
+      <div id="pcc-network-error" hidden role="alert" class="w-full bg-danger-container text-on-danger-container rounded-card p-md flex items-center justify-between gap-md border border-danger">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-danger shrink-0" aria-hidden="true">wifi_off</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Could not update price. Try again.</span>
+        </div>
+        <button id="pcc-retry-btn" type="button" class="min-h-touch-min px-lg py-sm rounded-button bg-danger text-on-danger font-label shrink-0">Retry</button>
+      </div>
+
+      <!-- No Permission -->
+      <div id="pcc-no-permission" hidden class="py-lg flex flex-col items-center text-center gap-sm">
+        <span class="material-symbols-outlined text-[32px] text-danger" aria-hidden="true">lock</span>
+        <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">You do not have access</p>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ask the shop owner to confirm price changes.</p>
+      </div>
+
+      <!-- Loading -->
+      <div id="pcc-loading" hidden class="py-md flex flex-col gap-md">
+        <div class="h-16 bg-surface-container rounded-card animate-pulse"></div>
+        <div class="h-16 bg-surface-container rounded-button animate-pulse"></div>
+      </div>
+
+      <!-- Main Confirmation Content -->
+      <div id="pcc-content" class="flex flex-col gap-md">
+        <div class="flex items-start gap-md">
+          <div class="w-12 h-12 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">sell</span>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h2 id="pcc-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Change price from ₹220 to ₹240/kg?</h2>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant">New price applies to future sales only. Past sales stay unchanged.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-md pt-sm">
+          <a href="../product-edit/ProductEdit.html" class="h-16 rounded-button bg-surface text-on-surface border border-outline font-label text-label-lg inline-flex items-center justify-center hover:bg-surface-container">Cancel</a>
+          <a href="../products/Products.html" class="h-16 rounded-button bg-success text-on-success font-label text-label-lg inline-flex items-center justify-center shadow-sm hover:opacity-95">Confirm price</a>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      const pills = document.querySelectorAll('.pcc-state-pill');
+      const content = document.getElementById('pcc-content');
+      const loading = document.getElementById('pcc-loading');
+      const noPerm = document.getElementById('pcc-no-permission');
+      const netErr = document.getElementById('pcc-network-error');
+
+      function setState(state) {
+        pills.forEach(p => {
+          const active = p.dataset.state === state;
+          p.className = active
+            ? 'pcc-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+            : 'pcc-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+        });
+        content.hidden = state !== 'active';
+        loading.hidden = state !== 'loading';
+        noPerm.hidden = state !== 'no-permission';
+        netErr.hidden = state !== 'network-error';
+      }
+
+      pills.forEach(p => p.addEventListener('click', () => setState(p.dataset.state)));
+      document.getElementById('pcc-retry-btn').addEventListener('click', () => setState('active'));
+    })();
+  </script>
+
+
+
+</body></html>

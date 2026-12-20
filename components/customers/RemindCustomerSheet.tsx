@@ -1,0 +1,121 @@
+"use client";
+
+import { MessageCircle } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Alert, BottomSheet } from "@/components/ui";
+import {
+  buildDefaultReminderMessage,
+  buildWhatsAppReminderUrl,
+  formatDisplayPhone,
+} from "@/lib/customers/validation";
+
+type Props = {
+  isOpen: boolean;
+  customerName: string;
+  customerPhone: string | null;
+  storeName: string;
+  balancePaise: number;
+  onClose: () => void;
+};
+
+type InnerProps = {
+  customerPhone: string | null;
+  initialMessage: string;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+};
+
+function RemindForm({
+  customerPhone,
+  initialMessage,
+  textareaRef,
+}: InnerProps) {
+  const fieldId = useId();
+  const [message, setMessage] = useState(initialMessage);
+  const waUrl = buildWhatsAppReminderUrl(customerPhone, message);
+  const displayPhone = formatDisplayPhone(customerPhone);
+
+  return (
+    <div className="flex flex-col gap-md">
+      {!displayPhone && (
+        <Alert variant="info">No phone number saved for this customer.</Alert>
+      )}
+
+      {displayPhone && (
+        <p className="text-body-md text-on-surface-variant tabular-nums">
+          Sending to {displayPhone}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-xs">
+        <label htmlFor={fieldId} className="text-label-md text-on-surface">
+          Message preview
+        </label>
+        <textarea
+          ref={textareaRef}
+          id={fieldId}
+          rows={5}
+          maxLength={600}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          className="w-full rounded-button border border-outline bg-surface p-md text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+        />
+      </div>
+
+      {waUrl ? (
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-16 w-full items-center justify-center gap-sm rounded-button bg-success text-label-lg text-on-success transition-opacity duration-state-change hover:opacity-90 active:scale-[0.98]"
+        >
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+          <span>Send on WhatsApp</span>
+          <span className="sr-only"> (opens in new tab)</span>
+        </a>
+      ) : (
+        <button
+          type="button"
+          disabled
+          className="inline-flex h-16 w-full cursor-not-allowed items-center justify-center gap-sm rounded-button bg-surface-container text-label-lg text-on-surface-variant opacity-70"
+        >
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+          <span>Send on WhatsApp</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function RemindCustomerSheet({
+  isOpen,
+  customerName,
+  customerPhone,
+  storeName,
+  balancePaise,
+  onClose,
+}: Props) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const initialMessage = buildDefaultReminderMessage({
+    customerName,
+    storeName,
+    balancePaise,
+  });
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Remind on WhatsApp"
+      initialFocusRef={textareaRef}
+    >
+      {isOpen && (
+        <RemindForm
+          key={`${customerName}-${balancePaise}-${customerPhone ?? ""}`}
+          customerPhone={customerPhone}
+          initialMessage={initialMessage}
+          textareaRef={textareaRef}
+        />
+      )}
+    </BottomSheet>
+  );
+}

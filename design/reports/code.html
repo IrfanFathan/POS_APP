@@ -1,0 +1,384 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports — Chicken Shop POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B71C1C',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFDAD6',
+        'on-primary-container': '#410002',
+        'accent': '#F57C00',
+        'on-accent': '#311300',
+        'accent-container': '#FFEDE4',
+        'on-accent-container': '#502400',
+        'background': '#FFF8F5',
+        'on-background': '#212121',
+        'surface': '#FFFFFF',
+        'on-surface': '#212121',
+        'on-surface-variant': '#616161',
+        'surface-container-low': '#FFF8F5',
+        'surface-container': '#F2F0F0',
+        'surface-container-high': '#E4E2E2',
+        'outline': '#755754',
+        'outline-variant': '#E4E2E2',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'danger': '#C62828',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#410003',
+        'text': '#212121',
+        'text-secondary': '#616161',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'card': '16px',
+        'button': '12px',
+        'chip': '9999px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'headline': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'title': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'body': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+        'label': ['"Inter"', '"Noto Sans Malayalam"', '"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+Malayalam:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (Red #B71C1C with Date-Range Chip & Staff Filter) -->
+    <header class="sticky top-0 z-20 bg-primary text-on-primary px-lg py-xs flex items-center justify-between gap-sm shadow-sm">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md leading-tight">Reports</h1>
+      <div class="flex items-center gap-xs">
+        <button id="rep-date-btn" type="button" class="min-h-touch-min px-md py-xs rounded-chip bg-surface text-on-surface font-label text-label-sm inline-flex items-center gap-xs shrink-0">
+          <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">calendar_today</span>
+          <span id="rep-date-label">Today</span>
+        </button>
+        <button id="rep-staff-btn" type="button" class="min-h-touch-min px-md py-xs rounded-chip bg-surface/15 text-on-primary border border-on-primary/30 font-label text-label-sm inline-flex items-center gap-xs shrink-0">
+          <span id="rep-staff-label">All staff</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Date Range Chips Strip -->
+    <section aria-label="Date range" class="px-lg pt-sm pb-xs flex items-center gap-xs overflow-x-auto">
+      <button type="button" data-range="Today" class="rep-range-chip min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Today</button>
+      <button type="button" data-range="7 days" class="rep-range-chip min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">7 days</button>
+      <button type="button" data-range="30 days" class="rep-range-chip min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">30 days</button>
+      <button type="button" data-range="Custom" class="rep-range-chip min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Custom</button>
+    </section>
+
+    <!-- State Switcher -->
+    <div role="group" aria-label="Reports state preview" class="px-lg pb-xs flex items-center gap-xs overflow-x-auto">
+      <button type="button" data-state="active" class="rep-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0">Active</button>
+      <button type="button" data-state="loading" class="rep-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Loading</button>
+      <button type="button" data-state="empty" class="rep-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Empty</button>
+      <button type="button" data-state="no-permission" class="rep-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">No permission</button>
+      <button type="button" data-state="network-error" class="rep-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0">Network error</button>
+    </div>
+
+    <!-- Network Error -->
+    <div id="rep-network-error" hidden class="px-lg pt-sm">
+      <div role="alert" class="w-full bg-danger-container text-on-danger-container rounded-card p-md flex items-center justify-between gap-md border border-danger">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-danger shrink-0" aria-hidden="true">wifi_off</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Could not load reports. Check your connection and try again.</span>
+        </div>
+        <button id="rep-retry-btn" type="button" class="min-h-touch-min px-lg py-sm rounded-button bg-danger text-on-danger font-label shrink-0">Retry</button>
+      </div>
+    </div>
+
+    <!-- No Permission -->
+    <div id="rep-no-permission" hidden class="px-lg py-xl flex-1 flex flex-col items-center justify-center text-center gap-md">
+      <div class="w-16 h-16 rounded-full bg-danger-container text-danger flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">lock</span>
+      </div>
+      <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">You do not have access</p>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-xs">Only managers or the owner can view daily sales reports.</p>
+    </div>
+
+    <!-- Loading -->
+    <div id="rep-loading" hidden class="px-lg py-md flex-1 flex flex-col gap-md">
+      <div class="h-28 bg-surface-container rounded-card animate-pulse"></div>
+      <div class="grid grid-cols-3 gap-sm">
+        <div class="h-20 bg-surface-container rounded-card animate-pulse"></div>
+        <div class="h-20 bg-surface-container rounded-card animate-pulse"></div>
+        <div class="h-20 bg-surface-container rounded-card animate-pulse"></div>
+      </div>
+      <div class="h-44 bg-surface-container rounded-card animate-pulse"></div>
+    </div>
+
+    <!-- Empty -->
+    <div id="rep-empty" hidden class="px-lg py-xl flex-1 flex flex-col items-center justify-center text-center gap-md">
+      <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">receipt_long</span>
+      </div>
+      <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">No sales yet today</p>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Completed bills will appear here as soon as you make a sale.</p>
+      <a href="../sale/Sale.html" class="min-h-touch-min px-xl py-md rounded-button bg-primary text-on-primary font-label text-label-lg inline-flex items-center gap-sm">Go to Sell</a>
+    </div>
+
+    <!-- Main Dashboard -->
+    <main id="rep-main" class="px-lg pt-sm pb-24 flex-1 flex flex-col gap-md">
+
+      <!-- Total Sales Card (display-lg) -->
+      <section class="bg-surface rounded-card border border-outline-variant p-lg flex flex-col gap-xs">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Total sales</span>
+          <a href="../sales-log/SalesLog.html" class="font-label text-label-md text-primary inline-flex items-center gap-xs">
+            <span>View sales log</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+        <span data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface tabular-nums">₹28,450</span>
+        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">42 bills • Average ₹677</span>
+      </section>
+
+      <!-- Three Payment Mode Cards: Cash, UPI, Credit -->
+      <section class="grid grid-cols-3 gap-sm">
+        <div class="bg-surface rounded-card border border-outline-variant p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Cash</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">₹14,200</span>
+        </div>
+        <div class="bg-surface rounded-card border border-outline-variant p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">UPI</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">₹11,450</span>
+        </div>
+        <div class="bg-surface rounded-card border border-outline-variant p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Credit</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">₹2,800</span>
+        </div>
+      </section>
+
+      <!-- Outstanding Debit Card (Red with icon + 'due') -->
+      <a href="../customers/Customers.html" class="bg-danger-container/40 rounded-card border border-danger px-lg py-md flex items-center justify-between gap-md text-danger">
+        <div class="flex items-center gap-md">
+          <span class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">account_balance_wallet</span>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">₹18,450 due</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">From 12 credit customers</span>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chevron_right</span>
+      </a>
+
+      <!-- Top 5 Items Bar Chart -->
+      <section class="bg-surface rounded-card border border-outline-variant p-lg flex flex-col gap-md">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Top 5 items</h2>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-body-md tabular-nums">
+              <span class="font-title text-on-surface">Broiler Chicken</span>
+              <span class="text-on-surface-variant">54 kg • ₹11,880</span>
+            </div>
+            <div class="w-full h-2.5 rounded-chip bg-surface-container overflow-hidden">
+              <div class="h-full bg-primary rounded-chip w-[92%]"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-body-md tabular-nums">
+              <span class="font-title text-on-surface">Country Chicken</span>
+              <span class="text-on-surface-variant">18 kg • ₹6,120</span>
+            </div>
+            <div class="w-full h-2.5 rounded-chip bg-surface-container overflow-hidden">
+              <div class="h-full bg-primary rounded-chip w-[52%]"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-body-md tabular-nums">
+              <span class="font-title text-on-surface">Boneless Breast</span>
+              <span class="text-on-surface-variant">12 kg • ₹4,320</span>
+            </div>
+            <div class="w-full h-2.5 rounded-chip bg-surface-container overflow-hidden">
+              <div class="h-full bg-primary rounded-chip w-[36%]"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-body-md tabular-nums">
+              <span class="font-title text-on-surface">Chicken Legs</span>
+              <span class="text-on-surface-variant">11 kg • ₹3,080</span>
+            </div>
+            <div class="w-full h-2.5 rounded-chip bg-surface-container overflow-hidden">
+              <div class="h-full bg-primary rounded-chip w-[26%]"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-body-md tabular-nums">
+              <span class="font-title text-on-surface">Farm Eggs</span>
+              <span class="text-on-surface-variant">435 pcs • ₹3,050</span>
+            </div>
+            <div class="w-full h-2.5 rounded-chip bg-surface-container overflow-hidden">
+              <div class="h-full bg-primary rounded-chip w-[25%]"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sales by Staff List -->
+      <section class="bg-surface rounded-card border border-outline-variant p-lg flex flex-col gap-sm">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Sales by staff</h2>
+        <div class="divide-y divide-outline-variant">
+          <div class="py-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Arun</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">26 bills</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">₹18,120</span>
+          </div>
+          <div class="py-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Meera</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">16 bills</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">₹10,330</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Export CSV Button -->
+      <button type="button" class="w-full h-16 rounded-button bg-surface text-on-surface border border-outline font-label text-label-lg inline-flex items-center justify-center gap-sm hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">download</span>
+        <span>Export CSV</span>
+      </button>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Reports Active) -->
+    <nav aria-label="Primary navigation" class="sticky bottom-0 z-20 bg-surface border-t border-outline-variant">
+      <div class="grid grid-cols-5 items-center">
+        <a href="../sale/Sale.html" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">point_of_sale</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Sell</span>
+        </a>
+        <a href="../customers/Customers.html" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">group</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Customers</span>
+        </a>
+        <a href="../products/Products.html" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Products</span>
+        </a>
+        <a href="Reports.html" aria-current="page" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-primary">
+          <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bar_chart</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Reports</span>
+        </a>
+        <a href="../sales-log/SalesLog.html" class="min-h-touch-min py-sm flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">more_horiz</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const rangeChips = document.querySelectorAll('.rep-range-chip');
+      const dateLabel = document.getElementById('rep-date-label');
+      const statePills = document.querySelectorAll('.rep-state-pill');
+      const main = document.getElementById('rep-main');
+      const loading = document.getElementById('rep-loading');
+      const empty = document.getElementById('rep-empty');
+      const noPerm = document.getElementById('rep-no-permission');
+      const netErr = document.getElementById('rep-network-error');
+
+      rangeChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          rangeChips.forEach(c => {
+            const active = c === chip;
+            c.className = active
+              ? 'rep-range-chip min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+              : 'rep-range-chip min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+          });
+          dateLabel.textContent = chip.dataset.range;
+        });
+      });
+
+      function setState(state) {
+        statePills.forEach(p => {
+          const active = p.dataset.state === state;
+          p.className = active
+            ? 'rep-state-pill min-h-touch-min px-md rounded-chip bg-primary text-on-primary font-label text-label-sm shrink-0'
+            : 'rep-state-pill min-h-touch-min px-md rounded-chip bg-surface text-on-surface border border-outline-variant font-label text-label-sm shrink-0';
+        });
+        main.hidden = state !== 'active';
+        loading.hidden = state !== 'loading';
+        empty.hidden = state !== 'empty';
+        noPerm.hidden = state !== 'no-permission';
+        netErr.hidden = state !== 'network-error';
+      }
+
+      statePills.forEach(p => p.addEventListener('click', () => setState(p.dataset.state)));
+      document.getElementById('rep-retry-btn').addEventListener('click', () => setState('active'));
+    })();
+  </script>
+
+
+
+</body></html>
