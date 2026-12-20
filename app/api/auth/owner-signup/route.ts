@@ -98,7 +98,60 @@ export async function POST(request: Request) {
 
   const clientIp = getClientIp(request);
   const ipKey = clientIp ?? `no-ip:signup:${normalizedOwnerPhone}`;
-  const admin = createAdminSupabaseClient();
+
+  let admin: ReturnType<typeof createAdminSupabaseClient>;
+  try {
+    admin = createAdminSupabaseClient();
+  } catch (err) {
+    console.error("[owner-signup] admin client init failed", {
+      message: err instanceof Error ? err.message : "unknown_config_error",
+    });
+    return NextResponse.json(
+      {
+        error: "Server configuration error. Please try again shortly.",
+        code: "SERVER_MISCONFIGURED",
+      },
+      { status: 503 },
+    );
+  }
+
+  function isUpstreamAuthFailure(err: {
+    message?: string;
+    code?: string;
+    status?: number;
+  } | null): boolean {
+    if (!err) return false;
+    if (err.status === 401 || err.code === "UNAUTHORIZED_INVALID_API_KEY") {
+      return true;
+    }
+    return typeof err.message === "string" && /invalid api key/i.test(err.message);
+  }
+
+  function buildStepErrorResponse(
+    step: string,
+    err: { message?: string; code?: string; status?: number } | null,
+    fallbackMessage = "Could not create store. Try again.",
+    fallbackCode = "SERVER_ERROR",
+  ) {
+    console.error("[owner-signup] step failed", {
+      step,
+      code: err?.code ?? null,
+      status: err?.status ?? null,
+    });
+    if (isUpstreamAuthFailure(err)) {
+      return NextResponse.json(
+        {
+          error: "Server configuration error. Please try again shortly.",
+          code: "SERVER_MISCONFIGURED",
+        },
+        { status: 503 },
+      );
+    }
+    return NextResponse.json(
+      { error: fallbackMessage, code: fallbackCode },
+      { status: 500 },
+    );
+  }
 
   try {
     const { data: attemptCount, error: countErr } = await admin.rpc(
@@ -109,10 +162,7 @@ export async function POST(request: Request) {
       },
     );
     if (countErr) {
-      return NextResponse.json(
-        { error: "Could not create store. Try again.", code: "SERVER_ERROR" },
-        { status: 500 },
-      );
+      return buildStepErrorResponse("count_signup_attempts", countErr);
     }
 
     if ((typeof attemptCount === "number" ? attemptCount : 0) >= 5) {
@@ -128,10 +178,7 @@ export async function POST(request: Request) {
       p_succeeded: false,
     });
     if (recordErr) {
-      return NextResponse.json(
-        { error: "Could not create store. Try again.", code: "SERVER_ERROR" },
-        { status: 500 },
-      );
+      return buildStepErrorResponse("record_auth_attempt", recordErr);
     }
 
     const { data: existingData, error: existingErr } = await admin.rpc(
@@ -139,10 +186,7 @@ export async function POST(request: Request) {
       { p_phone: normalizedOwnerPhone },
     );
     if (existingErr) {
-      return NextResponse.json(
-        { error: "Could not create store. Try again.", code: "SERVER_ERROR" },
-        { status: 500 },
-      );
+      return buildStepErrorResponse("check_existing_staff", existingErr);
     }
 
     const existing = Array.isArray(existingData) ? existingData[0] : existingData;
@@ -169,9 +213,11 @@ export async function POST(request: Request) {
 
     const userId = createdAuth?.user?.id;
     if (createAuthErr || !userId) {
-      return NextResponse.json(
-        { error: "Could not create owner account. Try again.", code: "AUTH_ERROR" },
-        { status: 500 },
+      return buildStepErrorResponse(
+        "create_auth_user",
+        createAuthErr,
+        "Could not create owner account. Try again.",
+        "AUTH_ERROR",
       );
     }
 
@@ -201,6 +247,9 @@ export async function POST(request: Request) {
             { status: 409 },
           );
         }
+        console.error("[owner-signup] atomic_signup_failed", {
+          code: rpcErr.code ?? null,
+        });
         throw new Error("atomic_signup_failed");
       }
 
@@ -222,6 +271,10 @@ export async function POST(request: Request) {
 
       const tokenHash = linkData?.properties?.hashed_token;
       if (linkErr || !tokenHash) {
+        console.error("[owner-signup] session_link_failed", {
+          code: linkErr?.code ?? null,
+          status: linkErr?.status ?? null,
+        });
         throw new Error("session_link_failed");
       }
 
@@ -232,6 +285,10 @@ export async function POST(request: Request) {
       });
 
       if (verifyErr) {
+        console.error("[owner-signup] session_verify_failed", {
+          code: verifyErr.code ?? null,
+          status: verifyErr.status ?? null,
+        });
         throw new Error("session_verify_failed");
       }
 
@@ -243,14 +300,20 @@ export async function POST(request: Request) {
         },
         { status: 201 },
       );
-    } catch {
+    } catch (err) {
+      console.error("[owner-signup] rollback triggered", {
+        reason: err instanceof Error ? err.message : "unknown_error",
+      });
       await cleanupFailedSignup(admin, userId, createdStoreId);
       return NextResponse.json(
         { error: "Could not create store. Try again.", code: "SERVER_ERROR" },
         { status: 500 },
       );
     }
-  } catch {
+  } catch (err) {
+    console.error("[owner-signup] unexpected failure", {
+      reason: err instanceof Error ? err.message : "unknown_error",
+    });
     return NextResponse.json(
       { error: "Could not create store. Try again.", code: "SERVER_ERROR" },
       { status: 500 },

@@ -49,4 +49,30 @@ describe("getSupabasePublicEnv", () => {
       /NEXT_PUBLIC_SUPABASE_ANON_KEY/,
     );
   });
+
+  test("falls back to NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY when remote URL has a supabase-demo JWT", () => {
+    const demoPayload = Buffer.from(
+      JSON.stringify({ iss: "supabase-demo", role: "anon" }),
+    ).toString("base64url");
+    const demoJwt = `eyJhbGciOiJIUzI1NiJ9.${demoPayload}.testonly`;
+
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", demoJwt);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_real");
+
+    expect(getSupabasePublicEnv()).toEqual({
+      url: "https://example.supabase.co",
+      anonKey: "sb_publishable_real",
+    });
+
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", undefined);
+    vi.stubEnv("SUPABASE_ANON_KEY", undefined);
+    expect(() => getSupabasePublicEnv()).toThrow(/supabase-demo/);
+
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+    expect(getSupabasePublicEnv()).toEqual({
+      url: "http://127.0.0.1:54321",
+      anonKey: demoJwt,
+    });
+  });
 });

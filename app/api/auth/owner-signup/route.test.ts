@@ -204,4 +204,40 @@ describe("POST /api/auth/owner-signup", () => {
     expect(mockDeleteEq).toHaveBeenCalledWith("id", "store-rb");
     expect(mockDeleteUser).toHaveBeenCalledWith("user-rb");
   });
+
+  test("returns 503 SERVER_MISCONFIGURED when Supabase gateway rejects API key with 401", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockAdminRpc.mockResolvedValueOnce({
+      data: null,
+      error: {
+        message: "Invalid API key",
+        code: "UNAUTHORIZED_INVALID_API_KEY",
+        status: 401,
+      },
+    });
+
+    const res = await POST(
+      makeRequest({
+        ownerName: "Rasheed K",
+        ownerPhone: "9847011223",
+        pin: "1234",
+        storeName: "Malabar Poultry",
+      }),
+    );
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error: "Server configuration error. Please try again shortly.",
+      code: "SERVER_MISCONFIGURED",
+    });
+    expect(errorSpy).toHaveBeenCalledWith(
+      "[owner-signup] step failed",
+      expect.objectContaining({
+        step: "count_signup_attempts",
+        code: "UNAUTHORIZED_INVALID_API_KEY",
+        status: 401,
+      }),
+    );
+    errorSpy.mockRestore();
+  });
 });

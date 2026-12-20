@@ -116,10 +116,28 @@ export function OwnerSignupForm() {
 
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
+        code?: string;
       };
 
       if (!response.ok) {
-        setApiError(payload.error ?? "Could not create store. Try again.");
+        if (payload.error) {
+          setApiError(payload.error);
+        } else if (response.status === 429 || payload.code === "RATE_LIMITED") {
+          setApiError("Too many signup attempts. Try again later.");
+        } else if (response.status === 409 || payload.code === "PHONE_EXISTS") {
+          setApiError("Could not create account with these details. Try logging in.");
+        } else if (response.status === 400 || payload.code === "VALIDATION_ERROR") {
+          setApiError("Check your owner and store details and try again.");
+        } else if (
+          response.status === 503 ||
+          payload.code === "SERVER_MISCONFIGURED"
+        ) {
+          setApiError(
+            "Server setup is temporarily unavailable. Please try again shortly.",
+          );
+        } else {
+          setApiError("Could not create store. Try again.");
+        }
         return;
       }
 
@@ -127,7 +145,7 @@ export function OwnerSignupForm() {
       setConfirmPin("");
       setStep(3);
     } catch {
-      setApiError("Could not create store. Try again.");
+      setApiError("Network error. Check your connection and try again.");
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);

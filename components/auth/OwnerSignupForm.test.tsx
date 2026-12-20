@@ -130,4 +130,44 @@ describe("OwnerSignupForm", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Store created!")).toBeInTheDocument();
   });
+
+  test("shows clear ErrorRetry messages for 503 config errors and network failures", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: "SERVER_MISCONFIGURED" }), {
+          status: 503,
+        }),
+      )
+      .mockRejectedValueOnce(new Error("Failed to fetch"))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ storeId: "s1" }), { status: 201 }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<OwnerSignupForm />);
+
+    await user.type(screen.getByLabelText("Owner name"), "Rasheed K");
+    await user.type(screen.getByLabelText("Phone number"), "9847011223");
+    await user.type(screen.getByLabelText("4-digit PIN"), "1234");
+    await user.type(screen.getByLabelText("Confirm 4-digit PIN"), "1234");
+    await user.click(
+      screen.getByRole("button", { name: "Next: Store details" }),
+    );
+    await user.type(screen.getByLabelText("Store name"), "Malabar Poultry");
+    await user.click(screen.getByRole("button", { name: "Create store" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Server setup is temporarily unavailable/i,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Network error\. Check your connection/i,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Store created!")).toBeInTheDocument();
+  });
 });

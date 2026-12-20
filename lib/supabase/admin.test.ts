@@ -24,5 +24,22 @@ describe("createAdminSupabaseClient", () => {
     expect(admin).toBeDefined();
     expect(typeof admin.auth.admin.generateLink).toBe("function");
   });
+
+  test("falls back to SUPABASE_SECRET_KEY when remote URL has a supabase-demo service_role JWT", () => {
+    const demoPayload = Buffer.from(
+      JSON.stringify({ iss: "supabase-demo", role: "service_role" }),
+    ).toString("base64url");
+    const demoJwt = `eyJhbGciOiJIUzI1NiJ9.${demoPayload}.testonly`;
+
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", demoJwt);
+    vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_real");
+
+    const admin = createAdminSupabaseClient();
+    expect(admin).toBeDefined();
+
+    vi.stubEnv("SUPABASE_SECRET_KEY", undefined);
+    expect(() => createAdminSupabaseClient()).toThrow(/supabase-demo/);
+  });
 });
 
