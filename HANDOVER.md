@@ -3,10 +3,12 @@
 ## 1. Environment Variables (never commit `.env.local`)
 
 Copy `.env.example` to `.env.local` and set:
-- `NEXT_PUBLIC_SUPABASE_URL` — your Supabase project HTTPS URL
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon/publishable key
-- `SUPABASE_SERVICE_ROLE_KEY` — Supabase service role key (server-only; used strictly by PIN auth, owner signup, staff invite/reset/deactivate API routes)
+- `NEXT_PUBLIC_SUPABASE_URL` — your Supabase project HTTPS URL (`http://127.0.0.1:54321` for local dev only)
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the Vercel Supabase integration) — Supabase anon/publishable key
+- `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY` from the Vercel Supabase integration) — Supabase service/secret key (server-only; used strictly by PIN auth, owner signup, staff invite/reset/deactivate API routes)
 - `PIN_PEPPER` — long random secret string (e.g. `openssl rand -hex 32`); rotating this invalidates all staff PINs
+
+> **Note:** Local `supabase-demo` keys are automatically rejected when `NEXT_PUBLIC_SUPABASE_URL` points to a remote Supabase project; `env.ts` and `admin.ts` fall back to `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` if set.
 
 ## 2. Database Deployment (Supabase)
 
