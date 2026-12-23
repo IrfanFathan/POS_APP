@@ -9,7 +9,7 @@ Source of truth for UI. Mockups are generated in Google Stitch and saved as scre
 
 ## Overview
 
-Chicken Shop POS is a fast, high-contrast, mobile-first point-of-sale PWA built for busy counter staff, managers, and shop owners in Kerala. The interface follows a **Material 3** utility-first aesthetic: crisp white surfaces over a warm off-white canvas (`#FFF8F5`), anchored by a bold deep red primary (`#B71C1C`) and warm orange accent (`#F57C00`). Every interaction is tuned for one-handed operation on a 360px phone—prioritizing 3-tap sales, large 48px+ touch targets, numeric keypads, and zero unnecessary typing.
+Chicken Shop POS is a fast, high-contrast, mobile-first point-of-sale PWA built for busy counter staff, managers, and shop owners in Kerala. The interface follows a **Material 3** utility-first aesthetic: crisp white surfaces over a warm off-white canvas (`#FFF8F5`), anchored by a bold deep red primary (`#B71C1C`) and warm orange accent (`#F57C00`). Every interaction is tuned for one-handed operation on a 360px phone—prioritizing fast 5-tap quick-chip sales (8 taps via keypad), large 48px+ touch targets, numeric keypads, and zero unnecessary typing.
 
 ## Principles
 - Mobile-first at 360x800. Tablet/landscape layout for the counter is a later step.

@@ -15,7 +15,7 @@ Read agent.md, plan.md and design.md first. Then follow these steps every sessio
 - Use integer paise and grams everywhere. Format only at display.
 - Sale save must be a single database transaction (RPC function): sale, items, ledger debit.
 - Keep components small. Sale screen must work one-handed on a 360px phone.
-- Large tap targets (min 48px), high contrast, minimal typing.
+- Large tap targets (min 48px), high contrast, minimal typing (fewest taps wins — measured ~5 taps with quick/`Last` chips, 8 with keypad).
 
 ## UI rules
 - Colour roles: green commits (Complete Sale, Save, Confirm price, Send invite), red starts or adds (Add to cart, Add customer, New Sale), outlined danger for Void and Deactivate, filled danger only inside the final confirm dialog, Retry is an outlined button.

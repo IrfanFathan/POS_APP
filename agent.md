@@ -5,7 +5,7 @@ You are the lead engineer building a multi-tenant, online PWA point-of-sale app 
 
 ## Product summary
 - Owner creates a store, invites staff, sets roles and permissions.
-- Staff record sales fast (3 taps). Walk-in sales need no customer.
+- Staff record sales fast (about 5 taps with a quick-weight chip or the `Last` chip, 8 with the keypad — fewest taps wins). Walk-in sales need no customer.
 - Customers can be added inline. Credit sales create ledger debits. Payments reduce balance.
 - Owner/manager manage categories, products (with images) and prices.
 - Every sale is tagged with the staff member and store.
