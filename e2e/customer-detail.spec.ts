@@ -24,15 +24,17 @@ test("F-01: Customer Detail loads with sales, ledger history, payment, and repea
   await page.goto("/products/categories");
   await page.getByRole("button", { name: /Add category/i }).first().click();
   const catDialog = page.getByRole("dialog");
-  await catDialog.getByLabel(/Category name/i).fill("Broiler F01Cat");
+  await catDialog.getByLabel(/Category name/i).fill("ChickenCat");
   await catDialog.getByRole("button", { name: /Add category|Save/i }).click();
   await expect(catDialog).toBeHidden();
+  await expect(page.getByText("ChickenCat", { exact: true })).toBeVisible();
 
   await page.goto("/products/new");
   await page.getByLabel(/Product name/i).fill("Broiler F01");
   await page.getByLabel(/Price in rupees/i).fill("220");
   await page.getByRole("button", { name: /^Add product$/i }).click();
-  await page.waitForURL(/\/products/);
+  await page.waitForURL(/\/products$/);
+  await expect(page.getByText("Broiler F01", { exact: true })).toBeVisible();
 
   // Complete a credit sale with a new customer (inserts sales + ledger_entries)
   await page.goto("/sell");
