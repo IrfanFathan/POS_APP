@@ -138,6 +138,17 @@ describe("SellClient per-product last weight chip", () => {
     expect(
       screen.queryByRole("button", { name: /^Last:/i }),
     ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close sheet" }));
+
+    // Ignores corrupted float / out-of-range values in sessionStorage without crashing
+    window.sessionStorage.setItem(
+      "pos_last_qty_v1",
+      JSON.stringify({ "prod-legs": 1.5, "prod-broiler": 999_999 }),
+    );
+    await user.click(screen.getByRole("button", { name: /Chicken Legs/i }));
+    expect(
+      screen.queryByRole("button", { name: /^Last:/i }),
+    ).not.toBeInTheDocument();
   });
 });
 

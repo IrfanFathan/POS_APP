@@ -133,5 +133,21 @@ describe("WeightEntrySheet", () => {
     await user.click(screen.getByRole("radio", { name: "g" }));
     expect(screen.getByTestId("quantity-display")).toHaveTextContent("1500");
   });
+
+  it("ignores non-integer lastQuantity values safely without throwing RangeError", () => {
+    render(
+      <WeightEntrySheet
+        isOpen
+        product={broiler}
+        lastQuantity={1.5}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /^Last:/i }),
+    ).not.toBeInTheDocument();
+  });
 });
 

@@ -31,6 +31,7 @@ type Props = {
 };
 
 const LAST_QTY_STORAGE_KEY = "pos_last_qty_v1";
+const MAX_STORED_QTY = 500_000;
 
 function readStoredLastQuantities(): Record<string, number> {
   if (typeof window === "undefined") return {};
@@ -43,7 +44,12 @@ function readStoredLastQuantities(): Record<string, number> {
     }
     const result: Record<string, number> = {};
     for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+      if (
+        typeof value === "number" &&
+        Number.isSafeInteger(value) &&
+        value > 0 &&
+        value <= MAX_STORED_QTY
+      ) {
         result[key] = value;
       }
     }
@@ -150,7 +156,9 @@ export function SellClient({
     editingItem: CartItemDraft | null,
   ) {
     // Hydrate from sessionStorage lazily on first client tap to avoid SSR hydration mismatches
-    setLastQuantityByProduct((prev) => prev ?? readStoredLastQuantities());
+    if (lastQuantityByProduct === null) {
+      setLastQuantityByProduct(readStoredLastQuantities());
+    }
     setEditingCartItem(editingItem);
     setWeightProduct(product);
   }
@@ -165,12 +173,16 @@ export function SellClient({
       }
       return [...prev, nextItem];
     });
-    setLastQuantityByProduct((prev) => {
-      const base = prev ?? readStoredLastQuantities();
+    if (
+      Number.isSafeInteger(nextItem.quantity) &&
+      nextItem.quantity > 0 &&
+      nextItem.quantity <= MAX_STORED_QTY
+    ) {
+      const base = lastQuantityByProduct ?? readStoredLastQuantities();
       const updated = { ...base, [nextItem.productId]: nextItem.quantity };
+      setLastQuantityByProduct(updated);
       writeStoredLastQuantities(updated);
-      return updated;
-    });
+    }
     setWeightProduct(null);
     setEditingCartItem(null);
   }

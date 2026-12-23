@@ -44,6 +44,7 @@ type WeightUnit = "kg" | "g";
 const KG_QUICK_GRAMS = [250, 500, 1000, 2000] as const;
 const PIECE_QUICK_COUNTS = [6, 12, 30] as const;
 const PACK_QUICK_COUNTS = [1, 2, 5] as const;
+const MAX_LAST_QUANTITY = 500_000;
 
 function parseRawQuantityToInt(
   rawValue: string,
@@ -211,6 +212,14 @@ function WeightEntrySheetInner({
     });
   }
 
+  const validLastQuantity =
+    lastQuantity != null &&
+    Number.isSafeInteger(lastQuantity) &&
+    lastQuantity > 0 &&
+    lastQuantity <= MAX_LAST_QUANTITY
+      ? lastQuantity
+      : null;
+
   return (
     <BottomSheet
       isOpen={isOpen}
@@ -333,20 +342,20 @@ function WeightEntrySheetInner({
           aria-label={isKg ? "Quick weights" : "Quick quantities"}
           className="-mx-1 flex flex-nowrap items-center gap-xs overflow-x-auto px-1 py-1 md:col-start-1 md:row-start-1 md:mx-0 md:flex-wrap md:overflow-visible md:p-0"
         >
-          {lastQuantity != null && lastQuantity > 0 && (
+          {validLastQuantity != null && (
             <Chip
-              selected={quantityInt === lastQuantity}
+              selected={quantityInt === validLastQuantity}
               onClick={() => {
                 setHasInteracted(true);
                 setRawValue(
                   isKg
-                    ? gramsToDisplay(lastQuantity, weightUnit)
-                    : String(lastQuantity),
+                    ? gramsToDisplay(validLastQuantity, weightUnit)
+                    : String(validLastQuantity),
                 );
               }}
               className="shrink-0 whitespace-nowrap px-md tabular-nums"
             >
-              {formatLastQuantityLabel(lastQuantity, product.unit)}
+              {formatLastQuantityLabel(validLastQuantity, product.unit)}
             </Chip>
           )}
           {isKg
