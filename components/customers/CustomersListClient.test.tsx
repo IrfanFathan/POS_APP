@@ -87,5 +87,28 @@ describe("CustomersListClient", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
+
+  it("avoids rem-scaled min-w-[10.5rem] on customer rows so 200% zoom stays within 360px", () => {
+    render(
+      <CustomersListClient
+        initialCustomers={[
+          {
+            id: "c-ml",
+            name: "കോട്ടയ്ക്കൽ തട്ടുകട (Kottakkal Thattukada)",
+            phone: "9847111005",
+            notes: "",
+            balancePaise: 0,
+          },
+        ]}
+        initialError={null}
+      />,
+    );
+
+    const nameEl = screen.getByText(
+      "കോട്ടയ്ക്കൽ തട്ടുകട (Kottakkal Thattukada)",
+    );
+    const link = nameEl.closest("a");
+    expect(link?.innerHTML).not.toContain("min-w-[10.5rem]");
+  });
 });
 

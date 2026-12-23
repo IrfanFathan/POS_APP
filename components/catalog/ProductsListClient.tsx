@@ -298,7 +298,7 @@ export function ProductsListClient({
                     <li
                       key={product.id}
                       className={cn(
-                        "flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant p-md",
+                        "flex flex-wrap items-center justify-between gap-sm overflow-hidden rounded-card border border-outline-variant p-md",
                         product.isActive
                           ? "bg-surface"
                           : "bg-surface-container/60",
@@ -306,7 +306,7 @@ export function ProductsListClient({
                     >
                       <Link
                         href={`/products/${product.id}`}
-                        className="flex min-h-touch-min min-w-[10.5rem] flex-1 items-center gap-md rounded-button"
+                        className="flex min-h-touch-min min-w-[140px] max-w-full flex-1 items-center gap-md rounded-button"
                       >
                         <img
                           src={imgSrc}
@@ -322,13 +322,13 @@ export function ProductsListClient({
                               }));
                             }
                           }}
-                          className="h-12 w-12 shrink-0 rounded-button bg-surface-container object-cover"
+                          className="h-[48px] w-[48px] shrink-0 rounded-button bg-surface-container object-cover"
                         />
-                        <div className="flex min-w-0 flex-col">
-                          <span className="text-title-md text-on-surface malayalam-text">
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <span className="break-words text-title-md text-on-surface malayalam-text">
                             {product.name}
                           </span>
-                          <span className="text-body-md text-on-surface-variant tabular-nums">
+                          <span className="break-words text-body-md text-on-surface-variant tabular-nums">
                             {formatRate(product.pricePaise, product.unit)}
                             {!product.isActive ? " • Hidden" : ""}
                           </span>
@@ -343,7 +343,7 @@ export function ProductsListClient({
                         onCheckedChange={(checked) =>
                           void handleToggleActive(product, checked)
                         }
-                        className="shrink-0 gap-0 px-0"
+                        className="ml-auto shrink-0 gap-0 px-0"
                       />
                     </li>
                   );

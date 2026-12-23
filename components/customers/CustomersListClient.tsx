@@ -200,16 +200,16 @@ export function CustomersListClient({
             const hasAdvance = customer.balancePaise < 0;
             const displayPhone = formatDisplayPhone(customer.phone);
             return (
-              <li key={customer.id}>
+              <li key={customer.id} className="overflow-hidden">
                 <Link
                   href={`/customers/${customer.id}`}
-                  className="flex min-h-16 flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md transition-colors duration-state-change hover:bg-surface-container active:scale-[0.99]"
+                  className="flex min-h-16 flex-wrap items-center justify-between gap-sm overflow-hidden rounded-card border border-outline-variant bg-surface p-md transition-colors duration-state-change hover:bg-surface-container active:scale-[0.99]"
                 >
-                  <div className="flex min-w-[10.5rem] flex-1 items-center gap-md">
+                  <div className="flex min-w-[140px] max-w-full flex-1 items-center gap-md">
                     <div
                       aria-hidden="true"
                       className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-title-md",
+                        "flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-title-md",
                         hasDue
                           ? "bg-primary-container text-on-primary-container"
                           : "bg-surface-container text-on-surface-variant",
@@ -217,17 +217,17 @@ export function CustomersListClient({
                     >
                       {getStaffInitials(customer.name)}
                     </div>
-                    <div className="flex min-w-0 flex-col">
+                    <div className="flex min-w-0 flex-1 flex-col">
                       <span className="break-words text-title-md text-on-surface malayalam-text">
                         {customer.name}
                       </span>
-                      <span className="text-body-md text-on-surface-variant tabular-nums">
+                      <span className="break-words text-body-md text-on-surface-variant tabular-nums">
                         {displayPhone ?? "No phone saved"}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-xs pl-[3.5rem] sm:pl-0">
+                  <div className="ml-auto flex max-w-full shrink-0 items-center gap-xs">
                     {hasDue ? (
                       <span className="inline-flex items-center gap-xs text-title-md text-danger tabular-nums">
                         <Wallet className="h-4 w-4 shrink-0" aria-hidden="true" />

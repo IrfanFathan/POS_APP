@@ -68,7 +68,7 @@ export function Switch({
         <span
           aria-hidden="true"
           className={cn(
-            "relative inline-flex h-7 w-12 items-center rounded-full border-2 transition-colors duration-state-change ease-state-change",
+            "relative inline-flex h-[28px] w-[48px] items-center overflow-hidden rounded-full border-2 transition-colors duration-state-change ease-state-change",
             disabled
               ? "bg-surface-container-high border-outline-variant"
               : checked
@@ -78,8 +78,8 @@ export function Switch({
         >
           <span
             className={cn(
-              "inline-block h-5 w-5 rounded-full bg-surface shadow-sm transition-transform duration-state-change ease-state-change",
-              checked ? "translate-x-5" : "translate-x-0.5",
+              "inline-block h-[20px] w-[20px] rounded-full bg-surface shadow-sm transition-transform duration-state-change ease-state-change",
+              checked ? "translate-x-[22px]" : "translate-x-[2px]",
             )}
           />
         </span>
