@@ -69,5 +69,26 @@ describe("WeightEntrySheet", () => {
     await user.click(screen.getByRole("radio", { name: "g" }));
     expect(screen.getByTestId("quantity-display")).toHaveTextContent("500");
   });
+
+  it("uses compact keypad spacing while keeping 64px keys and puts variants after keypad on short phones", () => {
+    render(
+      <WeightEntrySheet
+        isOpen
+        product={broiler}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    const keypad = screen.getByRole("group", { name: /numeric keypad/i });
+    expect(keypad.className).toContain("gap-xs");
+    expect(screen.getByRole("button", { name: "1" }).className).toContain(
+      "min-h-[64px]",
+    );
+    const variantsGroup = screen.getByRole("group", {
+      name: "Cutting and packing options",
+    });
+    expect(variantsGroup.className).toContain("order-last");
+  });
 });
 

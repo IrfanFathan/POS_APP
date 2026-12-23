@@ -155,5 +155,37 @@ describe("RecordPaymentSheet", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onRecorded).toHaveBeenCalledTimes(1);
   });
+
+  it("pins customer due subtitle and payment amount inside compact header and uses compact 64px keypad", () => {
+    render(
+      <RecordPaymentSheet
+        isOpen
+        customerId="cust-1"
+        customerName="Rahim Hotel"
+        currentBalancePaise={158950}
+        onClose={vi.fn()}
+        onRecorded={vi.fn()}
+      />,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Record payment" });
+    expect(dialog).toHaveTextContent("Rahim Hotel • Due ₹1,589.50");
+
+    const keypad = screen.getByRole("group", { name: "Payment keypad" });
+    expect(keypad.className).toContain("gap-xs");
+    expect(screen.getByRole("button", { name: "1" }).className).toContain(
+      "min-h-[64px]",
+    );
+
+    // Amount input sits in the pinned header area (before scrollable middle)
+    const amountInput = screen.getByLabelText("Payment amount in rupees");
+    expect(
+      Boolean(
+        amountInput.compareDocumentPosition(keypad) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(amountInput.closest('[data-pinned-top="true"]')).not.toBeNull();
+  });
 });
 

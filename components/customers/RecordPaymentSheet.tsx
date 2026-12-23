@@ -38,29 +38,20 @@ type Props = {
   onRecorded: (result: RecordedPaymentResult) => void;
 };
 
-type InnerProps = {
-  customerId: string;
-  customerName: string;
-  currentBalancePaise: number;
-  formId: string;
-  submitting: boolean;
-  onSubmittingChange: (val: boolean) => void;
-  onRecorded: (result: RecordedPaymentResult) => void;
-};
-
-function RecordPaymentForm({
+function RecordPaymentSheetInner({
+  isOpen,
   customerId,
   customerName,
   currentBalancePaise,
-  formId,
-  submitting,
-  onSubmittingChange,
+  onClose,
   onRecorded,
-}: InnerProps) {
+}: Props) {
+  const formId = useId();
   const noteId = useId();
   const amountId = useId();
   const advanceCheckId = useId();
   const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const initialRaw =
     currentBalancePaise > 0 ? paiseToRupeeInput(currentBalancePaise) : "";
@@ -159,7 +150,7 @@ function RecordPaymentForm({
     }
 
     submittingRef.current = true;
-    onSubmittingChange(true);
+    setSubmitting(true);
     setError(null);
 
     try {
@@ -208,228 +199,17 @@ function RecordPaymentForm({
       setError("Could not save payment. Check your internet and try again.");
     } finally {
       submittingRef.current = false;
-      onSubmittingChange(false);
+      setSubmitting(false);
     }
   }
 
-  return (
-    <form
-      id={formId}
-      onSubmit={handleSubmit}
-      noValidate
-      className="flex flex-col gap-md"
-    >
-      <p className="break-words text-body-md text-on-surface-variant malayalam-text">
-        {customerName} •{" "}
-        {currentBalancePaise > 0
-          ? `Due ${formatPaise(currentBalancePaise)}`
-          : currentBalancePaise < 0
-            ? `Advance ${formatPaise(Math.abs(currentBalancePaise))}`
-            : "Paid up"}
-      </p>
-
-      {error && <Alert variant="danger">{error}</Alert>}
-
-      {/* Amount readout */}
-      <div className="flex flex-col gap-xs">
-        <label htmlFor={amountId} className="sr-only">
-          Payment amount in rupees
-        </label>
-        <div className="relative flex items-center">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-4 text-headline-md text-on-surface-variant"
-          >
-            ₹
-          </span>
-          <input
-            id={amountId}
-            type="text"
-            inputMode="decimal"
-            value={rawAmount}
-            maxLength={10}
-            onChange={(e) => {
-              const cleaned = e.target.value.replace(/[^0-9.]/g, "");
-              if (cleaned.length <= 10 && /^\d*(?:\.\d{0,2})?$/.test(cleaned)) {
-                setAmountAndClear(cleaned);
-              }
-            }}
-            placeholder="0"
-            disabled={submitting}
-            className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-9 pr-lg text-right text-display-lg text-on-surface tabular-nums focus:border-primary disabled:opacity-60"
-          />
-        </div>
-      </div>
-
-      {/* Quick chips: Full / Half when balance > 0 */}
-      {owedPaise > 0 && (
-        <div
-          className={cn(
-            "grid gap-sm",
-            halfPaise > 0 ? "grid-cols-2" : "grid-cols-1",
-          )}
-        >
-          <button
-            type="button"
-            disabled={submitting}
-            aria-pressed={amountPaise === fullPaise}
-            onClick={() => setAmountAndClear(paiseToRupeeInput(fullPaise))}
-            className={cn(
-              "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-chip px-md py-xs text-label-md tabular-nums transition-colors duration-state-change",
-              amountPaise === fullPaise
-                ? "bg-primary text-on-primary"
-                : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
-            )}
-          >
-            {amountPaise === fullPaise && (
-              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>Full ({formatPaise(fullPaise)})</span>
-          </button>
-          {halfPaise > 0 && (
-            <button
-              type="button"
-              disabled={submitting}
-              aria-pressed={amountPaise === halfPaise}
-              onClick={() => setAmountAndClear(paiseToRupeeInput(halfPaise))}
-              className={cn(
-                "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-chip px-md py-xs text-label-md tabular-nums transition-colors duration-state-change",
-                amountPaise === halfPaise
-                  ? "bg-primary text-on-primary"
-                  : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
-              )}
-            >
-              {amountPaise === halfPaise && (
-                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>Half ({formatPaise(halfPaise)})</span>
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Advance warning when payment exceeds due balance */}
-      {requiresAdvanceConfirm && (
-        <div
-          aria-live="polite"
-          className="flex flex-col gap-sm rounded-card border border-accent bg-accent-container p-md text-on-accent-container"
-        >
-          <div className="flex items-start gap-sm">
-            <AlertTriangle
-              className="mt-0.5 h-5 w-5 shrink-0"
-              aria-hidden="true"
-            />
-            <p className="text-body-md">
-              {owedPaise > 0
-                ? `This is ${formatPaise(advancePaise)} more than the due balance. It will be saved as an advance.`
-                : `${formatPaise(advancePaise)} will be saved as an advance credit for this customer.`}
-            </p>
-          </div>
-          <label
-            htmlFor={advanceCheckId}
-            className="flex min-h-touch-min cursor-pointer items-center gap-sm text-label-lg"
-          >
-            <input
-              id={advanceCheckId}
-              type="checkbox"
-              checked={confirmAdvance}
-              onChange={(e) => {
-                setConfirmAdvance(e.target.checked);
-                if (error) setError(null);
-              }}
-              disabled={submitting}
-              className="h-5 w-5 shrink-0 rounded border-outline accent-primary"
-            />
-            <span>Record {formatPaise(advancePaise)} as advance</span>
-          </label>
-        </div>
-      )}
-
-      {/* Mode selector: Cash / UPI */}
-      <div
-        role="group"
-        aria-label="Payment mode"
-        className="grid grid-cols-2 gap-sm"
-      >
-        <button
-          type="button"
-          aria-pressed={mode === "cash"}
-          disabled={submitting}
-          onClick={() => setMode("cash")}
-          className={cn(
-            "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button text-label-lg transition-colors duration-state-change",
-            mode === "cash"
-              ? "border-2 border-primary bg-primary-container text-on-primary-container"
-              : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
-          )}
-        >
-          {mode === "cash" ? (
-            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <Banknote className="h-5 w-5 shrink-0" aria-hidden="true" />
-          )}
-          <span>Cash</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={mode === "upi"}
-          disabled={submitting}
-          onClick={() => setMode("upi")}
-          className={cn(
-            "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button text-label-lg transition-colors duration-state-change",
-            mode === "upi"
-              ? "border-2 border-primary bg-primary-container text-on-primary-container"
-              : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
-          )}
-        >
-          {mode === "upi" ? (
-            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <QrCode className="h-5 w-5 shrink-0" aria-hidden="true" />
-          )}
-          <span>UPI</span>
-        </button>
-      </div>
-
-      {/* Optional note */}
-      <div className="flex flex-col gap-xs">
-        <label htmlFor={noteId} className="sr-only">
-          Optional payment note
-        </label>
-        <input
-          id={noteId}
-          type="text"
-          maxLength={200}
-          placeholder="Optional note (e.g. GPay ref)"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          disabled={submitting}
-          className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-lg py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
-        />
-      </div>
-
-      <NumberPad
-        onDigit={handlePadKey}
-        onBackspace={() => handlePadKey("backspace")}
-        onDecimal={() => handlePadKey(".")}
-        leftKey="decimal"
-        label="Payment keypad"
-        disabled={submitting}
-      />
-    </form>
-  );
-}
-
-export function RecordPaymentSheet({
-  isOpen,
-  customerId,
-  customerName,
-  currentBalancePaise,
-  onClose,
-  onRecorded,
-}: Props) {
-  const formId = useId();
-  const [submitting, setSubmitting] = useState(false);
+  const balanceSubtitle = `${customerName} • ${
+    currentBalancePaise > 0
+      ? `Due ${formatPaise(currentBalancePaise)}`
+      : currentBalancePaise < 0
+        ? `Advance ${formatPaise(Math.abs(currentBalancePaise))}`
+        : "Paid up"
+  }`;
 
   return (
     <BottomSheet
@@ -437,9 +217,44 @@ export function RecordPaymentSheet({
       onClose={() => {
         if (!submitting) onClose();
       }}
+      compact
+      size="lg"
       title="Record payment"
+      subtitle={balanceSubtitle}
       disableClose={submitting}
       closeOnBackdropClick={!submitting}
+      pinnedSubheader={
+        <div className="flex flex-col gap-xs">
+          <label htmlFor={amountId} className="sr-only">
+            Payment amount in rupees
+          </label>
+          <div className="relative flex items-center">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 text-title-lg text-on-surface-variant"
+            >
+              ₹
+            </span>
+            <input
+              id={amountId}
+              form={formId}
+              type="text"
+              inputMode="decimal"
+              value={rawAmount}
+              maxLength={10}
+              onChange={(e) => {
+                const cleaned = e.target.value.replace(/[^0-9.]/g, "");
+                if (cleaned.length <= 10 && /^\d*(?:\.\d{0,2})?$/.test(cleaned)) {
+                  setAmountAndClear(cleaned);
+                }
+              }}
+              placeholder="0"
+              disabled={submitting}
+              className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-1 pl-8 pr-md text-right text-headline-lg font-bold text-on-surface tabular-nums focus:border-primary disabled:opacity-60"
+            />
+          </div>
+        </div>
+      }
       footer={
         <Button
           type="submit"
@@ -455,18 +270,182 @@ export function RecordPaymentSheet({
         </Button>
       }
     >
-      {isOpen && (
-        <RecordPaymentForm
-          key={customerId}
-          customerId={customerId}
-          customerName={customerName}
-          currentBalancePaise={currentBalancePaise}
-          formId={formId}
-          submitting={submitting}
-          onSubmittingChange={setSubmitting}
-          onRecorded={onRecorded}
+      <form
+        id={formId}
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex flex-col gap-1 md:grid md:grid-cols-[minmax(0,1fr)_minmax(264px,0.95fr)] md:items-start md:gap-md"
+      >
+        <div className="contents md:flex md:flex-col md:gap-sm">
+          {error && <Alert variant="danger">{error}</Alert>}
+
+          {/* Quick chips: Full / Half when balance > 0 */}
+          {owedPaise > 0 && (
+            <div
+              className={cn(
+                "grid gap-xs",
+                halfPaise > 0 ? "grid-cols-2" : "grid-cols-1",
+              )}
+            >
+              <button
+                type="button"
+                disabled={submitting}
+                aria-pressed={amountPaise === fullPaise}
+                onClick={() => setAmountAndClear(paiseToRupeeInput(fullPaise))}
+                className={cn(
+                  "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-chip px-sm py-xs text-label-md tabular-nums transition-colors duration-state-change",
+                  amountPaise === fullPaise
+                    ? "bg-primary text-on-primary"
+                    : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
+                )}
+              >
+                {amountPaise === fullPaise && (
+                  <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+                <span className="truncate">Full ({formatPaise(fullPaise)})</span>
+              </button>
+              {halfPaise > 0 && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  aria-pressed={amountPaise === halfPaise}
+                  onClick={() => setAmountAndClear(paiseToRupeeInput(halfPaise))}
+                  className={cn(
+                    "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-chip px-sm py-xs text-label-md tabular-nums transition-colors duration-state-change",
+                    amountPaise === halfPaise
+                      ? "bg-primary text-on-primary"
+                      : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
+                  )}
+                >
+                  {amountPaise === halfPaise && (
+                    <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">Half ({formatPaise(halfPaise)})</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Advance warning when payment exceeds due balance */}
+          {requiresAdvanceConfirm && (
+            <div
+              aria-live="polite"
+              className="flex flex-col gap-xs rounded-card border border-accent bg-accent-container p-sm text-on-accent-container"
+            >
+              <div className="flex items-start gap-sm">
+                <AlertTriangle
+                  className="mt-0.5 h-5 w-5 shrink-0"
+                  aria-hidden="true"
+                />
+                <p className="text-body-md">
+                  {owedPaise > 0
+                    ? `This is ${formatPaise(advancePaise)} more than the due balance. It will be saved as an advance.`
+                    : `${formatPaise(advancePaise)} will be saved as an advance credit for this customer.`}
+                </p>
+              </div>
+              <label
+                htmlFor={advanceCheckId}
+                className="flex min-h-touch-min cursor-pointer items-center gap-sm text-label-lg"
+              >
+                <input
+                  id={advanceCheckId}
+                  type="checkbox"
+                  checked={confirmAdvance}
+                  onChange={(e) => {
+                    setConfirmAdvance(e.target.checked);
+                    if (error) setError(null);
+                  }}
+                  disabled={submitting}
+                  className="h-5 w-5 shrink-0 rounded border-outline accent-primary"
+                />
+                <span>Record {formatPaise(advancePaise)} as advance</span>
+              </label>
+            </div>
+          )}
+
+          {/* Mode selector: Cash / UPI */}
+          <div
+            role="group"
+            aria-label="Payment mode"
+            className="grid grid-cols-2 gap-xs"
+          >
+            <button
+              type="button"
+              aria-pressed={mode === "cash"}
+              disabled={submitting}
+              onClick={() => setMode("cash")}
+              className={cn(
+                "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button text-label-lg transition-colors duration-state-change",
+                mode === "cash"
+                  ? "border-2 border-primary bg-primary-container text-on-primary-container"
+                  : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
+              )}
+            >
+              {mode === "cash" ? (
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Banknote className="h-5 w-5 shrink-0" aria-hidden="true" />
+              )}
+              <span>Cash</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "upi"}
+              disabled={submitting}
+              onClick={() => setMode("upi")}
+              className={cn(
+                "inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button text-label-lg transition-colors duration-state-change",
+                mode === "upi"
+                  ? "border-2 border-primary bg-primary-container text-on-primary-container"
+                  : "border border-outline bg-surface text-on-surface hover:bg-surface-container",
+              )}
+            >
+              {mode === "upi" ? (
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <QrCode className="h-5 w-5 shrink-0" aria-hidden="true" />
+              )}
+              <span>UPI</span>
+            </button>
+          </div>
+
+          {/* Optional note — ordered after keypad on <=699px screens so full keypad fits above fold */}
+          <div className="order-last flex flex-col gap-xs [@media(min-height:700px)]:order-none md:order-none">
+            <label htmlFor={noteId} className="sr-only">
+              Optional payment note
+            </label>
+            <input
+              id={noteId}
+              type="text"
+              maxLength={200}
+              placeholder="Optional note (e.g. GPay ref)"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              disabled={submitting}
+              className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-lg py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
+            />
+          </div>
+        </div>
+
+        <NumberPad
+          compact
+          onDigit={handlePadKey}
+          onBackspace={() => handlePadKey("backspace")}
+          onDecimal={() => handlePadKey(".")}
+          leftKey="decimal"
+          label="Payment keypad"
+          disabled={submitting}
         />
-      )}
+      </form>
     </BottomSheet>
+  );
+}
+
+export function RecordPaymentSheet(props: Props) {
+  return (
+    <RecordPaymentSheetInner
+      key={`${props.customerId}:${props.isOpen ? "open" : "closed"}`}
+      {...props}
+    />
   );
 }

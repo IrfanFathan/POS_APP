@@ -12,6 +12,7 @@ type Props = {
   onClear?: () => void;
   leftKey?: LeftKeyMode;
   disabled?: boolean;
+  compact?: boolean;
   label?: string;
   className?: string;
 };
@@ -25,6 +26,7 @@ export function NumberPad({
   onClear,
   leftKey = "decimal",
   disabled = false,
+  compact = false,
   label = "Numeric keypad",
   className,
 }: Props) {
@@ -39,7 +41,7 @@ export function NumberPad({
     <div
       role="group"
       aria-label={label}
-      className={cn("grid grid-cols-3 gap-sm", className)}
+      className={cn("grid grid-cols-3", compact ? "gap-xs" : "gap-sm", className)}
     >
       {DIGIT_KEYS.map((digit) => (
         <button

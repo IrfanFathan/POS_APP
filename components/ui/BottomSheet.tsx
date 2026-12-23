@@ -12,12 +12,15 @@ type Props = {
   title: string;
   subtitle?: string;
   headerExtra?: ReactNode;
+  pinnedSubheader?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
   closeLabel?: string;
   closeOnBackdropClick?: boolean;
   disableClose?: boolean;
   initialFocusRef?: RefObject<HTMLElement | null>;
+  compact?: boolean;
+  size?: "md" | "lg";
   className?: string;
 };
 
@@ -27,12 +30,15 @@ export function BottomSheet({
   title,
   subtitle,
   headerExtra,
+  pinnedSubheader,
   footer,
   children,
   closeLabel = "Close sheet",
   closeOnBackdropClick = true,
   disableClose = false,
   initialFocusRef,
+  compact = false,
+  size = "md",
   className,
 }: Props) {
   const titleId = useId();
@@ -82,27 +88,42 @@ export function BottomSheet({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "relative z-10 mx-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-card bg-surface shadow-upward transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
+          "relative z-10 mx-auto flex max-h-[90dvh] w-full flex-col rounded-t-card bg-surface shadow-upward transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
+          compact && "[@media(max-height:699px)]:max-h-[95dvh]",
+          size === "lg" ? "max-w-md md:max-w-2xl" : "max-w-md",
           className,
         )}
       >
-        <div className="shrink-0 px-lg pt-sm pb-md border-b border-outline-variant">
+        <div
+          className={cn(
+            "shrink-0 border-b border-outline-variant px-lg",
+            compact ? "py-1" : "pt-sm pb-md",
+          )}
+        >
           <div
-            className="mx-auto mb-sm h-1 w-10 rounded-full bg-outline-variant"
+            className={cn(
+              "mx-auto h-1 w-10 rounded-full bg-outline-variant",
+              compact ? "mb-1" : "mb-sm",
+            )}
             aria-hidden="true"
           />
           <div className="flex items-center justify-between gap-md">
-            <div className="flex items-center gap-md min-w-0">
+            <div className="flex items-center gap-sm min-w-0">
               {headerExtra}
               <div className="flex flex-col min-w-0">
                 <h2
                   id={titleId}
-                  className="text-title-lg text-on-surface malayalam-text"
+                  className={cn(
+                    "text-on-surface malayalam-text",
+                    compact
+                      ? "line-clamp-2 text-title-md leading-snug"
+                      : "text-title-lg",
+                  )}
                 >
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="text-label-md text-primary tabular-nums">
+                  <p className="truncate text-label-md text-primary tabular-nums">
                     {subtitle}
                   </p>
                 )}
@@ -118,11 +139,20 @@ export function BottomSheet({
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
+          {pinnedSubheader && (
+            <div
+              data-pinned-top="true"
+              className={compact ? "mt-1" : "mt-sm"}
+            >
+              {pinnedSubheader}
+            </div>
+          )}
         </div>
 
         <div
           className={cn(
-            "flex-1 min-h-0 overflow-y-auto px-lg py-md",
+            "flex-1 min-h-0 overflow-y-auto px-lg",
+            compact ? "py-1" : "py-md",
             !footer && "safe-bottom-bar",
           )}
         >
@@ -130,7 +160,14 @@ export function BottomSheet({
         </div>
 
         {footer && (
-          <div className="shrink-0 border-t border-outline-variant bg-surface px-lg pt-md safe-bottom-bar">
+          <div
+            className={cn(
+              "shrink-0 border-t border-outline-variant bg-surface px-lg",
+              compact
+                ? "pt-1 pb-[calc(var(--space-xs)+env(safe-area-inset-bottom))]"
+                : "pt-md safe-bottom-bar",
+            )}
+          >
             {footer}
           </div>
         )}

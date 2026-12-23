@@ -106,6 +106,7 @@ function WeightEntrySheetInner({
   onConfirm: (item: CartItemDraft) => void;
 }) {
   const formId = useId();
+  const emptyHintId = useId();
   const isKg = product.unit === "kg";
   const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [rawValue, setRawValue] = useState<string>(() => {
@@ -200,73 +201,24 @@ function WeightEntrySheetInner({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
+      compact
+      size="lg"
       title={product.name}
       subtitle={formatRate(product.pricePaise, product.unit)}
       headerExtra={
         <img
           src={imgSrc}
           alt=""
-          width={48}
-          height={48}
+          width={40}
+          height={40}
           onError={() => {
             if (product.imageUrl) setFailedUrl(product.imageUrl);
           }}
-          className="h-12 w-12 shrink-0 rounded-button border border-outline-variant bg-surface-container object-cover"
+          className="h-10 w-10 shrink-0 rounded-button border border-outline-variant bg-surface-container object-cover"
         />
       }
-      footer={
-        <div className="flex w-full flex-col gap-xs">
-          <div
-            aria-live="polite"
-            aria-atomic="true"
-            className="flex items-center justify-between gap-sm text-label-lg"
-          >
-            {showEmptyError ? (
-              <p
-                role="alert"
-                className="inline-flex items-center gap-xs text-danger"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{isKg ? "Enter a weight" : "Enter a quantity"}</span>
-              </p>
-            ) : (
-              <>
-                <span className="text-on-surface-variant">Line total</span>
-                <span
-                  data-testid="line-total"
-                  className="text-headline-md text-on-surface tabular-nums"
-                >
-                  {formatPaise(lineTotalPaise)}
-                </span>
-              </>
-            )}
-          </div>
-
-          <Button
-            type="submit"
-            form={formId}
-            variant="primary"
-            size="lg"
-            fullWidth
-            disabled={isEmpty}
-            disabledHint={isKg ? "Enter a weight" : "Enter a quantity"}
-          >
-            {editingItem ? "Update item" : "Add to cart"}
-          </Button>
-        </div>
-      }
-    >
-      <form
-        id={formId}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          handleAdd();
-        }}
-        className="flex flex-col gap-md"
-      >
-        {/* Live weight display + unit toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface-container-low px-md py-sm">
+      pinnedSubheader={
+        <div className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface-container-low px-md py-1">
           <div
             aria-live="polite"
             aria-atomic="true"
@@ -274,11 +226,11 @@ function WeightEntrySheetInner({
           >
             <span
               data-testid="quantity-display"
-              className="text-display-lg text-on-surface"
+              className="text-headline-lg text-on-surface"
             >
               {rawValue || "0"}
             </span>
-            <span className="text-title-lg text-on-surface-variant">
+            <span className="text-title-md text-on-surface-variant">
               {isKg ? weightUnit : product.unit}
             </span>
           </div>
@@ -297,73 +249,141 @@ function WeightEntrySheetInner({
             </div>
           )}
         </div>
+      }
+      footer={
+        <div className="flex w-full flex-col gap-1">
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            className="flex items-center justify-between gap-sm text-label-lg"
+          >
+            {showEmptyError ? (
+              <p
+                role="alert"
+                className="inline-flex items-center gap-xs text-danger"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{isKg ? "Enter a weight" : "Enter a quantity"}</span>
+              </p>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-xs text-on-surface-variant">
+                  <span>Line total</span>
+                  {isEmpty && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        id={emptyHintId}
+                        className="text-body-sm font-normal text-on-surface-variant"
+                      >
+                        {isKg ? "Enter a weight" : "Enter a quantity"}
+                      </span>
+                    </>
+                  )}
+                </span>
+                <span
+                  data-testid="line-total"
+                  className="text-headline-md text-on-surface tabular-nums"
+                >
+                  {formatPaise(lineTotalPaise)}
+                </span>
+              </>
+            )}
+          </div>
 
-        {/* Quick chips */}
-        {isKg ? (
-          <div
-            role="group"
-            aria-label="Quick weights"
-            className="grid grid-cols-2 gap-sm min-[390px]:grid-cols-4"
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={isEmpty}
+            aria-describedby={isEmpty && !showEmptyError ? emptyHintId : undefined}
           >
-            {KG_QUICK_GRAMS.map((grams) => (
-              <Chip
-                key={grams}
-                selected={quantityInt === grams}
-                onClick={() => {
-                  setHasInteracted(true);
-                  setRawValue(gramsToDisplay(grams, weightUnit));
-                }}
-                className="px-sm tabular-nums"
-              >
-                {formatGrams(grams)}
-              </Chip>
-            ))}
-          </div>
-        ) : (
-          <div
-            role="group"
-            aria-label="Quick quantities"
-            className="flex flex-wrap gap-sm"
-          >
-            {(product.unit === "piece"
-              ? PIECE_QUICK_COUNTS
-              : PACK_QUICK_COUNTS
-            ).map((count) => (
-              <Chip
-                key={count}
-                selected={quantityInt === count}
-                onClick={() => {
-                  setHasInteracted(true);
-                  setRawValue(String(count));
-                }}
-                className="tabular-nums"
-              >
-                {count} {product.unit}
-              </Chip>
-            ))}
-          </div>
-        )}
+            {editingItem ? "Update item" : "Add to cart"}
+          </Button>
+        </div>
+      }
+    >
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleAdd();
+        }}
+        className="flex flex-col gap-1.5 md:grid md:grid-cols-[minmax(0,1fr)_minmax(264px,1.05fr)] md:items-start md:gap-md"
+      >
+        <div className="contents md:flex md:flex-col md:gap-sm">
+          {/* Quick chips in single compact horizontal row */}
+          {isKg ? (
+            <div
+              role="group"
+              aria-label="Quick weights"
+              className="flex flex-nowrap items-center gap-xs overflow-x-auto pb-0.5 md:flex-wrap md:overflow-visible"
+            >
+              {KG_QUICK_GRAMS.map((grams) => (
+                <Chip
+                  key={grams}
+                  selected={quantityInt === grams}
+                  onClick={() => {
+                    setHasInteracted(true);
+                    setRawValue(gramsToDisplay(grams, weightUnit));
+                  }}
+                  className="shrink-0 whitespace-nowrap px-md tabular-nums"
+                >
+                  {formatGrams(grams)}
+                </Chip>
+              ))}
+            </div>
+          ) : (
+            <div
+              role="group"
+              aria-label="Quick quantities"
+              className="flex flex-nowrap items-center gap-xs overflow-x-auto pb-0.5 md:flex-wrap md:overflow-visible"
+            >
+              {(product.unit === "piece"
+                ? PIECE_QUICK_COUNTS
+                : PACK_QUICK_COUNTS
+              ).map((count) => (
+                <Chip
+                  key={count}
+                  selected={quantityInt === count}
+                  onClick={() => {
+                    setHasInteracted(true);
+                    setRawValue(String(count));
+                  }}
+                  className="shrink-0 whitespace-nowrap px-md tabular-nums"
+                >
+                  {count} {product.unit}
+                </Chip>
+              ))}
+            </div>
+          )}
 
-        {/* Optional product variants */}
-        {product.variants.length > 0 && (
-          <div
-            role="group"
-            aria-label="Cutting and packing options"
-            className="flex flex-wrap gap-sm"
-          >
-            {product.variants.map((variant) => (
-              <Chip
-                key={variant}
-                selected={selectedVariants.includes(variant)}
-                onClick={() => toggleVariant(variant)}
-              >
-                {variant}
-              </Chip>
-            ))}
-          </div>
-        )}
+          {/* Optional product variants — tucked after keypad only on short heights (<=699px) so 12 keys stay visible */}
+          {product.variants.length > 0 && (
+            <div
+              role="group"
+              aria-label="Cutting and packing options"
+              className="order-last flex flex-nowrap items-center gap-xs overflow-x-auto pb-0.5 [@media(min-height:700px)]:order-none [@media(min-height:700px)]:flex-wrap md:order-none md:flex-wrap md:overflow-visible"
+            >
+              {product.variants.map((variant) => (
+                <Chip
+                  key={variant}
+                  selected={selectedVariants.includes(variant)}
+                  onClick={() => toggleVariant(variant)}
+                  className="shrink-0 whitespace-nowrap"
+                >
+                  {variant}
+                </Chip>
+              ))}
+            </div>
+          )}
+        </div>
 
         <NumberPad
+          compact
           label={isKg ? "Weight numeric keypad" : "Quantity numeric keypad"}
           leftKey={isKg && weightUnit === "kg" ? "decimal" : "clear"}
           onDigit={handleDigit}
