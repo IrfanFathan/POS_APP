@@ -1,7 +1,7 @@
 import { ArrowLeft, UserCircle2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Skeleton } from "@/components/ui";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { getBottomNavItems, type ActiveStaff } from "@/lib/auth/permissions";
 import { cn } from "@/lib/cn";
 import { BottomNav } from "./BottomNav";
@@ -95,15 +95,16 @@ export function AppShellSkeleton({
 }: AppShellSkeletonProps) {
   return (
     <div
-      role="status"
-      aria-busy="true"
-      aria-label={label}
+      data-testid="loading-shell"
       className={cn(
         "mx-auto flex min-h-dvh w-full flex-col bg-background",
         APP_SHELL_CONTAINER_WIDTH,
       )}
     >
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-sm bg-primary px-lg text-on-primary shadow-sm safe-top-header">
+      <header
+        aria-hidden="true"
+        className="sticky top-0 z-20 flex items-center justify-between gap-sm bg-primary px-lg text-on-primary shadow-sm safe-top-header"
+      >
         <div className="flex min-h-touch-min min-w-0 items-center gap-sm">
           {showBackButton && (
             <Skeleton className="h-6 w-6 shrink-0 rounded-button bg-on-primary/25" />
@@ -115,8 +116,16 @@ export function AppShellSkeleton({
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col gap-md px-lg py-md pb-nav-safe">
-        {children}
+      <main className="flex flex-1 flex-col px-lg py-md pb-nav-safe">
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label={label}
+          className="flex flex-1 flex-col gap-md"
+        >
+          <span className="sr-only">{label}</span>
+          {children}
+        </div>
       </main>
 
       <div

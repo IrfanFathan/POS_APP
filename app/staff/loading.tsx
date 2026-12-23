@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui";
 
 export default function StaffLoading() {
   return (
-    <AppShellSkeleton label="Loading staff" headerTitleWidth="w-28">
+    <AppShellSkeleton label="Loading staff" headerTitleWidth="w-28" showBackButton>
       <div className="flex items-center justify-between gap-sm">
         <Skeleton className="h-5 w-44" />
         <Skeleton className="h-12 w-32 rounded-button" />

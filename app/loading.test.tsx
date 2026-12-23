@@ -19,57 +19,68 @@ import StaffLoading from "./staff/loading";
 import StoreLoading from "./store/loading";
 
 const APP_SHELL_LOADINGS = [
-  ["/sell", SellLoading],
-  ["/customers", CustomersLoading],
-  ["/customers/[id]", CustomerDetailLoading],
-  ["/products", ProductsLoading],
-  ["/products/new", NewProductLoading],
-  ["/products/[id]", ProductEditLoading],
-  ["/products/[id]/history", PriceHistoryLoading],
-  ["/products/categories", CategoriesLoading],
-  ["/reports", ReportsLoading],
-  ["/reports/sales", SalesLogLoading],
-  ["/reports/sales/[id]", SaleDetailLoading],
-  ["/more/whatsapp", WhatsAppSettingsLoading],
-  ["/staff", StaffLoading],
-  ["/staff/[id]", StaffDetailLoading],
-  ["/store", StoreLoading],
-  ["/profile", ProfileLoading],
+  ["/sell", SellLoading, false],
+  ["/customers", CustomersLoading, false],
+  ["/customers/[id]", CustomerDetailLoading, true],
+  ["/products", ProductsLoading, false],
+  ["/products/new", NewProductLoading, true],
+  ["/products/[id]", ProductEditLoading, true],
+  ["/products/[id]/history", PriceHistoryLoading, true],
+  ["/products/categories", CategoriesLoading, true],
+  ["/reports", ReportsLoading, false],
+  ["/reports/sales", SalesLogLoading, true],
+  ["/reports/sales/[id]", SaleDetailLoading, true],
+  ["/more/whatsapp", WhatsAppSettingsLoading, true],
+  ["/staff", StaffLoading, true],
+  ["/staff/[id]", StaffDetailLoading, true],
+  ["/store", StoreLoading, true],
+  ["/profile", ProfileLoading, true],
 ] as const;
 
 describe("Route loading boundaries (F-07)", () => {
   it.each(APP_SHELL_LOADINGS)(
-    "%s keeps AppShell widths, red top header, and bottom nav skeleton",
-    (_route, LoadingComponent) => {
+    "%s keeps AppShell widths, red top header, bottom nav dock, and sr-only status inside main",
+    (_route, LoadingComponent, expectsBackButton) => {
       const { container } = render(<LoadingComponent />);
+
+      const shell = screen.getByTestId("loading-shell");
+      expect(shell.className).toContain("max-w-md");
+      expect(shell.className).toContain("md:max-w-3xl");
+      expect(shell.className).toContain("lg:max-w-5xl");
 
       const status = screen.getByRole("status");
       expect(status).toHaveAttribute("aria-busy", "true");
-      expect(status.className).toContain("max-w-md");
-      expect(status.className).toContain("md:max-w-3xl");
-      expect(status.className).toContain("lg:max-w-5xl");
+      expect(status.textContent?.trim().length).toBeGreaterThan(0);
+      expect(status.closest("main")).not.toBeNull();
+      expect(status.querySelector("header, main")).toBeNull();
 
       const header = container.querySelector("header.bg-primary");
       expect(header).not.toBeNull();
+      expect(header).toHaveAttribute("aria-hidden", "true");
       expect(header?.className).toContain("safe-top-header");
 
-      const navDock = container.querySelector(
-        '[data-testid="loading-bottom-nav"]',
-      );
-      expect(navDock).not.toBeNull();
-      expect(navDock?.className).toContain("fixed");
-      expect(navDock?.className).toContain("bottom-0");
-      expect(navDock?.className).toContain("md:max-w-3xl");
-      expect(navDock?.className).toContain("lg:max-w-5xl");
+      const headerLeft = container.querySelector("header > div:first-child");
+      expect(headerLeft).not.toBeNull();
+      expect(headerLeft?.children.length).toBe(expectsBackButton ? 2 : 1);
+
+      const navDock = screen.getByTestId("loading-bottom-nav");
+      expect(navDock).toHaveAttribute("aria-hidden", "true");
+      expect(navDock.className).toContain("fixed");
+      expect(navDock.className).toContain("bottom-0");
+      expect(navDock.className).toContain("md:max-w-3xl");
+      expect(navDock.className).toContain("lg:max-w-5xl");
     },
   );
 
-  it("/sell/thank-you/[id] matches centered ThankYouClient width", () => {
+  it("/sell/thank-you/[id] matches centered ThankYouClient width with sr-only status", () => {
     render(<ThankYouLoading />);
+    const shell = screen.getByTestId("loading-shell");
+    expect(shell.className).toContain("max-w-md");
+    expect(shell.className).not.toContain("md:max-w-3xl");
+
     const status = screen.getByRole("status");
     expect(status).toHaveAttribute("aria-busy", "true");
-    expect(status.className).toContain("max-w-md");
-    expect(status.className).not.toContain("md:max-w-3xl");
+    expect(status).toHaveTextContent("Loading receipt");
+    expect(status.closest("main")).not.toBeNull();
   });
 });
-
