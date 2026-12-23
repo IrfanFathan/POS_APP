@@ -69,6 +69,7 @@ export function BottomNav({ items }: Props) {
   if (items.length === 0) return null;
 
   const gridColsClass = GRID_COLS_BY_COUNT[items.length] ?? "grid-cols-5";
+  const isDenseTabs = items.length >= 5;
 
   return (
     <nav
@@ -76,7 +77,13 @@ export function BottomNav({ items }: Props) {
       aria-label="Primary navigation"
       className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-outline-variant bg-surface shadow-upward pb-safe md:max-w-3xl lg:max-w-5xl"
     >
-      <div className={cn("grid items-center gap-0.5 px-xs py-xs", gridColsClass)}>
+      <div
+        className={cn(
+          "grid items-center py-xs",
+          isDenseTabs ? "gap-0 px-0.5" : "gap-0.5 px-xs",
+          gridColsClass,
+        )}
+      >
         {items.map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -87,7 +94,8 @@ export function BottomNav({ items }: Props) {
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "relative flex min-h-touch-min min-w-0 flex-col items-center justify-center gap-0.5 rounded-button px-xs py-xs transition-colors duration-state-change ease-state-change",
+                "relative flex min-h-touch-min min-w-0 flex-col items-center justify-center gap-0.5 rounded-button py-xs transition-colors duration-state-change ease-state-change",
+                isDenseTabs ? "px-0.5" : "px-xs",
                 isActive
                   ? "text-primary"
                   : "text-on-surface-variant hover:text-on-surface",
@@ -104,7 +112,14 @@ export function BottomNav({ items }: Props) {
                   <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 )}
               </span>
-              <span className="max-w-full truncate text-label-sm">
+              <span
+                className={cn(
+                  "max-w-full truncate",
+                  isDenseTabs
+                    ? "text-[11px] leading-[14px] font-semibold tracking-normal min-[380px]:text-label-sm min-[380px]:tracking-[0.2px]"
+                    : "text-label-sm",
+                )}
+              >
                 {item.label}
               </span>
             </Link>
