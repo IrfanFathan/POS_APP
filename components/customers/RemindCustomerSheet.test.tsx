@@ -21,6 +21,8 @@ describe("RemindCustomerSheet", () => {
     expect(textarea.value).toContain("₹1,200");
 
     const link = screen.getByRole("link", { name: /Send on WhatsApp/i });
+    expect(link.className).toContain("bg-success");
+    expect(link.className).toContain("text-on-success");
     expect(link).toHaveAttribute(
       "href",
       expect.stringMatching(/^https:\/\/wa\.me\/919847012345\?text=/),

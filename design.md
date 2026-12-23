@@ -221,7 +221,8 @@ The Stitch sticker sheets (components/*.html) are not part of the repo. Build ea
 Also build: Switch, TextField, BottomSheet, BottomNav, SegmentedControl, Alert, Dialog, Toast.
 
 ## Button colour rules (these override any earlier wording)
-- Green `#2E7D32` = commits or finishes: Complete Sale, Checkout, Save, Save payment, Save PIN, Confirm price, Create store, Send invite, Send on WhatsApp.
+- Green `#2E7D32` = commits or finishes: Complete Sale, Checkout, Save, Save payment, Save PIN, Confirm price, Create store, Send invite, Send on WhatsApp (inside the Remind sheet only).
+- Outlined green (`#2E7D32` border on `surface`) = secondary WhatsApp send action on the Thank You screen (`Send bill on WhatsApp`), so filled red `New Sale` remains the primary action.
 - Red `#B71C1C` = starts or adds, plus brand: app bar, selected tab, selected chip, Add to cart, Add product, Add category, Add customer, New Sale, Next.
 - Neutral outlined (border `outline`) = secondary: Cancel, Reset PIN, Test print, Export CSV.
 - Outlined danger = risky action that opens a confirm dialog: Void sale, Deactivate staff.

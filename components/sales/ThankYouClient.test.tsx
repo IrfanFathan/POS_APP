@@ -35,10 +35,14 @@ describe("ThankYouClient", () => {
     expect(
       screen.getByRole("link", { name: /Send bill on WhatsApp/i }),
     ).toHaveAttribute("href", expect.stringContaining("https://wa.me/919847011223"));
-    expect(screen.getByRole("link", { name: "New Sale" })).toHaveAttribute(
-      "href",
-      "/sell",
-    );
+    const waLink = screen.getByRole("link", { name: /Send bill on WhatsApp/i });
+    expect(waLink.className).toContain("border-success");
+    expect(waLink.className).toContain("text-success");
+    expect(waLink.className).not.toContain("bg-success ");
+
+    const newSaleLink = screen.getByRole("link", { name: "New Sale" });
+    expect(newSaleLink).toHaveAttribute("href", "/sell");
+    expect(newSaleLink.className).toContain("bg-primary");
   });
 
   it("shows balance unavailable message instead of ₹0 when balance fetch fails", () => {
