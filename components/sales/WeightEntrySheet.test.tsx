@@ -70,7 +70,7 @@ describe("WeightEntrySheet", () => {
     expect(screen.getByTestId("quantity-display")).toHaveTextContent("500");
   });
 
-  it("uses compact keypad spacing while keeping 64px keys and puts variants after keypad on short phones", () => {
+  it("uses compact keypad spacing while keeping 64px keys and puts variants after keypad in DOM/mobile order", () => {
     render(
       <WeightEntrySheet
         isOpen
@@ -88,7 +88,13 @@ describe("WeightEntrySheet", () => {
     const variantsGroup = screen.getByRole("group", {
       name: "Cutting and packing options",
     });
-    expect(variantsGroup.className).toContain("order-last");
+    expect(
+      Boolean(
+        keypad.compareDocumentPosition(variantsGroup) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(variantsGroup.className).not.toContain("order-last");
   });
 
   it("shows Last weight chip when lastQuantity is provided, fills on tap, and never auto-fills or auto-adds", async () => {

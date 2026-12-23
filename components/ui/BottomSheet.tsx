@@ -89,7 +89,6 @@ export function BottomSheet({
         tabIndex={-1}
         className={cn(
           "relative z-10 mx-auto flex max-h-[90dvh] w-full flex-col rounded-t-card bg-surface shadow-upward transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
-          compact && "[@media(max-height:699px)]:max-h-[95dvh]",
           size === "lg" ? "max-w-md md:max-w-2xl" : "max-w-md",
           className,
         )}
@@ -103,7 +102,7 @@ export function BottomSheet({
           <div
             className={cn(
               "mx-auto h-1 w-10 rounded-full bg-outline-variant",
-              compact ? "mb-1" : "mb-sm",
+              compact ? "mb-0.5" : "mb-sm",
             )}
             aria-hidden="true"
           />
@@ -115,15 +114,18 @@ export function BottomSheet({
                   id={titleId}
                   className={cn(
                     "text-on-surface malayalam-text",
-                    compact
-                      ? "line-clamp-2 text-title-md leading-snug"
-                      : "text-title-lg",
+                    compact ? "line-clamp-2 text-title-md" : "text-title-lg",
                   )}
                 >
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="truncate text-label-md text-primary tabular-nums">
+                  <p
+                    className={cn(
+                      "text-label-md text-primary tabular-nums malayalam-text",
+                      compact ? "break-words" : "truncate",
+                    )}
+                  >
                     {subtitle}
                   </p>
                 )}
@@ -152,7 +154,7 @@ export function BottomSheet({
         <div
           className={cn(
             "flex-1 min-h-0 overflow-y-auto px-lg",
-            compact ? "py-1" : "py-md",
+            compact ? "py-0.5" : "py-md",
             !footer && "safe-bottom-bar",
           )}
         >

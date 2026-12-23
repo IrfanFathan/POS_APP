@@ -186,6 +186,42 @@ describe("RecordPaymentSheet", () => {
       ),
     ).toBe(true);
     expect(amountInput.closest('[data-pinned-top="true"]')).not.toBeNull();
+
+    // Optional note sits after keypad in DOM and layout (no order-last focus mismatch)
+    const noteInput = screen.getByLabelText("Optional payment note");
+    expect(
+      Boolean(
+        keypad.compareDocumentPosition(noteInput) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+
+    // Polite live readout reflects amount updates
+    expect(screen.getByTestId("payment-amount-live")).toHaveTextContent(
+      "Payment amount ₹1,589.50",
+    );
+  });
+
+  it("links invalid amount errors via aria-invalid and aria-describedby on amount input", async () => {
+    const user = userEvent.setup();
+    render(
+      <RecordPaymentSheet
+        isOpen
+        customerId="cust-1"
+        customerName="Rahim Hotel"
+        currentBalancePaise={0}
+        onClose={vi.fn()}
+        onRecorded={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save payment" }));
+
+    const amountInput = screen.getByLabelText("Payment amount in rupees");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Enter a payment amount greater than zero.");
+    expect(amountInput).toHaveAttribute("aria-invalid", "true");
+    expect(amountInput).toHaveAttribute("aria-describedby", alert.id);
   });
 });
 

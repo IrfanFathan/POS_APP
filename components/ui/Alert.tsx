@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 export type AlertVariant = "info" | "success" | "danger" | "neutral";
 
 type Props = {
+  id?: string;
   variant?: AlertVariant;
   title?: string;
   children: ReactNode;
@@ -32,6 +33,7 @@ function AlertIcon({ variant }: { variant: AlertVariant }) {
 }
 
 export function Alert({
+  id,
   variant = "info",
   title,
   children,
@@ -42,6 +44,7 @@ export function Alert({
 
   return (
     <div
+      id={id}
       role={resolvedRole}
       className={cn(
         "flex items-start gap-sm rounded-button border px-md py-md text-body-md",

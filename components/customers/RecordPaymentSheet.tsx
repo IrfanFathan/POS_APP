@@ -49,6 +49,7 @@ function RecordPaymentSheetInner({
   const formId = useId();
   const noteId = useId();
   const amountId = useId();
+  const errorId = useId();
   const advanceCheckId = useId();
   const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
@@ -59,7 +60,11 @@ function RecordPaymentSheetInner({
   const [mode, setMode] = useState<PaymentRecordMode>("cash");
   const [note, setNote] = useState("");
   const [confirmAdvance, setConfirmAdvance] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    message: string;
+    field: "amount" | "advance" | "form";
+  } | null>(null);
+  const error = errorState?.message ?? null;
 
   // Stable idempotency key per distinct payment payload so retries never double-post
   const idemRef = useRef<{ sig: string; key: string } | null>(null);
@@ -87,13 +92,13 @@ function RecordPaymentSheetInner({
   function setAmountAndClear(next: string) {
     setRawAmount(next);
     setConfirmAdvance(false);
-    setError(null);
+    setErrorState(null);
   }
 
   function handlePadKey(key: string) {
     if (submittingRef.current) return;
     setConfirmAdvance(false);
-    setError(null);
+    setErrorState(null);
 
     if (key === "clear") {
       setRawAmount("");
@@ -127,19 +132,31 @@ function RecordPaymentSheetInner({
     if (submittingRef.current) return;
 
     if (hasTrailingDot) {
-      setError("Enter a valid payment amount.");
+      setErrorState({
+        message: "Enter a valid payment amount.",
+        field: "amount",
+      });
       return;
     }
     if (amountTooLarge) {
-      setError(`Payment amount cannot exceed ${formatPaise(MAX_PAYMENT_PAISE)}.`);
+      setErrorState({
+        message: `Payment amount cannot exceed ${formatPaise(MAX_PAYMENT_PAISE)}.`,
+        field: "amount",
+      });
       return;
     }
     if (amountPaise <= 0) {
-      setError("Enter a payment amount greater than zero.");
+      setErrorState({
+        message: "Enter a payment amount greater than zero.",
+        field: "amount",
+      });
       return;
     }
     if (requiresAdvanceConfirm && !confirmAdvance) {
-      setError("Confirm the advance warning before saving this payment.");
+      setErrorState({
+        message: "Confirm the advance warning before saving this payment.",
+        field: "advance",
+      });
       return;
     }
 
@@ -151,7 +168,7 @@ function RecordPaymentSheetInner({
 
     submittingRef.current = true;
     setSubmitting(true);
-    setError(null);
+    setErrorState(null);
 
     try {
       const response = await fetch(`/api/customers/${customerId}/payments`, {
@@ -179,10 +196,12 @@ function RecordPaymentSheetInner({
       } | null;
 
       if (!response.ok || !payload?.entry) {
-        setError(
-          payload?.error ??
+        setErrorState({
+          message:
+            payload?.error ??
             "Could not save payment. Check your internet and try again.",
-        );
+          field: "form",
+        });
         return;
       }
 
@@ -196,7 +215,10 @@ function RecordPaymentSheetInner({
         replayed: Boolean(payload.replayed),
       });
     } catch {
-      setError("Could not save payment. Check your internet and try again.");
+      setErrorState({
+        message: "Could not save payment. Check your internet and try again.",
+        field: "form",
+      });
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -242,6 +264,10 @@ function RecordPaymentSheetInner({
               inputMode="decimal"
               value={rawAmount}
               maxLength={10}
+              aria-invalid={errorState?.field === "amount" ? true : undefined}
+              aria-describedby={
+                errorState?.field === "amount" ? errorId : undefined
+              }
               onChange={(e) => {
                 const cleaned = e.target.value.replace(/[^0-9.]/g, "");
                 if (cleaned.length <= 10 && /^\d*(?:\.\d{0,2})?$/.test(cleaned)) {
@@ -250,9 +276,19 @@ function RecordPaymentSheetInner({
               }}
               placeholder="0"
               disabled={submitting}
-              className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-1 pl-8 pr-md text-right text-headline-lg font-bold text-on-surface tabular-nums focus:border-primary disabled:opacity-60"
+              className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-0.5 pl-8 pr-md text-right text-headline-lg font-bold text-on-surface tabular-nums focus:border-primary disabled:opacity-60"
             />
           </div>
+          <span
+            data-testid="payment-amount-live"
+            aria-live="polite"
+            aria-atomic="true"
+            className="sr-only"
+          >
+            {amountPaise > 0
+              ? `Payment amount ${formatPaise(amountPaise)}`
+              : "Payment amount empty"}
+          </span>
         </div>
       }
       footer={
@@ -274,10 +310,14 @@ function RecordPaymentSheetInner({
         id={formId}
         onSubmit={handleSubmit}
         noValidate
-        className="flex flex-col gap-1 md:grid md:grid-cols-[minmax(0,1fr)_minmax(264px,0.95fr)] md:items-start md:gap-md"
+        className="flex flex-col gap-1 md:grid md:grid-cols-[minmax(0,1fr)_minmax(264px,0.95fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-md"
       >
-        <div className="contents md:flex md:flex-col md:gap-sm">
-          {error && <Alert variant="danger">{error}</Alert>}
+        <div className="flex flex-col gap-1 md:col-start-1 md:row-start-1 md:gap-sm">
+          {error && (
+            <Alert id={errorId} variant="danger">
+              {error}
+            </Alert>
+          )}
 
           {/* Quick chips: Full / Half when balance > 0 */}
           {owedPaise > 0 && (
@@ -351,9 +391,15 @@ function RecordPaymentSheetInner({
                   id={advanceCheckId}
                   type="checkbox"
                   checked={confirmAdvance}
+                  aria-invalid={
+                    errorState?.field === "advance" ? true : undefined
+                  }
+                  aria-describedby={
+                    errorState?.field === "advance" ? errorId : undefined
+                  }
                   onChange={(e) => {
                     setConfirmAdvance(e.target.checked);
-                    if (error) setError(null);
+                    if (errorState) setErrorState(null);
                   }}
                   disabled={submitting}
                   className="h-5 w-5 shrink-0 rounded border-outline accent-primary"
@@ -408,44 +454,44 @@ function RecordPaymentSheetInner({
               <span>UPI</span>
             </button>
           </div>
-
-          {/* Optional note — ordered after keypad on <=699px screens so full keypad fits above fold */}
-          <div className="order-last flex flex-col gap-xs [@media(min-height:700px)]:order-none md:order-none">
-            <label htmlFor={noteId} className="sr-only">
-              Optional payment note
-            </label>
-            <input
-              id={noteId}
-              type="text"
-              maxLength={200}
-              placeholder="Optional note (e.g. GPay ref)"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              disabled={submitting}
-              className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-lg py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
-            />
-          </div>
         </div>
 
-        <NumberPad
-          compact
-          onDigit={handlePadKey}
-          onBackspace={() => handlePadKey("backspace")}
-          onDecimal={() => handlePadKey(".")}
-          leftKey="decimal"
-          label="Payment keypad"
-          disabled={submitting}
-        />
+        {/* Keypad follows primary mode/chips directly in DOM and on phone */}
+        <div className="md:col-start-2 md:row-start-1 md:row-span-2">
+          <NumberPad
+            compact
+            onDigit={handlePadKey}
+            onBackspace={() => handlePadKey("backspace")}
+            onDecimal={() => handlePadKey(".")}
+            leftKey="decimal"
+            label="Payment keypad"
+            disabled={submitting}
+          />
+        </div>
+
+        {/* Optional note follows keypad in DOM and on phone (zero order-last mismatch) */}
+        <div className="flex flex-col gap-xs md:col-start-1 md:row-start-2">
+          <label htmlFor={noteId} className="sr-only">
+            Optional payment note
+          </label>
+          <input
+            id={noteId}
+            type="text"
+            maxLength={200}
+            placeholder="Optional note (e.g. GPay ref)"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            disabled={submitting}
+            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-lg py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
+          />
+        </div>
       </form>
     </BottomSheet>
   );
 }
 
 export function RecordPaymentSheet(props: Props) {
-  return (
-    <RecordPaymentSheetInner
-      key={`${props.customerId}:${props.isOpen ? "open" : "closed"}`}
-      {...props}
-    />
-  );
+  return props.isOpen ? (
+    <RecordPaymentSheetInner key={props.customerId} {...props} />
+  ) : null;
 }
