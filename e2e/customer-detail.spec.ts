@@ -20,7 +20,14 @@ test("F-01: Customer Detail loads with sales, ledger history, payment, and repea
   await page.getByRole("link", { name: /Skip for now/i }).click();
   await page.waitForURL(/\/sell/);
 
-  // Create a product so a credit sale + ledger entry can be recorded
+  // Create a category and product so a credit sale + ledger entry can be recorded
+  await page.goto("/products/categories");
+  await page.getByRole("button", { name: /Add category/i }).first().click();
+  const catDialog = page.getByRole("dialog");
+  await catDialog.getByLabel(/Category name/i).fill("Broiler F01Cat");
+  await catDialog.getByRole("button", { name: /Add category|Save/i }).click();
+  await expect(catDialog).toBeHidden();
+
   await page.goto("/products/new");
   await page.getByLabel(/Product name/i).fill("Broiler F01");
   await page.getByLabel(/Price in rupees/i).fill("220");
@@ -55,6 +62,9 @@ test("F-01: Customer Detail loads with sales, ledger history, payment, and repea
   await expect(page.getByTestId("customer-balance-amount")).toHaveText("₹220");
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
   await expect(
+    page.getByText(/Sale ₹220, paid ₹0, due ₹220/i),
+  ).toBeVisible();
+  await expect(
     page.getByRole("button", { name: "Record payment" }),
   ).toBeVisible();
   await expect(
@@ -71,9 +81,11 @@ test("F-01: Customer Detail loads with sales, ledger history, payment, and repea
   await paySheet.getByRole("button", { name: /Save payment/i }).click();
   await expect(paySheet).toBeHidden();
   await expect(page.getByTestId("customer-balance-amount")).toHaveText("₹110");
+  await expect(page.getByText(/Payment received ₹110/i)).toBeVisible();
 
   // Repeat last order loads items back onto /sell
   await page.getByRole("link", { name: "Repeat last order" }).click();
   await page.waitForURL(/\/sell\?repeatSale=/);
   await expect(page.getByRole("button", { name: /Checkout/i })).toBeVisible();
 });
+
