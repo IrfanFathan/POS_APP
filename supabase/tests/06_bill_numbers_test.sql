@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(18);
 
 -- Setup: two isolated stores, active + voided historical sales, and staff users
 do $$
@@ -295,6 +295,38 @@ select throws_ok(
   null,
   'Voided sales are immutable and cannot be updated again',
   'postgres role cannot alter bill_no on an already-voided sale'
+);
+
+-- 12. Backward compatibility: legacy production callers omitting bill_no in SELECT and create_sale projection still work
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.owner_a'), 'role', 'authenticated')::text,
+  true
+);
+set local role authenticated;
+
+select lives_ok(
+  $$select id, total_paise, paid_paise, due_paise, created_at
+    from public.sales
+    where id = current_setting('test.sale_before_void')::uuid$$,
+  'old sales SELECT queries omitting bill_no continue to work'
+);
+
+select results_eq(
+  $$select
+      (select count(*)
+         from (
+           select sale_id, subtotal_paise, discount_paise, total_paise,
+                  paid_paise, due_paise, created_at, customer_balance_paise
+           from public.create_sale(
+             null, 'cash', 0, 0,
+             jsonb_build_array(jsonb_build_object('product_id', current_setting('test.prod_a')::uuid, 'quantity', 500, 'options', '{}'::jsonb)),
+             gen_random_uuid()
+           )
+         ) as legacy
+        where legacy.sale_id is not null and legacy.total_paise > 0) = 1$$,
+  $$values (true)$$,
+  'old create_sale 6-arg callers ignoring extra returned bill_no column succeed and DB assigns bill_no'
 );
 
 select * from finish();

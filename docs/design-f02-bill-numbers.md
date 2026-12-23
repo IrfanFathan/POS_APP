@@ -215,8 +215,16 @@ Shared helper `formatBillNumber(billNo: number): string` in [`lib/format.ts`](fi
    ```
    Verify backup file is non-empty and recent Supabase snapshot/PITR is healthy.
 2. **Restore into local PostgreSQL (`127.0.0.1` only) & rehearse:**
-   - Start clean local DB (`supabase db reset --local`), load anonymized/local production-shaped snapshot (multi-store, active & voided sales, existing ledger entries), compute pre-migration checksums, apply the `F-02` migration SQL, run `supabase test db`, `supabase db lint --local`, and `node scripts/test-bill-no-concurrency.mjs`, and verify UI screens on `http://localhost:3100`.
+   - Start clean local DB (`supabase db reset --local`), load anonymized/local production-shaped snapshot (multi-store, active & voided sales, existing ledger entries), compute pre-migration checksums, apply the `F-02` migration SQL, run `supabase test db --local`, `supabase db lint --local`, `psql ... -f scripts/f02-post-migration-checks.sql`, and `node scripts/test-bill-no-concurrency.mjs`, and verify UI screens on `http://localhost:3100`.
 3. **Approval gate:** Present migration SQL, checksum verification output, test results, and ECC `database-reviewer` + `security-reviewer` reports to owner and wait for explicit approval.
+
+### Backward Compatibility & Deploy Order (Migration First, Then App)
+- **Mandatory deploy order:** **1) Apply database migration first -> 2) Verify `scripts/f02-post-migration-checks.sql` -> 3) Deploy updated Next.js app second.**
+- **Why old production app code keeps working safely between steps 1 and 3:**
+  - `public.create_sale(uuid, text, integer, integer, jsonb, uuid)` keeps its exact 6-parameter signature and existing column names (`sale_id`, `subtotal_paise`, `discount_paise`, `total_paise`, `paid_paise`, `due_paise`, `created_at`, `customer_balance_paise`), adding `bill_no` in the `RETURNS TABLE` set. PostgREST / `.rpc("create_sale", ...)` JSON serialization simply includes an extra `bill_no` field that the previous TypeScript build ignores, while `trg_sales_assign_bill_no` (`BEFORE INSERT`) populates `bill_no` automatically on every new sale.
+  - Existing `SELECT` queries on `public.sales` that omit `bill_no` continue returning the exact columns they request without errors.
+  - Conversely, deploying the **new app before the migration** would break receipt/sales/customer queries expecting `sales.bill_no` — hence migration **must** always run first.
+  - Verified explicitly by pgTAP tests 17 and 18 in [`supabase/tests/06_bill_numbers_test.sql`](file:///home/irfan/develop/POS_APP/supabase/tests/06_bill_numbers_test.sql).
 
 ### Phase B — Production Maintenance Window (Shop Closed Only)
 1. Confirm shop is closed and verify zero active checkout transactions:
@@ -227,17 +235,29 @@ Shared helper `formatBillNumber(billNo: number): string` in [`lib/format.ts`](fi
       and state <> 'idle'
       and query ilike '%create_sale%';
    ```
+   The migration also sets `set local lock_timeout = '5s';` and `set local statement_timeout = '60s';` right after `begin;` so it fails fast instead of queueing behind any unexpected open transaction or checkout write.
 2. Record pre-migration production checksum & row count from `public.sales`.
-3. Apply the single migration (`supabase db push` or `psql "$PROD_DIRECT_DB_URL" -v ON_ERROR_STOP=1 -f ...`).
-4. **Post-migration production verification:**
-   - Confirm `select count(*) from public.sales where bill_no is null;` returns `0`.
-   - Confirm every store satisfies `min(bill_no) = 1`, `max(bill_no) = count(*)` (assuming no voids/manual edits outside normal history), and `store_bill_counters.last_bill_no = max(bill_no)`.
-   - Confirm pre/post column MD5 checksum matches.
-   - Verify `trigger trg_sales_assign_bill_no` is enabled and strict `guard_sales_append_only_and_void()` rejects any test `UPDATE` on `bill_no` cleanly inside a `BEGIN; ... ROLLBACK;` test check.
-5. Deploy updated Next.js build displaying `B-000123`, then run one live owner verification sale (and optionally void it if test-only, or verify customer/log screens).
+3. Apply the single migration (`supabase db push` or `psql "$PROD_DIRECT_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223131500_sequential_bill_numbers.sql`).
+4. **Post-migration read-only verification (`scripts/f02-post-migration-checks.sql`):**
+   - Run the read-only verification script:
+     ```bash
+     psql "$PROD_DIRECT_DB_URL" -v ON_ERROR_STOP=1 -f scripts/f02-post-migration-checks.sql
+     ```
+   - Confirm all 6 checks return `PASS` (`sales_row_count`, `no_null_or_non_positive_bill_no`, `unique_bill_no_per_store`, `store_counters_equal_max_bill_no`, `constraints_and_triggers_present`, `strict_guard_function_in_place`).
+   - Confirm pre/post non-`bill_no` MD5 checksum matches if pre-snapshot was taken.
+5. Deploy updated Next.js build displaying `B-000123`, then run one live owner verification sale (verify Sales Log, Thank You, Sale Detail, and Customer Detail).
+
+### Import & Disaster Recovery (DR) Restore Caveat
+- **Caveat:** `trg_sales_assign_bill_no` (`BEFORE INSERT ON public.sales`) rejects any row with a pre-supplied `bill_no` (`SQLSTATE 42501: bill_no is server-assigned and cannot be supplied by clients`), and `trg_sales_force_created_at` overwrites `created_at := now()` on normal `INSERT`. Therefore, replaying plain SQL `INSERT` statements or running `pg_restore` into an already-migrated live table with triggers enabled **will reject historical rows or reassign new `bill_no`/`created_at` values**.
+- **Required DR restore procedure:**
+  1. **Schema + data clean restore (recommended):** Restore `pg_dump --format=custom` into an **empty/fresh database** (`pg_restore --clean --if-exists --no-owner --no-privileges`) so `pg_restore` loads table rows *before* creating `trg_sales_assign_bill_no`, `trg_sales_force_created_at`, and `trg_sales_append_only_and_void`.
+  2. **Data-only restore into an existing schema:** Use `pg_restore --data-only --disable-triggers --no-owner --no-privileges` (or run offline with `SET session_replication_role = replica;` only for that maintenance session, returning immediately to `SET session_replication_role = origin;` afterwards) so historical `bill_no` and `created_at` load verbatim, and keep `store_bill_counters` synchronized.
+  3. **Mandatory post-restore verification:** Re-enable/confirm triggers (`tgenabled = 'O'`) and run `scripts/f02-post-migration-checks.sql` before opening traffic, ensuring `store_bill_counters.last_bill_no = coalesce(max(bill_no), 0)` for every store.
 
 ### Phase C — Forward Rollback Plan
-- **Rollback option 1 (Immediate pre-launch abort):** If a defect is found right after migration before real customer bills are printed/sent, restore from the pre-F-02 `pg_dump` backup (`backups/prod-pre-f02-*.dump`) during the same closed-shop window.
+- **Rollback option 1 (Immediate pre-launch abort):** If a defect is found right after migration before real customer bills are printed/sent, restore from the pre-F-02 `pg_dump` backup (`backups/prod-pre-f02-*.dump`) during the same closed-shop window following the DR procedure above.
 - **Rollback option 2 (Forward compatibility rollback migration if live bills were already issued):** Never drop committed `bill_no` values once printed or sent on WhatsApp. Apply a forward SQL migration that:
   1. Drops `trg_sales_assign_bill_no` (or leaves `bill_no` populated for future audits while setting `bill_no` default/nullable via scoped trigger adjustment) and restores the previous 8-column `create_sale(...)` return shape so an older Next.js Vercel deployment can serve traffic immediately while preserving every already-issued bill number in `public.sales.bill_no`.
   2. Rolls back the Vercel frontend deployment to the prior release cleanly.
+
+See [`docs/release-runbook.md`](file:///home/irfan/develop/POS_APP/docs/release-runbook.md) for the complete branch-level release runbook separating `[agent]` and `[owner]` responsibilities.

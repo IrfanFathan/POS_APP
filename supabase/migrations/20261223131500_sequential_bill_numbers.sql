@@ -4,6 +4,9 @@
 
 begin;
 
+set local lock_timeout = '5s';
+set local statement_timeout = '60s';
+
 -- 1. Isolated 1-row-per-store bill counter (no direct client access)
 create table public.store_bill_counters (
   store_id uuid primary key references public.stores(id) on delete restrict,
