@@ -36,3 +36,7 @@ next-env.d.ts
 /supabase/.branches
 /supabase/.temp
 
+# UI audit local credentials & live screenshots
+/docs/local-test-accounts.local.md
+/design/screenshots/live/
+
