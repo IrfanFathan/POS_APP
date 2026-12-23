@@ -1,12 +1,9 @@
+import { AppShellSkeleton } from "@/components/layout/AppShell";
 import { Skeleton } from "@/components/ui";
 
 export default function ReportsLoading() {
   return (
-    <div
-      role="status"
-      aria-label="Loading reports"
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-md bg-background p-lg"
-    >
+    <AppShellSkeleton label="Loading reports" headerTitleWidth="w-28">
       <div className="flex gap-sm">
         <Skeleton className="h-12 w-20 rounded-chip" />
         <Skeleton className="h-12 w-24 rounded-chip" />
@@ -20,6 +17,6 @@ export default function ReportsLoading() {
       </div>
       <Skeleton className="h-20 w-full rounded-card" />
       <Skeleton className="h-44 w-full rounded-card" />
-    </div>
+    </AppShellSkeleton>
   );
 }

@@ -1,22 +1,16 @@
+import { AppShellSkeleton } from "@/components/layout/AppShell";
 import { Skeleton } from "@/components/ui";
 
 export default function StoreLoading() {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label="Loading store details"
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background"
+    <AppShellSkeleton
+      label="Loading store details"
+      headerTitleWidth="w-36"
+      showBackButton
     >
-      <div className="bg-primary px-lg py-md safe-top-header">
-        <Skeleton className="h-7 w-36 bg-on-primary/25" />
-      </div>
-      <div className="flex flex-col gap-md px-lg py-md pb-nav-safe">
-        <Skeleton className="h-24 w-full rounded-card" />
-        <Skeleton className="h-80 w-full rounded-card" />
-        <Skeleton className="h-16 w-full rounded-button" />
-      </div>
-    </div>
+      <Skeleton className="h-24 w-full rounded-card" />
+      <Skeleton className="h-80 w-full rounded-card" />
+      <Skeleton className="h-16 w-full rounded-button" />
+    </AppShellSkeleton>
   );
 }
-

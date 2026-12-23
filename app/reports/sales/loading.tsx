@@ -1,11 +1,12 @@
+import { AppShellSkeleton } from "@/components/layout/AppShell";
 import { Skeleton } from "@/components/ui";
 
 export default function SalesLogLoading() {
   return (
-    <div
-      role="status"
-      aria-label="Loading sales log"
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-md bg-background p-lg"
+    <AppShellSkeleton
+      label="Loading sales log"
+      headerTitleWidth="w-28"
+      showBackButton
     >
       <Skeleton className="h-12 w-full rounded-button" />
       <div className="flex gap-sm">
@@ -16,7 +17,6 @@ export default function SalesLogLoading() {
       <Skeleton className="h-20 w-full rounded-card" />
       <Skeleton className="h-20 w-full rounded-card" />
       <Skeleton className="h-20 w-full rounded-card" />
-    </div>
+    </AppShellSkeleton>
   );
 }
-
