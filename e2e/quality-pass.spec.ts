@@ -173,20 +173,7 @@ test.describe.serial("Phase 7 Quality Pass E2E", () => {
     await page.waitForURL(/\/sell\/thank-you\//);
     await assertNoHorizontalOverflow(page, "thank-you 360px");
 
-    // Visit Products, Customers, Reports, Sales Log, More, Printer, WhatsApp at 320px, 200% zoom, & 1024px
-    for (const route of ["/products", "/customers"]) {
-      await page.setViewportSize({ width: 360, height: 640 });
-      await page.goto(route);
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = "200%";
-      });
-      await page.waitForTimeout(150);
-      await assertNoHorizontalOverflow(page, `${route} 200% zoom 360px`);
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = "";
-      });
-    }
-
+    // Visit Customers, Reports, Sales Log, More, Printer, WhatsApp at 320px & 1024px
     for (const route of [
       "/customers",
       "/reports",

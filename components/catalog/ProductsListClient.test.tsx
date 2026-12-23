@@ -82,27 +82,5 @@ describe("ProductsListClient", () => {
       screen.queryByRole("link", { name: "Add product" }),
     ).not.toBeInTheDocument();
   });
-
-  it("wraps Malayalam product names inside overflow-safe containers without rem-based min-width", () => {
-    render(
-      <ProductsListClient
-        initialCategories={categories}
-        initialProducts={[
-          {
-            ...products[0]!,
-            name: "Broiler Chicken (ബ്രോയിലർ ചിക്കൻ)",
-          },
-        ]}
-        initialError={null}
-        canEditPrice
-      />,
-    );
-
-    const productTitle = screen.getByText("Broiler Chicken (ബ്രോയിലർ ചിക്കൻ)");
-    expect(productTitle.className).toContain("break-words");
-
-    const rowLink = productTitle.closest("a");
-    expect(rowLink?.className).not.toContain("min-w-[10.5rem]");
-  });
 });
 

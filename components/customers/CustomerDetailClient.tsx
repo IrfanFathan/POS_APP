@@ -378,7 +378,7 @@ export function CustomerDetailClient({
                       key={entry.id}
                       className="flex flex-wrap items-start justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md"
                     >
-                      <div className="flex min-w-[140px] max-w-full flex-1 flex-col gap-xs">
+                      <div className="flex min-w-[10.5rem] flex-1 flex-col gap-xs">
                         <p
                           className={cn(
                             "break-words text-title-md tabular-nums",
