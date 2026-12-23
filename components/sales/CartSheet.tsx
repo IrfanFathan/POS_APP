@@ -14,7 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Alert,
   BottomSheet,
@@ -86,7 +86,16 @@ export function CartSheet({
   const discountInputId = useId();
   const discountErrorId = useId();
   const savingRef = useRef(false);
+  const backToProductsRef = useRef<HTMLButtonElement>(null);
+  const prevItemCountRef = useRef(items.length);
   const idempotencyKeyRef = useRef<{ sig: string; key: string } | null>(null);
+
+  useEffect(() => {
+    if (isOpen && prevItemCountRef.current > 0 && items.length === 0) {
+      backToProductsRef.current?.focus();
+    }
+    prevItemCountRef.current = items.length;
+  }, [isOpen, items.length]);
 
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("cash");
   const [discountInput, setDiscountInput] = useState("");
@@ -269,7 +278,12 @@ export function CartSheet({
           title="No items yet"
           description="Add chicken or eggs from the product grid to start a sale."
           action={
-            <Button type="button" variant="primary" onClick={onClose}>
+            <Button
+              ref={backToProductsRef}
+              type="button"
+              variant="primary"
+              onClick={onClose}
+            >
               Back to products
             </Button>
           }

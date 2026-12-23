@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useId } from "react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "@/lib/cn";
 
 export type ButtonVariant =
@@ -14,6 +14,7 @@ export type ButtonVariant =
 export type ButtonSize = "md" | "lg";
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
   variant?: ButtonVariant;
   size?: ButtonSize;

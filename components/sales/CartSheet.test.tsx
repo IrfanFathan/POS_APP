@@ -103,6 +103,48 @@ describe("CartSheet", () => {
     expect(mockPush).toHaveBeenCalledWith("/sell/thank-you/sale-99");
   });
 
+  it("moves focus to Back to products when the last cart item is removed", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <CartSheet
+        isOpen
+        items={[sampleItem]}
+        selectedCustomer={null}
+        canDiscount={false}
+        onClose={vi.fn()}
+        onOpenCustomerPicker={vi.fn()}
+        onEditItem={vi.fn()}
+        onRemoveItem={vi.fn()}
+        onSaleCompleted={vi.fn()}
+      />,
+    );
+
+    const removeBtn = screen.getByRole("button", {
+      name: /Remove Broiler Chicken/i,
+    });
+    removeBtn.focus();
+    expect(removeBtn).toHaveFocus();
+    await user.click(removeBtn);
+
+    rerender(
+      <CartSheet
+        isOpen
+        items={[]}
+        selectedCustomer={null}
+        canDiscount={false}
+        onClose={vi.fn()}
+        onOpenCustomerPicker={vi.fn()}
+        onEditItem={vi.fn()}
+        onRemoveItem={vi.fn()}
+        onSaleCompleted={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Back to products" }),
+    ).toHaveFocus();
+  });
+
   it("links invalid discount input via aria-describedby and labels Walk-in customer button", async () => {
     const user = userEvent.setup();
     render(
