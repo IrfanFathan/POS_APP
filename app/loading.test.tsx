@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import CustomerDetailLoading from "./customers/[id]/loading";
 import CustomersLoading from "./customers/loading";
+import MoreLoading from "./more/loading";
+import PrinterSettingsLoading from "./more/printer/loading";
 import WhatsAppSettingsLoading from "./more/whatsapp/loading";
 import CategoriesLoading from "./products/categories/loading";
 import PriceHistoryLoading from "./products/[id]/history/loading";
@@ -30,6 +32,8 @@ const APP_SHELL_LOADINGS = [
   ["/reports", ReportsLoading, false],
   ["/reports/sales", SalesLogLoading, true],
   ["/reports/sales/[id]", SaleDetailLoading, true],
+  ["/more", MoreLoading, false],
+  ["/more/printer", PrinterSettingsLoading, true],
   ["/more/whatsapp", WhatsAppSettingsLoading, true],
   ["/staff", StaffLoading, true],
   ["/staff/[id]", StaffDetailLoading, true],
