@@ -10,23 +10,13 @@ import {
 import Link from "next/link";
 import { useMemo } from "react";
 import { Button } from "@/components/ui";
-import { formatPaise } from "@/lib/format";
+import { formatIstTime, formatPaise, formatPaymentMode } from "@/lib/format";
 import type { SaleReceipt } from "@/lib/sales/queries";
 import { buildWhatsAppBillUrl } from "@/lib/sales/validation";
 
 type Props = {
   receipt: SaleReceipt;
 };
-
-function formatIstTime(iso: string): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(parsed);
-}
 
 export function ThankYouClient({ receipt }: Props) {
   const whatsappUrl = useMemo(
@@ -69,8 +59,8 @@ export function ThankYouClient({ receipt }: Props) {
           </p>
 
           <div className="mt-xs flex flex-wrap items-center justify-center gap-sm">
-            <span className="rounded-chip bg-primary-container px-md py-xs text-label-md capitalize text-on-primary-container">
-              {receipt.paymentMode}
+            <span className="rounded-chip bg-primary-container px-md py-xs text-label-md text-on-primary-container">
+              {formatPaymentMode(receipt.paymentMode)}
             </span>
             <span className="text-body-md text-on-surface-variant tabular-nums">
               Bill #{receipt.shortId}

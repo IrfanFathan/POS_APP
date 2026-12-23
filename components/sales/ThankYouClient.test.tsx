@@ -54,6 +54,24 @@ describe("ThankYouClient", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders uppercase UPI payment mode pill and uppercase IST time without capitalize bug", () => {
+    render(
+      <ThankYouClient
+        receipt={{
+          ...creditReceipt,
+          paymentMode: "upi",
+          duePaise: 0,
+          createdAt: "2026-12-23T05:35:00Z",
+        }}
+      />,
+    );
+
+    const modeBadge = screen.getByText("UPI");
+    expect(modeBadge).toBeInTheDocument();
+    expect(modeBadge.className).not.toContain("capitalize");
+    expect(screen.getByText(/Bill #F00000 • 11:05 AM/)).toBeInTheDocument();
+  });
+
   it("disables WhatsApp with hint when customer has no phone saved", () => {
     render(
       <ThankYouClient

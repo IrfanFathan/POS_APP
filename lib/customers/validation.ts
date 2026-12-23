@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { normalizeIndianPhone } from "@/lib/auth/phone";
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
-import { formatPaise } from "@/lib/format";
+import { formatIstTime, formatPaise } from "@/lib/format";
 
 export type LedgerEntryType = "debit" | "payment" | "reversal";
 export type PaymentRecordMode = "cash" | "upi";
@@ -181,18 +181,7 @@ const IST_DAY_KEY_FORMATTER = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Kolkata",
 });
 
-const IST_TIME_FORMATTER = new Intl.DateTimeFormat("en-IN", {
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-  timeZone: "Asia/Kolkata",
-});
-
-export function formatIstTime(isoDate: string): string {
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return "";
-  return IST_TIME_FORMATTER.format(date).toUpperCase();
-}
+export { formatIstTime };
 
 export function getIstDateGroupLabel(
   isoDate: string,

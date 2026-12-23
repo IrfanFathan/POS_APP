@@ -45,6 +45,29 @@ describe("StaffDetailClient", () => {
     vi.restoreAllMocks();
   });
 
+  it("formats recent sale times and UPI payment mode without CSS capitalize bugs", () => {
+    render(
+      <StaffDetailClient
+        initialMember={{
+          ...ownerDetail,
+          recentSales: [
+            {
+              id: "sale-upi-1",
+              customerName: "Rahim Hotel",
+              totalPaise: 74500,
+              paymentMode: "upi",
+              createdAt: "2026-12-23T05:35:00Z", // 11:05 AM IST
+            },
+          ],
+        }}
+      />,
+    );
+
+    const meta = screen.getByText(/11:05 AM • UPI/);
+    expect(meta).toBeInTheDocument();
+    expect(meta.className).not.toContain("capitalize");
+  });
+
   it("locks all permission switches on for owners", () => {
     render(<StaffDetailClient initialMember={ownerDetail} />);
 

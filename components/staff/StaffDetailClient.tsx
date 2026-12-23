@@ -22,7 +22,7 @@ import {
   type StaffPermissionFlags,
 } from "@/lib/auth/staff-validation";
 import { cn } from "@/lib/cn";
-import { formatPaise } from "@/lib/format";
+import { formatIstTime, formatPaise, formatPaymentMode } from "@/lib/format";
 import type { StaffMemberDetail } from "@/lib/staff/queries";
 
 type Props = {
@@ -65,18 +65,6 @@ type DeactivateApiResponse = {
 
 function getMemberSignature(member: StaffMemberDetail): string {
   return `${member.id}:${member.role}:${member.canEditPrice}:${member.canVoid}:${member.canDiscount}:${member.canViewReports}:${member.isActive}`;
-}
-
-function formatSaleTime(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      timeZone: "Asia/Kolkata",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
 }
 
 export function StaffDetailClient({ initialMember }: Props) {
@@ -554,8 +542,8 @@ export function StaffDetailClient({ initialMember }: Props) {
                   <span className="truncate text-body-lg font-medium text-on-surface">
                     {sale.customerName}
                   </span>
-                  <span className="text-body-md capitalize text-on-surface-variant">
-                    {formatSaleTime(sale.createdAt)} • {sale.paymentMode}
+                  <span className="text-body-md text-on-surface-variant tabular-nums">
+                    {formatIstTime(sale.createdAt)} • {formatPaymentMode(sale.paymentMode)}
                   </span>
                 </div>
                 <span className="shrink-0 text-title-md text-on-surface tabular-nums">

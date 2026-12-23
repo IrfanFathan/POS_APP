@@ -2,7 +2,9 @@ import { describe, expect, test } from "vitest";
 import {
   computeLineTotalPaise,
   formatGrams,
+  formatIstTime,
   formatPaise,
+  formatPaymentMode,
   formatRate,
 } from "./format";
 
@@ -73,5 +75,21 @@ describe("computeLineTotalPaise", () => {
     expect(() => computeLineTotalPaise(-1, 700, "piece")).toThrow();
     expect(() => computeLineTotalPaise(1000, -1, "kg")).toThrow();
     expect(() => computeLineTotalPaise(1.5, 22000, "kg")).toThrow();
+  });
+});
+
+describe("formatPaymentMode", () => {
+  test("formats all POS payment modes cleanly including uppercase UPI", () => {
+    expect(formatPaymentMode("cash")).toBe("Cash");
+    expect(formatPaymentMode("upi")).toBe("UPI");
+    expect(formatPaymentMode("credit")).toBe("Credit");
+    expect(formatPaymentMode("split")).toBe("Split");
+  });
+});
+
+describe("formatIstTime", () => {
+  test("formats IST timestamps with uppercase AM/PM and handles invalid input", () => {
+    expect(formatIstTime("2026-12-23T05:35:00Z")).toBe("11:05 AM");
+    expect(formatIstTime("not-a-date")).toBe("");
   });
 });

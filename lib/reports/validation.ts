@@ -1,14 +1,9 @@
 import { z } from "zod";
-import { formatPaise } from "@/lib/format";
+import { formatPaise, PAYMENT_MODE_LABELS } from "@/lib/format";
 
 export type ReportRangeKey = "today" | "7d" | "30d" | "custom";
 
-export const SALE_MODE_LABELS: Record<string, string> = {
-  cash: "Cash",
-  upi: "UPI",
-  credit: "Credit",
-  split: "Split",
-};
+export const SALE_MODE_LABELS: Record<string, string> = PAYMENT_MODE_LABELS;
 
 export const VOID_REASON_PRESETS = [
   "Wrong item",

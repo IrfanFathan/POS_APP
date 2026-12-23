@@ -58,6 +58,32 @@ export function formatGrams(grams: number): string {
   return `${kgFormatter.format(grams / 1000)} kg`;
 }
 
+export const PAYMENT_MODE_LABELS: Record<string, string> = {
+  cash: "Cash",
+  upi: "UPI",
+  credit: "Credit",
+  split: "Split",
+};
+
+const IST_TIME_FORMATTER = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+
+/** Format a payment mode code cleanly without CSS capitalize distortion. */
+export function formatPaymentMode(mode: string): string {
+  return PAYMENT_MODE_LABELS[mode.toLowerCase()] ?? mode;
+}
+
+/** Format an ISO timestamp in IST with uppercase AM/PM (e.g. "11:05 AM"). */
+export function formatIstTime(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+  return IST_TIME_FORMATTER.format(date).toUpperCase();
+}
+
 export function computeLineTotalPaise(
   quantity: number,
   unitPricePaise: number,
