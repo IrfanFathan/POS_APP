@@ -16,7 +16,7 @@ describe("sales validation helpers", () => {
       buildWhatsAppBillUrl({
         phone: null,
         storeName: "Malabar Poultry",
-        billShortId: "1A2B3C",
+        billNumber: "B-000123",
         customerName: "Suresh",
         totalPaise: 50000,
         paidPaise: 50000,
@@ -30,7 +30,7 @@ describe("sales validation helpers", () => {
     const url = buildWhatsAppBillUrl({
       phone: "+91 98470 11223",
       storeName: "Malabar Poultry",
-      billShortId: "1A2B3C",
+      billNumber: "B-000123",
       customerName: "Rahim Hotel",
       totalPaise: 27500,
       paidPaise: 10000,
@@ -48,6 +48,7 @@ describe("sales validation helpers", () => {
     });
 
     expect(url).toContain("https://wa.me/919847011223?text=");
+    expect(decodeURIComponent(url!)).toContain("Bill B-000123 • Rahim Hotel");
     expect(decodeURIComponent(url!)).toContain("Broiler Chicken (1.25 kg)");
     expect(decodeURIComponent(url!)).toContain("Due this bill: ₹175");
   });

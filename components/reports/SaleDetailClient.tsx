@@ -275,7 +275,7 @@ export function SaleDetailClient({
       <VoidSaleSheet
         isOpen={voidSheetOpen}
         saleId={sale.id}
-        shortId={sale.shortId}
+        billNumber={sale.billNumber}
         duePaise={sale.duePaise}
         onClose={() => setVoidSheetOpen(false)}
         onVoided={(result) => {

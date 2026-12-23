@@ -7,6 +7,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type CreatedSaleRow = {
   sale_id: string;
+  bill_no: number;
   subtotal_paise: number;
   discount_paise: number;
   total_paise: number;
@@ -129,6 +130,7 @@ export async function POST(request: Request) {
     {
       sale: {
         id: row.sale_id,
+        billNo: row.bill_no,
         subtotalPaise: row.subtotal_paise,
         discountPaise: row.discount_paise,
         totalPaise: row.total_paise,

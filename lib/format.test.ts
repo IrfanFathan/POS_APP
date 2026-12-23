@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   computeLineTotalPaise,
+  formatBillNumber,
   formatGrams,
   formatIstTime,
   formatPaise,
@@ -91,5 +92,20 @@ describe("formatIstTime", () => {
   test("formats IST timestamps with uppercase AM/PM and handles invalid input", () => {
     expect(formatIstTime("2026-12-23T05:35:00Z")).toBe("11:05 AM");
     expect(formatIstTime("not-a-date")).toBe("");
+  });
+});
+
+describe("formatBillNumber", () => {
+  test("formats positive integer bill numbers as B-000123 and expands past 6 digits", () => {
+    expect(formatBillNumber(1)).toBe("B-000001");
+    expect(formatBillNumber(123)).toBe("B-000123");
+    expect(formatBillNumber(123456)).toBe("B-123456");
+    expect(formatBillNumber(1234567)).toBe("B-1234567");
+  });
+
+  test("throws on zero, negative, or non-integer bill numbers", () => {
+    expect(() => formatBillNumber(0)).toThrow();
+    expect(() => formatBillNumber(-5)).toThrow();
+    expect(() => formatBillNumber(1.5)).toThrow();
   });
 });

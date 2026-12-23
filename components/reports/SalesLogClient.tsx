@@ -68,8 +68,12 @@ export function SalesLogClient({
       if (statusFilter === "voided" && !isVoided) return false;
       if (modeFilter !== "all" && sale.paymentMode !== modeFilter) return false;
       if (!trimmed) return true;
+      const normalizedQuery = trimmed.replace(/^#/, "");
+      const billNoStr = String(sale.billNo);
       return (
-        sale.shortId.toLowerCase().includes(trimmed) ||
+        sale.billNumber.toLowerCase().includes(normalizedQuery) ||
+        billNoStr === normalizedQuery ||
+        `b-${billNoStr}`.includes(normalizedQuery) ||
         sale.customerName.toLowerCase().includes(trimmed) ||
         sale.staffName.toLowerCase().includes(trimmed)
       );
@@ -274,7 +278,7 @@ export function SalesLogClient({
                           isVoided && "line-through",
                         )}
                       >
-                        #{sale.shortId}
+                        {sale.billNumber}
                       </span>
                     </div>
                     <span className="break-words text-body-md text-on-surface-variant malayalam-text">

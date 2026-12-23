@@ -83,7 +83,7 @@ export function computeDiscountPaise(
 export type WhatsAppBillInput = {
   phone: string | null;
   storeName: string;
-  billShortId: string;
+  billNumber: string;
   customerName: string;
   totalPaise: number;
   paidPaise: number;
@@ -105,7 +105,7 @@ export function buildWhatsAppBillUrl(input: WhatsAppBillInput): string | null {
 
   const lines: string[] = [
     `*${input.storeName}*`,
-    `Bill #${input.billShortId} • ${input.customerName}`,
+    `Bill ${input.billNumber} • ${input.customerName}`,
     "---",
   ];
 

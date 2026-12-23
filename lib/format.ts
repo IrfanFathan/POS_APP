@@ -89,6 +89,14 @@ export function formatIstTime(isoDate: string): string {
   return IST_TIME_FORMATTER.format(date).toUpperCase();
 }
 
+/** Format a positive integer per-store bill counter as B-000123. */
+export function formatBillNumber(billNo: number): string {
+  if (!Number.isSafeInteger(billNo) || billNo <= 0) {
+    throw new RangeError("billNo must be a positive safe integer.");
+  }
+  return `B-${String(billNo).padStart(6, "0")}`;
+}
+
 export function computeLineTotalPaise(
   quantity: number,
   unitPricePaise: number,

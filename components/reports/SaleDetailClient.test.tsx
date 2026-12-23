@@ -10,7 +10,8 @@ vi.mock("next/navigation", () => ({
 const BASE_SALE = {
   sale: {
     id: "sale-123456",
-    shortId: "SALE12",
+    billNo: 12,
+    billNumber: "B-000012",
     createdAt: "2026-12-20T05:00:00Z",
     staffName: "Arun",
     customerId: "cust-1",

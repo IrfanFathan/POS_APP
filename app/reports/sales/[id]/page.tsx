@@ -63,7 +63,7 @@ export default async function SaleDetailPage({ params }: Props) {
   return (
     <AppShell
       staff={staff}
-      title={data.sale ? `Bill #${data.sale.shortId}` : "Bill Detail"}
+      title={data.sale ? `Bill ${data.sale.billNumber}` : "Bill Detail"}
       backHref="/reports/sales"
       backLabel="Back to sales log"
     >

@@ -72,6 +72,7 @@ describe("getCustomerDetail", () => {
                                     sale_id: saleId,
                                     staff: { name: "Arun" },
                                     sales: {
+                                      bill_no: 42,
                                       total_paise: 158950,
                                       paid_paise: 0,
                                       due_paise: 158950,

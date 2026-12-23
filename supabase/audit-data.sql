@@ -182,11 +182,11 @@ BEGIN
     END IF;
 
     INSERT INTO public.sales (
-      id, store_id, staff_id, customer_id, payment_mode,
+      id, store_id, staff_id, customer_id, bill_no, payment_mode,
       subtotal_paise, discount_paise, total_paise, paid_paise, due_paise,
       created_at
     ) VALUES (
-      v_sale_id, v_store, v_staff, v_cust, v_mode,
+      v_sale_id, v_store, v_staff, v_cust, i, v_mode,
       v_sub, v_disc, v_tot, v_paid, v_due,
       v_ts
     );
@@ -222,10 +222,10 @@ BEGIN
   v_sale_id := '99000000-0000-4000-8000-000000000029';
   v_ts := now() - interval '45 minutes';
   INSERT INTO public.sales (
-    id, store_id, staff_id, customer_id, payment_mode,
+    id, store_id, staff_id, customer_id, bill_no, payment_mode,
     subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, created_at
   ) VALUES (
-    v_sale_id, v_store, v_owner, v_c2, 'split',
+    v_sale_id, v_store, v_owner, v_c2, 29, 'split',
     11220000, 0, 11220000, 5000000, 6220000, v_ts
   );
   INSERT INTO public.sale_items (store_id, sale_id, product_id, product_name, unit, unit_price_paise, quantity, line_total_paise, options, created_at)
@@ -243,11 +243,11 @@ BEGIN
   v_sale_id := '99000000-0000-4000-8000-000000000030';
   v_ts := now() - interval '90 minutes';
   INSERT INTO public.sales (
-    id, store_id, staff_id, customer_id, payment_mode,
+    id, store_id, staff_id, customer_id, bill_no, payment_mode,
     subtotal_paise, discount_paise, total_paise, paid_paise, due_paise,
     voided_at, voided_by, void_reason, created_at
   ) VALUES (
-    v_sale_id, v_store, v_cashier, v_c1, 'credit',
+    v_sale_id, v_store, v_cashier, v_c1, 30, 'credit',
     76000, 0, 76000, 0, 76000,
     v_ts + interval '5 minutes', v_manager, 'Wrong weight entered', v_ts
   );
@@ -271,6 +271,29 @@ BEGIN
   VALUES
     (v_store, v_c1, NULL, v_cashier, 'payment', 50000, 'cash', 'Morning cash payment', now() - interval '3 hours'),
     (v_store, v_c2, NULL, v_manager, 'payment', 1000000, 'upi', 'NEFT/UPI advance part payment', now() - interval '15 minutes');
+
+  -- Ensure bill_no matches chronological created_at order and sync per-store counter
+  WITH ordered AS (
+    SELECT id, row_number() OVER (ORDER BY created_at ASC, id ASC)::integer AS seq_no
+    FROM public.sales
+    WHERE store_id = v_store
+  )
+  UPDATE public.sales s
+     SET bill_no = ordered.seq_no + 1000
+    FROM ordered
+   WHERE s.id = ordered.id;
+
+  UPDATE public.sales
+     SET bill_no = bill_no - 1000
+   WHERE store_id = v_store;
+
+  INSERT INTO public.store_bill_counters (store_id, last_bill_no, updated_at)
+  SELECT v_store, coalesce(max(bill_no), 0)::integer, now()
+    FROM public.sales
+   WHERE store_id = v_store
+  ON CONFLICT (store_id) DO UPDATE
+    SET last_bill_no = EXCLUDED.last_bill_no,
+        updated_at = now();
 END $$;
 
 COMMIT;

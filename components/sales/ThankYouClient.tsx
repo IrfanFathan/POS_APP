@@ -24,7 +24,7 @@ export function ThankYouClient({ receipt }: Props) {
       buildWhatsAppBillUrl({
         phone: receipt.customerPhone,
         storeName: receipt.storeName,
-        billShortId: receipt.shortId,
+        billNumber: receipt.billNumber,
         customerName: receipt.customerName,
         totalPaise: receipt.totalPaise,
         paidPaise: receipt.paidPaise,
@@ -63,7 +63,7 @@ export function ThankYouClient({ receipt }: Props) {
               {formatPaymentMode(receipt.paymentMode)}
             </span>
             <span className="text-body-md text-on-surface-variant tabular-nums">
-              Bill #{receipt.shortId}
+              Bill {receipt.billNumber}
               {timeLabel ? ` • ${timeLabel}` : ""}
             </span>
           </div>

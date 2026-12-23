@@ -22,7 +22,7 @@ import {
   formatIstTime,
   getIstDateGroupLabel,
 } from "@/lib/customers/validation";
-import { formatPaise } from "@/lib/format";
+import { formatBillNumber, formatPaise } from "@/lib/format";
 import { CustomerFormSheet } from "./CustomerFormSheet";
 import { RecordPaymentSheet } from "./RecordPaymentSheet";
 import { RemindCustomerSheet } from "./RemindCustomerSheet";
@@ -344,6 +344,12 @@ export function CustomerDetailClient({
 
                   let titleText: string;
                   let titleColor = "text-on-surface";
+                  const billPrefix =
+                    entry.saleBillNo &&
+                    Number.isSafeInteger(entry.saleBillNo) &&
+                    entry.saleBillNo > 0
+                      ? `Bill ${formatBillNumber(entry.saleBillNo)} • `
+                      : "";
 
                   if (entry.entryType === "debit") {
                     if (
@@ -351,15 +357,15 @@ export function CustomerDetailClient({
                       entry.salePaidPaise !== null &&
                       entry.saleDuePaise !== null
                     ) {
-                      titleText = `Sale ${formatPaise(entry.saleTotalPaise)}, paid ${formatPaise(entry.salePaidPaise)}, due ${formatPaise(entry.saleDuePaise)}`;
+                      titleText = `${billPrefix}Sale ${formatPaise(entry.saleTotalPaise)}, paid ${formatPaise(entry.salePaidPaise)}, due ${formatPaise(entry.saleDuePaise)}`;
                     } else {
-                      titleText = `Credit sale due ${formatPaise(entry.amountPaise)}`;
+                      titleText = `${billPrefix}Credit sale due ${formatPaise(entry.amountPaise)}`;
                     }
                   } else if (entry.entryType === "payment") {
                     titleText = `Payment received ${formatPaise(entry.amountPaise)}`;
                     titleColor = "text-success";
                   } else {
-                    titleText = `Void reversal ${formatPaise(entry.amountPaise)}`;
+                    titleText = `${billPrefix}Void reversal ${formatPaise(entry.amountPaise)}`;
                     titleColor = "text-on-surface-variant";
                   }
 
@@ -443,6 +449,7 @@ export function CustomerDetailClient({
             createdAt: result.createdAt,
             staffName: currentStaffName,
             saleId: null,
+            saleBillNo: null,
             saleTotalPaise: null,
             salePaidPaise: null,
             saleDuePaise: null,

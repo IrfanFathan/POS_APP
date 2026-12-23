@@ -1,5 +1,5 @@
 import { signProductImagePaths } from "@/lib/catalog/signed-images";
-import type { ProductUnit } from "@/lib/format";
+import { formatBillNumber, type ProductUnit } from "@/lib/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { PaymentMode } from "./validation";
 
@@ -38,7 +38,8 @@ export type SaleReceiptItem = {
 
 export type SaleReceipt = {
   id: string;
-  shortId: string;
+  billNo: number;
+  billNumber: string;
   storeName: string;
   billFooter: string;
   staffName: string;
@@ -191,7 +192,7 @@ export async function getSaleReceiptData(
     supabase
       .from("sales")
       .select(
-        "id, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, created_at, staff!sales_store_staff_fkey(name), customers(name, phone)",
+        "id, bill_no, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, created_at, staff!sales_store_staff_fkey(name), customers(name, phone)",
       )
       .eq("store_id", storeId)
       .eq("id", saleId)
@@ -229,6 +230,7 @@ export async function getSaleReceiptData(
 
   type SaleDbRow = {
     id: string;
+    bill_no: number;
     customer_id: string | null;
     payment_mode: PaymentMode;
     subtotal_paise: number;
@@ -280,7 +282,8 @@ export async function getSaleReceiptData(
   return {
     receipt: {
       id: sale.id,
-      shortId: sale.id.slice(0, 6).toUpperCase(),
+      billNo: sale.bill_no,
+      billNumber: formatBillNumber(sale.bill_no),
       storeName: storeRow?.name ?? "Chicken Shop POS",
       billFooter: storeRow?.bill_footer ?? "",
       staffName: staffObj?.name ?? "Staff",

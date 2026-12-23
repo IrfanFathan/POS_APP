@@ -5,7 +5,8 @@ import { ThankYouClient } from "./ThankYouClient";
 
 const creditReceipt: SaleReceipt = {
   id: "f0000000-0000-4000-8000-000000000099",
-  shortId: "F00000",
+  billNo: 12,
+  billNumber: "B-000012",
   storeName: "Malabar Poultry",
   billFooter: "Fresh daily!",
   staffName: "Arun",
@@ -69,7 +70,7 @@ describe("ThankYouClient", () => {
     const modeBadge = screen.getByText("UPI");
     expect(modeBadge).toBeInTheDocument();
     expect(modeBadge.className).not.toContain("capitalize");
-    expect(screen.getByText(/Bill #F00000 • 11:05 AM/)).toBeInTheDocument();
+    expect(screen.getByText(/Bill B-000012 • 11:05 AM/)).toBeInTheDocument();
   });
 
   it("disables WhatsApp with hint when customer has no phone saved", () => {

@@ -88,6 +88,7 @@ describe("POST /api/sales", () => {
       data: [
         {
           sale_id: "f0000000-0000-4000-8000-000000000099",
+          bill_no: 42,
           subtotal_paise: 27500,
           discount_paise: 0,
           total_paise: 27500,
@@ -108,6 +109,8 @@ describe("POST /api/sales", () => {
       }),
     );
     expect(res.status).toBe(201);
+    const json = (await res.json()) as { sale?: { billNo?: number } };
+    expect(json.sale?.billNo).toBe(42);
     expect(mockRpc).toHaveBeenCalledWith("create_sale", {
       p_customer_id: custId,
       p_payment_mode: "credit",

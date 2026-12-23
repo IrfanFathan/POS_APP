@@ -85,7 +85,7 @@ describe("reports validation and helpers", () => {
 
     const csv = buildSalesCsv([
       {
-        shortId: "ABC123",
+        billNumber: "B-000123",
         createdAt: "2026-12-20T05:00:00Z",
         staffName: "=Arun",
         customerName: "Rahim Hotel",

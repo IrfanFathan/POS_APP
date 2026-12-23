@@ -50,7 +50,7 @@ describe("GET /api/reports/export", () => {
     mockGetSalesForCsvExport.mockResolvedValue({
       rows: [
         {
-          shortId: "ABC123",
+          billNumber: "B-000123",
           createdAt: "2026-12-20T05:00:00Z",
           staffName: "Arun",
           customerName: "Rahim Hotel",
@@ -76,7 +76,7 @@ describe("GET /api/reports/export", () => {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("content-disposition")).toContain("attachment;");
     const body = await res.text();
-    expect(body).toContain("ABC123");
+    expect(body).toContain("B-000123");
     expect(body).toContain("Rahim Hotel");
   });
 });

@@ -1,4 +1,4 @@
-import type { ProductUnit } from "@/lib/format";
+import { formatBillNumber, type ProductUnit } from "@/lib/format";
 import type { PaymentMode } from "@/lib/sales/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { CsvSaleRow } from "./validation";
@@ -45,7 +45,8 @@ export type SalesReportData = {
 
 export type SalesLogRow = {
   id: string;
-  shortId: string;
+  billNo: number;
+  billNumber: string;
   createdAt: string;
   staffId: string;
   staffName: string;
@@ -64,7 +65,8 @@ export type SalesLogRow = {
 export type SaleDetailData = {
   sale: {
     id: string;
-    shortId: string;
+    billNo: number;
+    billNumber: string;
     createdAt: string;
     staffName: string;
     customerId: string | null;
@@ -117,6 +119,7 @@ type ReportRpcRow = {
 
 type SaleLogDbRow = {
   id: string;
+  bill_no: number;
   created_at: string;
   staff_id: string;
   customer_id: string | null;
@@ -139,7 +142,8 @@ function mapSaleLogRow(row: SaleLogDbRow): SalesLogRow {
     : row.customers;
   return {
     id: row.id,
-    shortId: row.id.slice(0, 6).toUpperCase(),
+    billNo: row.bill_no,
+    billNumber: formatBillNumber(row.bill_no),
     createdAt: row.created_at,
     staffId: row.staff_id,
     staffName: staffObj?.name ?? "Staff",
@@ -258,13 +262,13 @@ export async function getSalesLogData(params: {
   let query = supabase
     .from("sales")
     .select(
-      "id, created_at, staff_id, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, void_reason, staff!sales_store_staff_fkey(name), customers(name)",
+      "id, bill_no, created_at, staff_id, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, void_reason, staff!sales_store_staff_fkey(name), customers(name)",
     )
     .eq("store_id", params.storeId)
     .gte("created_at", params.startAtIso)
     .lt("created_at", params.endAtIso)
     .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
+    .order("bill_no", { ascending: false })
     .limit(SALES_LOG_LIMIT + 1);
 
   if (params.staffId) {
@@ -323,13 +327,13 @@ export async function getSalesForCsvExport(params: {
     let query = supabase
       .from("sales")
       .select(
-        "id, created_at, staff_id, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, void_reason, staff!sales_store_staff_fkey(name), customers(name)",
+        "id, bill_no, created_at, staff_id, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, void_reason, staff!sales_store_staff_fkey(name), customers(name)",
       )
       .eq("store_id", params.storeId)
       .gte("created_at", params.startAtIso)
       .lt("created_at", params.endAtIso)
       .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
+      .order("bill_no", { ascending: false })
       .range(offset, end);
 
     if (params.staffId) {
@@ -345,7 +349,7 @@ export async function getSalesForCsvExport(params: {
     for (const raw of batch) {
       const s = mapSaleLogRow(raw);
       rows.push({
-        shortId: s.shortId,
+        billNumber: s.billNumber,
         createdAt: s.createdAt,
         staffName: s.staffName,
         customerName: s.customerName,
@@ -382,7 +386,7 @@ export async function getSaleDetailData(
   const { data: saleData, error: saleErr } = await supabase
     .from("sales")
     .select(
-      "id, created_at, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, voided_by, void_reason, staff!sales_store_staff_fkey(name), customers(name)",
+      "id, bill_no, created_at, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, voided_by, void_reason, staff!sales_store_staff_fkey(name), customers(name)",
     )
     .eq("store_id", storeId)
     .eq("id", saleId)
@@ -402,6 +406,7 @@ export async function getSaleDetailData(
 
   type DetailSaleRow = {
     id: string;
+    bill_no: number;
     created_at: string;
     customer_id: string | null;
     payment_mode: PaymentMode;
@@ -464,7 +469,8 @@ export async function getSaleDetailData(
   return {
     sale: {
       id: sale.id,
-      shortId: sale.id.slice(0, 6).toUpperCase(),
+      billNo: sale.bill_no,
+      billNumber: formatBillNumber(sale.bill_no),
       createdAt: sale.created_at,
       staffName: staffObj?.name ?? "Staff",
       customerId: sale.customer_id,

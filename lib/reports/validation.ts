@@ -181,7 +181,7 @@ export function escapeCsvCell(value: string | number | null | undefined): string
 }
 
 export type CsvSaleRow = {
-  shortId: string;
+  billNumber: string;
   createdAt: string;
   staffName: string;
   customerName: string;
@@ -227,7 +227,7 @@ export function buildSalesCsv(rows: CsvSaleRow[]): string {
       ? row.createdAt
       : IST_CSV_TIME.format(dt);
     return [
-      escapeCsvCell(row.shortId),
+      escapeCsvCell(row.billNumber),
       escapeCsvCell(istStr),
       escapeCsvCell(row.staffName),
       escapeCsvCell(row.customerName),

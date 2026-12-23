@@ -17,7 +17,7 @@ export type VoidSaleResult = {
 type Props = {
   isOpen: boolean;
   saleId: string;
-  shortId: string;
+  billNumber: string;
   duePaise: number;
   onClose: () => void;
   onVoided: (result: VoidSaleResult) => void;
@@ -159,7 +159,7 @@ function VoidSaleForm({
 export function VoidSaleSheet({
   isOpen,
   saleId,
-  shortId,
+  billNumber,
   duePaise,
   onClose,
   onVoided,
@@ -174,7 +174,7 @@ export function VoidSaleSheet({
       onClose={() => {
         if (!submitting) onClose();
       }}
-      title={`Void bill #${shortId}`}
+      title={`Void bill ${billNumber}`}
       initialFocusRef={reasonRef}
       disableClose={submitting}
       closeOnBackdropClick={!submitting}

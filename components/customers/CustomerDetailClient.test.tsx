@@ -34,6 +34,7 @@ const DUE_DATA: CustomerDetailData = {
       createdAt: "2026-12-20T05:00:00Z",
       staffName: "Arun",
       saleId: "sale-123",
+      saleBillNo: 123,
       saleTotalPaise: 85000,
       salePaidPaise: 40000,
       saleDuePaise: 45000,
@@ -49,6 +50,7 @@ const DUE_DATA: CustomerDetailData = {
       createdAt: "2026-12-19T12:00:00Z",
       staffName: "Meera",
       saleId: null,
+      saleBillNo: null,
       saleTotalPaise: null,
       salePaidPaise: null,
       saleDuePaise: null,
@@ -61,7 +63,7 @@ const DUE_DATA: CustomerDetailData = {
 };
 
 describe("CustomerDetailClient", () => {
-  it("renders balance card, actions, repeat link, and timeline with running balance", () => {
+  it("renders balance card, actions, repeat link, and timeline with bill number and running balance", () => {
     render(
       <CustomerDetailClient initialData={DUE_DATA} currentStaffName="Arun" />,
     );
@@ -80,11 +82,44 @@ describe("CustomerDetailClient", () => {
     ).toBeEnabled();
 
     expect(
-      screen.getByText("Sale ₹850, paid ₹400, due ₹450"),
+      screen.getByText("Bill B-000123 • Sale ₹850, paid ₹400, due ₹450"),
     ).toBeInTheDocument();
     expect(screen.getByText("₹1,200 due")).toBeInTheDocument();
     expect(screen.getByText("Payment received ₹500")).toBeInTheDocument();
     expect(screen.getByText("₹750 due")).toBeInTheDocument();
+  });
+
+  it("renders bill number on void reversal timeline entries", () => {
+    render(
+      <CustomerDetailClient
+        initialData={{
+          ...DUE_DATA,
+          timeline: [
+            {
+              id: "le-3",
+              entryType: "reversal",
+              amountPaise: 45000,
+              paymentMode: null,
+              note: "Voided",
+              createdAt: "2026-12-20T06:00:00Z",
+              staffName: "Owner",
+              saleId: "sale-123",
+              saleBillNo: 123,
+              saleTotalPaise: 85000,
+              salePaidPaise: 40000,
+              saleDuePaise: 45000,
+              saleVoided: true,
+              runningBalancePaise: 75000,
+            },
+          ],
+        }}
+        currentStaffName="Arun"
+      />,
+    );
+
+    expect(
+      screen.getByText("Bill B-000123 • Void reversal ₹450"),
+    ).toBeInTheDocument();
   });
 
   it("disables Remind on WhatsApp when phone is missing and warns on balance mismatch", () => {

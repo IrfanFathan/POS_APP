@@ -33,6 +33,7 @@ export type LedgerTimelineEntry = {
   createdAt: string;
   staffName: string;
   saleId: string | null;
+  saleBillNo: number | null;
   saleTotalPaise: number | null;
   salePaidPaise: number | null;
   saleDuePaise: number | null;
@@ -120,12 +121,14 @@ type LedgerDbRow = {
   staff: { name: string } | Array<{ name: string }> | null;
   sales:
     | {
+        bill_no: number | null;
         total_paise: number;
         paid_paise: number;
         due_paise: number;
         voided_at: string | null;
       }
     | Array<{
+        bill_no: number | null;
         total_paise: number;
         paid_paise: number;
         due_paise: number;
@@ -243,7 +246,7 @@ export async function getCustomerDetail(
       supabase
         .from("ledger_entries")
         .select(
-          "id, entry_type, amount_paise, payment_mode, note, created_at, sale_id, staff(name), sales!ledger_entries_store_sale_fkey(total_paise, paid_paise, due_paise, voided_at)",
+          "id, entry_type, amount_paise, payment_mode, note, created_at, sale_id, staff(name), sales!ledger_entries_store_sale_fkey(bill_no, total_paise, paid_paise, due_paise, voided_at)",
         )
         .eq("store_id", storeId)
         .eq("customer_id", customerId)
@@ -344,6 +347,13 @@ export async function getCustomerDetail(
       createdAt: row.created_at,
       staffName: staffObj?.name ?? "Staff",
       saleId: row.sale_id,
+      saleBillNo:
+        saleObj &&
+        typeof saleObj.bill_no === "number" &&
+        Number.isSafeInteger(saleObj.bill_no) &&
+        saleObj.bill_no > 0
+          ? saleObj.bill_no
+          : null,
       saleTotalPaise: saleObj ? saleObj.total_paise : null,
       salePaidPaise: saleObj ? saleObj.paid_paise : null,
       saleDuePaise: saleObj ? saleObj.due_paise : null,
