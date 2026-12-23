@@ -84,6 +84,7 @@ export function CartSheet({
 }: Props) {
   const router = useRouter();
   const discountInputId = useId();
+  const discountErrorId = useId();
   const savingRef = useRef(false);
   const idempotencyKeyRef = useRef<{ sig: string; key: string } | null>(null);
 
@@ -302,6 +303,7 @@ export function CartSheet({
                 aria-hidden="true"
               />
               <span className="truncate text-title-md text-on-surface malayalam-text">
+                <span className="sr-only">Customer: </span>
                 {selectedCustomer ? selectedCustomer.name : "Walk-in"}
               </span>
               {selectedCustomer && selectedCustomer.balancePaise > 0 && (
@@ -438,6 +440,9 @@ export function CartSheet({
                       value={discountInput}
                       disabled={saving}
                       aria-invalid={discountInvalid ? true : undefined}
+                      aria-describedby={
+                        discountInvalid ? discountErrorId : undefined
+                      }
                       onChange={(event) => {
                         setSaveError(null);
                         setDiscountInput(
@@ -463,7 +468,11 @@ export function CartSheet({
                   </div>
                 </div>
                 {discountInvalid && (
-                  <p role="alert" className="text-right text-label-sm text-danger">
+                  <p
+                    id={discountErrorId}
+                    role="alert"
+                    className="text-right text-label-sm text-danger"
+                  >
                     Enter a valid discount (up to 2 decimals)
                   </p>
                 )}

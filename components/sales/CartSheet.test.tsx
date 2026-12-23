@@ -102,5 +102,35 @@ describe("CartSheet", () => {
     });
     expect(mockPush).toHaveBeenCalledWith("/sell/thank-you/sale-99");
   });
+
+  it("links invalid discount input via aria-describedby and labels Walk-in customer button", async () => {
+    const user = userEvent.setup();
+    render(
+      <CartSheet
+        isOpen
+        items={[sampleItem]}
+        selectedCustomer={null}
+        canDiscount
+        onClose={vi.fn()}
+        onOpenCustomerPicker={vi.fn()}
+        onEditItem={vi.fn()}
+        onRemoveItem={vi.fn()}
+        onSaleCompleted={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /Customer:\s*Walk-in/i }),
+    ).toBeInTheDocument();
+
+    const discountInput = screen.getByLabelText("Discount");
+    await user.type(discountInput, "1.234");
+    // Input keeps decimal digits and if invalid triggers describedby alert
+    await user.clear(discountInput);
+    await user.type(discountInput, ".");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/Enter a valid discount/i);
+    expect(discountInput).toHaveAttribute("aria-describedby", alert.id);
+  });
 });
 
