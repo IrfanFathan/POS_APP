@@ -9,6 +9,7 @@ const creditReceipt: SaleReceipt = {
   billNumber: "B-000012",
   storeName: "Malabar Poultry",
   billFooter: "Fresh daily!",
+  whatsappTemplate: "",
   staffName: "Arun",
   customerId: "cust-1",
   customerName: "Rahim Hotel",

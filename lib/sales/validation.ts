@@ -7,6 +7,7 @@ import {
   type PaymentMode,
   type ProductUnit,
 } from "@/lib/format";
+import { renderTemplatePreview } from "@/lib/reports/validation";
 
 export type { PaymentMode };
 export type DiscountMode = "inr" | "pct";
@@ -95,6 +96,7 @@ export type WhatsAppBillInput = {
     quantity: number;
     lineTotalPaise: number;
   }>;
+  whatsappTemplate?: string;
   billFooter: string;
 };
 
@@ -125,6 +127,18 @@ export function buildWhatsAppBillUrl(input: WhatsAppBillInput): string | null {
     if (input.newBalancePaise !== null) {
       lines.push(`Balance due: ${formatPaise(input.newBalancePaise)}`);
     }
+  }
+  const customNote = input.whatsappTemplate?.trim()
+    ? renderTemplatePreview(input.whatsappTemplate, {
+        customer: input.customerName.trim() || "Customer",
+        store: input.storeName.trim() || "our shop",
+        total: formatPaise(input.totalPaise),
+        due: formatPaise(input.duePaise),
+      })
+    : "";
+  if (customNote) {
+    lines.push("");
+    lines.push(customNote);
   }
   if (input.billFooter.trim()) {
     lines.push("");

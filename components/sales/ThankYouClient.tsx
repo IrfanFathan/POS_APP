@@ -31,6 +31,7 @@ export function ThankYouClient({ receipt }: Props) {
         duePaise: receipt.duePaise,
         newBalancePaise: receipt.customerBalancePaise,
         items: receipt.items,
+        whatsappTemplate: receipt.whatsappTemplate,
         billFooter: receipt.billFooter,
       }),
     [receipt],

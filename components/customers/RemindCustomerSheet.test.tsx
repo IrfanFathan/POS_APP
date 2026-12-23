@@ -42,6 +42,32 @@ describe("RemindCustomerSheet", () => {
     );
   });
 
+  it("uses custom store reminder template and bill footer when provided", () => {
+    render(
+      <RemindCustomerSheet
+        isOpen
+        customerName="Rahim Hotel"
+        customerPhone="9847012345"
+        storeName="Malabar Poultry"
+        balancePaise={158950}
+        reminderTemplate="Hi {customer}, please clear {due} due at {store}."
+        billFooter="Thank you for your business!"
+        onClose={vi.fn()}
+      />,
+    );
+
+    const textarea = screen.getByLabelText("Message preview") as HTMLTextAreaElement;
+    expect(textarea.value).toBe(
+      "Hi Rahim Hotel, please clear ₹1,589.50 due at Malabar Poultry.\n\nThank you for your business!",
+    );
+    expect(
+      screen.getByRole("link", { name: /Send on WhatsApp/i }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining(encodeURIComponent("please clear ₹1,589.50 due")),
+    );
+  });
+
   it("disables send button when no phone number is saved", () => {
     render(
       <RemindCustomerSheet

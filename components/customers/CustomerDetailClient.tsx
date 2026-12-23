@@ -479,6 +479,8 @@ export function CustomerDetailClient({
         customerPhone={customer.phone}
         storeName={initialData.storeName}
         balancePaise={balancePaise}
+        reminderTemplate={initialData.whatsappReminderTemplate}
+        billFooter={initialData.billFooter}
         onClose={() => setRemindOpen(false)}
       />
 

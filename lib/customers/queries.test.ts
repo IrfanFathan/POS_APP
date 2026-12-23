@@ -101,14 +101,22 @@ describe("getCustomerDetail", () => {
 
         if (table === "stores") {
           return {
-            select: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({
-                  data: { name: "Malabar Poultry" },
-                  error: null,
+            select: (columns: string) => {
+              selectSpies.push(`stores:${columns}`);
+              return {
+                eq: () => ({
+                  maybeSingle: async () => ({
+                    data: {
+                      name: "Malabar Poultry",
+                      whatsapp_reminder_template:
+                        "Hi {customer}, pay {due} to {store}",
+                      bill_footer: "Fresh daily!",
+                    },
+                    error: null,
+                  }),
                 }),
-              }),
-            }),
+              };
+            },
           };
         }
 
@@ -160,6 +168,18 @@ describe("getCustomerDetail", () => {
     const result = await getCustomerDetail(storeId, customerId);
 
     expect(selectSpies[0]).toContain("sales!ledger_entries_store_sale_fkey(");
+    expect(
+      selectSpies.some(
+        (s) =>
+          s.startsWith("stores:") &&
+          s.includes("whatsapp_reminder_template") &&
+          s.includes("bill_footer"),
+      ),
+    ).toBe(true);
+    expect(result).toMatchObject({
+      whatsappReminderTemplate: "Hi {customer}, pay {due} to {store}",
+      billFooter: "Fresh daily!",
+    });
     expect(result.error).toBeNull();
     expect(result.notFound).toBe(false);
     expect(result.customer?.name).toBe("Rahim Hotel");
@@ -259,14 +279,22 @@ describe("getCustomerDetail", () => {
 
         if (table === "stores") {
           return {
-            select: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({
-                  data: { name: "Malabar Poultry" },
-                  error: null,
+            select: (columns: string) => {
+              selectSpies.push(`stores:${columns}`);
+              return {
+                eq: () => ({
+                  maybeSingle: async () => ({
+                    data: {
+                      name: "Malabar Poultry",
+                      whatsapp_reminder_template:
+                        "Hi {customer}, pay {due} to {store}",
+                      bill_footer: "Fresh daily!",
+                    },
+                    error: null,
+                  }),
                 }),
-              }),
-            }),
+              };
+            },
           };
         }
 

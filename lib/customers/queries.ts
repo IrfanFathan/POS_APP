@@ -50,6 +50,8 @@ export type CustomerDetailData = {
     isActive: boolean;
   } | null;
   storeName: string;
+  whatsappReminderTemplate: string;
+  billFooter: string;
   serverNowIso: string;
   balancePaise: number;
   recomputedBalancePaise: number;
@@ -209,6 +211,8 @@ export async function getCustomerDetail(
     return {
       customer: null,
       storeName: "Chicken Shop POS",
+      whatsappReminderTemplate: "",
+      billFooter: "",
       serverNowIso,
       balancePaise: 0,
       recomputedBalancePaise: 0,
@@ -227,6 +231,8 @@ export async function getCustomerDetail(
     return {
       customer: null,
       storeName: "Chicken Shop POS",
+      whatsappReminderTemplate: "",
+      billFooter: "",
       serverNowIso,
       balancePaise: 0,
       recomputedBalancePaise: 0,
@@ -257,7 +263,11 @@ export async function getCustomerDetail(
       supabase.rpc("get_customer_ledger_summary", {
         p_customer_id: customerId,
       }),
-      supabase.from("stores").select("name").eq("id", storeId).maybeSingle(),
+      supabase
+        .from("stores")
+        .select("name, whatsapp_reminder_template, bill_footer")
+        .eq("id", storeId)
+        .maybeSingle(),
       supabase
         .from("sales")
         .select("id")
@@ -279,6 +289,8 @@ export async function getCustomerDetail(
     return {
       customer: null,
       storeName: "Chicken Shop POS",
+      whatsappReminderTemplate: "",
+      billFooter: "",
       serverNowIso,
       balancePaise: 0,
       recomputedBalancePaise: 0,
@@ -362,7 +374,11 @@ export async function getCustomerDetail(
     };
   });
 
-  const storeRow = storeResult.data as { name: string } | null;
+  const storeRow = storeResult.data as {
+    name: string;
+    whatsapp_reminder_template?: string | null;
+    bill_footer?: string | null;
+  } | null;
   const lastSale = lastSaleResult.data as { id: string } | null;
 
   return {
@@ -374,6 +390,8 @@ export async function getCustomerDetail(
       isActive: cust.is_active,
     },
     storeName: storeRow?.name ?? "Chicken Shop POS",
+    whatsappReminderTemplate: storeRow?.whatsapp_reminder_template ?? "",
+    billFooter: storeRow?.bill_footer ?? "",
     serverNowIso,
     balancePaise: Number.isFinite(rpcBalancePaise)
       ? rpcBalancePaise

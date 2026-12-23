@@ -42,6 +42,7 @@ export type SaleReceipt = {
   billNumber: string;
   storeName: string;
   billFooter: string;
+  whatsappTemplate: string;
   staffName: string;
   customerId: string | null;
   customerName: string;
@@ -207,7 +208,7 @@ export async function getSaleReceiptData(
       .order("created_at", { ascending: true }),
     supabase
       .from("stores")
-      .select("name, bill_footer")
+      .select("name, bill_footer, whatsapp_template")
       .eq("id", storeId)
       .maybeSingle(),
   ]);
@@ -276,7 +277,7 @@ export async function getSaleReceiptData(
   }
 
   const storeRow = storeResult.data as
-    | { name: string; bill_footer: string }
+    | { name: string; bill_footer: string; whatsapp_template: string }
     | null;
 
   return {
@@ -286,6 +287,7 @@ export async function getSaleReceiptData(
       billNumber: formatBillNumber(sale.bill_no),
       storeName: storeRow?.name ?? "Chicken Shop POS",
       billFooter: storeRow?.bill_footer ?? "",
+      whatsappTemplate: storeRow?.whatsapp_template ?? "",
       staffName: staffObj?.name ?? "Staff",
       customerId: sale.customer_id,
       customerName: custObj?.name ?? "Walk-in",

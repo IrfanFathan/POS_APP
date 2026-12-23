@@ -52,5 +52,28 @@ describe("sales validation helpers", () => {
     expect(decodeURIComponent(url!)).toContain("Broiler Chicken (1.25 kg)");
     expect(decodeURIComponent(url!)).toContain("Due this bill: ₹175");
   });
+
+  it("includes custom thank-you WhatsApp template placeholders when configured", () => {
+    const url = buildWhatsAppBillUrl({
+      phone: "9847011223",
+      storeName: "Malabar Poultry",
+      billNumber: "B-000123",
+      customerName: "Rahim Hotel",
+      totalPaise: 27500,
+      paidPaise: 10000,
+      duePaise: 17500,
+      newBalancePaise: 125000,
+      items: [],
+      whatsappTemplate:
+        "നന്ദി {customer}! {store} ബിൽ {total} (ബാക്കി {due}).",
+      billFooter: "Fresh daily!",
+    });
+
+    const decoded = decodeURIComponent(url!);
+    expect(decoded).toContain(
+      "നന്ദി Rahim Hotel! Malabar Poultry ബിൽ ₹275 (ബാക്കി ₹175).",
+    );
+    expect(decoded).toContain("Fresh daily!");
+  });
 });
 

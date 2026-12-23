@@ -101,6 +101,21 @@ describe("customers validation and helpers", () => {
     expect(buildWhatsAppReminderUrl("9847012345", "   ")).toBeNull();
   });
 
+  it("uses custom reminder template and bill footer when balance is due", () => {
+    const msg = buildDefaultReminderMessage({
+      customerName: "Rahim Hotel",
+      storeName: "Malabar Poultry",
+      balancePaise: 158950,
+      reminderTemplate:
+        "നമസ്കാരം {customer}, {store} ബാക്കി {due} ദയവായി അടയ്ക്കുക.",
+      billFooter: "Fresh chicken daily!",
+    });
+
+    expect(msg).toBe(
+      "നമസ്കാരം Rahim Hotel, Malabar Poultry ബാക്കി ₹1,589.50 ദയവായി അടയ്ക്കുക.\n\nFresh chicken daily!",
+    );
+  });
+
   it("formats Indian phones and IST date labels", () => {
     expect(formatDisplayPhone("9847012345")).toBe("+91 98470 12345");
     expect(formatDisplayPhone(null)).toBeNull();

@@ -16,6 +16,8 @@ type Props = {
   customerPhone: string | null;
   storeName: string;
   balancePaise: number;
+  reminderTemplate?: string;
+  billFooter?: string;
   onClose: () => void;
 };
 
@@ -112,6 +114,8 @@ export function RemindCustomerSheet({
   customerPhone,
   storeName,
   balancePaise,
+  reminderTemplate,
+  billFooter,
   onClose,
 }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -119,6 +123,8 @@ export function RemindCustomerSheet({
     customerName,
     storeName,
     balancePaise,
+    reminderTemplate,
+    billFooter,
   });
 
   return (
@@ -130,7 +136,7 @@ export function RemindCustomerSheet({
     >
       {isOpen && (
         <RemindForm
-          key={customerPhone ?? "no-phone"}
+          key={`${customerPhone ?? "no-phone"}:${balancePaise}:${reminderTemplate ?? ""}:${billFooter ?? ""}`}
           customerPhone={customerPhone}
           initialMessage={initialMessage}
           textareaRef={textareaRef}

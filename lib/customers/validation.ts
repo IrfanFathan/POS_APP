@@ -2,12 +2,13 @@ import { z } from "zod";
 import { normalizeIndianPhone } from "@/lib/auth/phone";
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
 import { formatIstTime, formatPaise } from "@/lib/format";
+import { renderTemplatePreview } from "@/lib/reports/validation";
 
 export type LedgerEntryType = "debit" | "payment" | "reversal";
 export type PaymentRecordMode = "cash" | "upi";
 
 export const MAX_PAYMENT_PAISE = 100_000_000;
-export const MAX_REMINDER_MESSAGE_LENGTH = 600;
+export const MAX_REMINDER_MESSAGE_LENGTH = 700;
 export const uuidParamSchema = z.uuid();
 
 export function parsePaymentRupeesToPaise(input: string): number | null {
@@ -101,13 +102,31 @@ export function buildDefaultReminderMessage(params: {
   customerName: string;
   storeName: string;
   balancePaise: number;
+  reminderTemplate?: string;
+  billFooter?: string;
 }): string {
   const name = params.customerName.trim() || "Customer";
   const store = params.storeName.trim() || "our shop";
+  const dueText = formatPaise(Math.abs(params.balancePaise));
+
+  let body: string;
   if (params.balancePaise > 0) {
-    return `Hello ${name}, your pending balance at ${store} is ${formatPaise(params.balancePaise)}. Please pay via UPI or Cash at your convenience. Thank you!`;
+    const customTemplate = params.reminderTemplate?.trim() ?? "";
+    body = customTemplate
+      ? renderTemplatePreview(customTemplate, {
+          customer: name,
+          store,
+          total: dueText,
+          due: dueText,
+        })
+      : `Hello ${name}, your pending balance at ${store} is ${dueText}. Please pay via UPI or Cash at your convenience. Thank you!`;
+  } else {
+    body = `Hello ${name}, thank you for shopping at ${store}. Your account balance is currently ${dueText}${params.balancePaise < 0 ? " advance" : " (paid up)"}.`;
   }
-  return `Hello ${name}, thank you for shopping at ${store}. Your account balance is currently ${formatPaise(Math.abs(params.balancePaise))}${params.balancePaise < 0 ? " advance" : " (paid up)"}.`;
+
+  const footer = params.billFooter?.trim() ?? "";
+  const full = footer ? `${body}\n\n${footer}` : body;
+  return full.slice(0, MAX_REMINDER_MESSAGE_LENGTH);
 }
 
 export function buildWhatsAppReminderUrl(
