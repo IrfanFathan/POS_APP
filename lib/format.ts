@@ -1,4 +1,5 @@
 export type ProductUnit = "kg" | "piece" | "pack";
+export type PaymentMode = "cash" | "upi" | "credit" | "split";
 
 const wholeRupeeFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -58,7 +59,7 @@ export function formatGrams(grams: number): string {
   return `${kgFormatter.format(grams / 1000)} kg`;
 }
 
-export const PAYMENT_MODE_LABELS: Record<string, string> = {
+export const PAYMENT_MODE_LABELS: Readonly<Record<PaymentMode, string>> = {
   cash: "Cash",
   upi: "UPI",
   credit: "Credit",
@@ -74,7 +75,11 @@ const IST_TIME_FORMATTER = new Intl.DateTimeFormat("en-IN", {
 
 /** Format a payment mode code cleanly without CSS capitalize distortion. */
 export function formatPaymentMode(mode: string): string {
-  return PAYMENT_MODE_LABELS[mode.toLowerCase()] ?? mode;
+  return (
+    (PAYMENT_MODE_LABELS as Record<string, string | undefined>)[
+      mode.toLowerCase()
+    ] ?? mode
+  );
 }
 
 /** Format an ISO timestamp in IST with uppercase AM/PM (e.g. "11:05 AM"). */

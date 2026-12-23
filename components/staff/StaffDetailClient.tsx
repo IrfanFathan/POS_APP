@@ -357,11 +357,15 @@ export function StaffDetailClient({ initialMember }: Props) {
         )}
       </section>
 
-      {saveMessage && (
-        <div ref={saveAlertRef} tabIndex={-1} className="focus:outline-none">
-          <Alert variant="success">{saveMessage}</Alert>
-        </div>
-      )}
+      <div
+        ref={saveAlertRef}
+        tabIndex={-1}
+        aria-live="polite"
+        aria-atomic="true"
+        className={cn("focus:outline-none", !saveMessage && "sr-only")}
+      >
+        {saveMessage ? <Alert variant="success">{saveMessage}</Alert> : null}
+      </div>
       {saveError &&
         (canRetrySave ? (
           <ErrorRetry
@@ -543,7 +547,12 @@ export function StaffDetailClient({ initialMember }: Props) {
                     {sale.customerName}
                   </span>
                   <span className="text-body-md text-on-surface-variant tabular-nums">
-                    {formatIstTime(sale.createdAt)} • {formatPaymentMode(sale.paymentMode)}
+                    {[
+                      formatIstTime(sale.createdAt),
+                      formatPaymentMode(sale.paymentMode),
+                    ]
+                      .filter(Boolean)
+                      .join(" • ")}
                   </span>
                 </div>
                 <span className="shrink-0 text-title-md text-on-surface tabular-nums">

@@ -1,9 +1,14 @@
 import { z } from "zod";
 import { normalizeIndianPhone } from "@/lib/auth/phone";
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
-import { formatGrams, formatPaise, type ProductUnit } from "@/lib/format";
+import {
+  formatGrams,
+  formatPaise,
+  type PaymentMode,
+  type ProductUnit,
+} from "@/lib/format";
 
-export type PaymentMode = "cash" | "upi" | "credit" | "split";
+export type { PaymentMode };
 export type DiscountMode = "inr" | "pct";
 
 export const saleItemInputSchema = z.object({
