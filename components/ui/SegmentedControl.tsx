@@ -87,7 +87,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "flex min-h-touch-min min-w-fit flex-auto items-center justify-center gap-xs rounded-button px-md py-sm text-label-lg transition-colors duration-state-change ease-state-change",
+              "flex min-h-touch-min min-w-touch-min flex-auto items-center justify-center gap-xs rounded-button px-md py-sm text-label-lg transition-colors duration-state-change ease-state-change",
               isDisabled
                 ? "bg-surface-container-high text-on-surface-variant border border-outline-variant cursor-not-allowed"
                 : isSelected

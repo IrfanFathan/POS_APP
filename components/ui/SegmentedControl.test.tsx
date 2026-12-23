@@ -28,6 +28,8 @@ describe("SegmentedControl", () => {
     const kgRadio = screen.getByRole("radio", { name: "kg" });
     const gRadio = screen.getByRole("radio", { name: "g" });
 
+    expect(kgRadio.className).toContain("min-w-touch-min");
+    expect(gRadio.className).toContain("min-w-touch-min");
     expect(kgRadio).toHaveAttribute("aria-checked", "true");
     expect(kgRadio).toHaveAttribute("tabindex", "0");
     expect(gRadio).toHaveAttribute("tabindex", "-1");

@@ -449,7 +449,7 @@ export function CartSheet({
                         discountInvalid ? "border-danger" : "border-outline",
                       )}
                     />
-                    <div className="min-w-[100px]">
+                    <div className="min-w-[104px]">
                       <SegmentedControl
                         label="Discount unit"
                         value={discountMode}
