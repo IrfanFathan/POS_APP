@@ -243,7 +243,7 @@ export async function getCustomerDetail(
       supabase
         .from("ledger_entries")
         .select(
-          "id, entry_type, amount_paise, payment_mode, note, created_at, sale_id, staff(name), sales(total_paise, paid_paise, due_paise, voided_at)",
+          "id, entry_type, amount_paise, payment_mode, note, created_at, sale_id, staff(name), sales!ledger_entries_store_sale_fkey(total_paise, paid_paise, due_paise, voided_at)",
         )
         .eq("store_id", storeId)
         .eq("customer_id", customerId)
