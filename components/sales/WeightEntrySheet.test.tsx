@@ -90,5 +90,42 @@ describe("WeightEntrySheet", () => {
     });
     expect(variantsGroup.className).toContain("order-last");
   });
+
+  it("shows Last weight chip when lastQuantity is provided, fills on tap, and never auto-fills or auto-adds", async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+
+    render(
+      <WeightEntrySheet
+        isOpen
+        product={broiler}
+        lastQuantity={1500}
+        onClose={vi.fn()}
+        onConfirm={onConfirm}
+      />,
+    );
+
+    // Must never auto-fill initial display or auto-submit
+    expect(screen.getByTestId("quantity-display")).toHaveTextContent("0");
+    expect(
+      screen.getByRole("button", { name: "Add to cart" }),
+    ).toBeDisabled();
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    const lastChip = screen.getByRole("button", { name: "Last: 1.5 kg" });
+    expect(lastChip).toBeInTheDocument();
+
+    await user.click(lastChip);
+
+    expect(screen.getByTestId("quantity-display")).toHaveTextContent("1.5");
+    expect(screen.getByTestId("line-total")).toHaveTextContent("₹330");
+    expect(
+      screen.getByRole("button", { name: "Add to cart" }),
+    ).toBeEnabled();
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("radio", { name: "g" }));
+    expect(screen.getByTestId("quantity-display")).toHaveTextContent("1500");
+  });
 });
 

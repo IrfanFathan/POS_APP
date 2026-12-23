@@ -30,6 +30,38 @@ type Props = {
   initialRepeatOrder?: RepeatOrderPayload | null;
 };
 
+const LAST_QTY_STORAGE_KEY = "pos_last_qty_v1";
+
+function readStoredLastQuantities(): Record<string, number> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.sessionStorage.getItem(LAST_QTY_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    const result: Record<string, number> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+        result[key] = value;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredLastQuantities(map: Record<string, number>) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(LAST_QTY_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage access errors in restricted modes
+  }
+}
+
 export function SellClient({
   initialCategories,
   initialProducts,
@@ -73,6 +105,10 @@ export function SellClient({
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [failedUrls, setFailedUrls] = useState<Record<string, string>>({});
+  const [lastQuantityByProduct, setLastQuantityByProduct] = useState<Record<
+    string,
+    number
+  > | null>(null);
 
   const customers = useMemo(() => {
     const existingIds = new Set(initialCustomers.map((c) => c.id));
@@ -109,6 +145,16 @@ export function SellClient({
     };
   }, [cartItems]);
 
+  function openWeightSheet(
+    product: SellProduct,
+    editingItem: CartItemDraft | null,
+  ) {
+    // Hydrate from sessionStorage lazily on first client tap to avoid SSR hydration mismatches
+    setLastQuantityByProduct((prev) => prev ?? readStoredLastQuantities());
+    setEditingCartItem(editingItem);
+    setWeightProduct(product);
+  }
+
   function handleConfirmWeightItem(nextItem: CartItemDraft) {
     setCartItems((prev) => {
       const idx = prev.findIndex((item) => item.id === nextItem.id);
@@ -118,6 +164,12 @@ export function SellClient({
         return copy;
       }
       return [...prev, nextItem];
+    });
+    setLastQuantityByProduct((prev) => {
+      const base = prev ?? readStoredLastQuantities();
+      const updated = { ...base, [nextItem.productId]: nextItem.quantity };
+      writeStoredLastQuantities(updated);
+      return updated;
     });
     setWeightProduct(null);
     setEditingCartItem(null);
@@ -138,8 +190,7 @@ export function SellClient({
     setCartOpen(false);
     // Defer opening WeightEntrySheet by one frame so CartSheet focus cleanup finishes first
     requestAnimationFrame(() => {
-      setEditingCartItem(item);
-      setWeightProduct(product);
+      openWeightSheet(product, item);
     });
   }
 
@@ -302,10 +353,7 @@ export function SellClient({
               <button
                 key={product.id}
                 type="button"
-                onClick={() => {
-                  setEditingCartItem(null);
-                  setWeightProduct(product);
-                }}
+                onClick={() => openWeightSheet(product, null)}
                 className="flex h-full min-w-0 flex-col overflow-hidden rounded-card border border-outline-variant bg-surface text-left transition-colors duration-state-change hover:border-primary active:scale-[0.98]"
               >
                 <div className="h-28 w-full shrink-0 overflow-hidden bg-surface-container">
@@ -377,6 +425,11 @@ export function SellClient({
         isOpen={Boolean(weightProduct)}
         product={weightProduct}
         editingItem={editingCartItem}
+        lastQuantity={
+          weightProduct && lastQuantityByProduct
+            ? (lastQuantityByProduct[weightProduct.id] ?? null)
+            : null
+        }
         onClose={() => {
           setWeightProduct(null);
           setEditingCartItem(null);

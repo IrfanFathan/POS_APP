@@ -76,3 +76,68 @@ describe("SellClient repeat last order", () => {
   });
 });
 
+describe("SellClient per-product last weight chip", () => {
+  it("tracks each product's last added weight and offers tap-to-fill without auto-filling or auto-adding", async () => {
+    const user = userEvent.setup();
+    window.sessionStorage.clear();
+
+    render(
+      <SellClient
+        initialCategories={[{ id: "cat-1", name: "Chicken", sortOrder: 0 }]}
+        initialProducts={[
+          {
+            id: "prod-broiler",
+            categoryId: "cat-1",
+            name: "Broiler Chicken",
+            unit: "kg",
+            pricePaise: 22000,
+            variants: [],
+            imageUrl: null,
+          },
+          {
+            id: "prod-legs",
+            categoryId: "cat-1",
+            name: "Chicken Legs",
+            unit: "kg",
+            pricePaise: 26000,
+            variants: [],
+            imageUrl: null,
+          },
+        ]}
+        initialCustomers={[]}
+        initialError={null}
+        canDiscount
+      />,
+    );
+
+    // First time opening Broiler Chicken: no Last chip yet
+    await user.click(screen.getByRole("button", { name: /Broiler Chicken/i }));
+    expect(
+      screen.queryByRole("button", { name: /^Last:/i }),
+    ).not.toBeInTheDocument();
+
+    // Enter 1.5 kg and Add to cart
+    await user.click(screen.getByRole("button", { name: "1" }));
+    await user.click(screen.getByRole("button", { name: "Decimal point" }));
+    await user.click(screen.getByRole("button", { name: "5" }));
+    await user.click(screen.getByRole("button", { name: "Add to cart" }));
+
+    // Re-opening Broiler Chicken shows "Last: 1.5 kg", starts at 0 (no auto-fill), fills only on tap
+    await user.click(screen.getByRole("button", { name: /Broiler Chicken/i }));
+    expect(screen.getByTestId("quantity-display")).toHaveTextContent("0");
+    expect(screen.getByRole("button", { name: "Add to cart" })).toBeDisabled();
+
+    const lastChip = screen.getByRole("button", { name: "Last: 1.5 kg" });
+    await user.click(lastChip);
+    expect(screen.getByTestId("quantity-display")).toHaveTextContent("1.5");
+    expect(screen.getByRole("button", { name: "Add to cart" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Close sheet" }));
+
+    // Different product should NOT show Broiler's last weight
+    await user.click(screen.getByRole("button", { name: /Chicken Legs/i }));
+    expect(
+      screen.queryByRole("button", { name: /^Last:/i }),
+    ).not.toBeInTheDocument();
+  });
+});
+

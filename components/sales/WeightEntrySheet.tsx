@@ -34,6 +34,7 @@ type Props = {
   isOpen: boolean;
   product: SellProduct | null;
   editingItem?: CartItemDraft | null;
+  lastQuantity?: number | null;
   onClose: () => void;
   onConfirm: (item: CartItemDraft) => void;
 };
@@ -73,10 +74,20 @@ function gramsToDisplay(grams: number, weightUnit: WeightUnit): string {
   return `${whole}.${String(rem).padStart(3, "0").replace(/0+$/, "")}`;
 }
 
+function formatLastQuantityLabel(
+  quantity: number,
+  unit: SellProduct["unit"],
+): string {
+  return unit === "kg"
+    ? `Last: ${formatGrams(quantity)}`
+    : `Last: ${quantity} ${unit}`;
+}
+
 export function WeightEntrySheet({
   isOpen,
   product,
   editingItem,
+  lastQuantity = null,
   onClose,
   onConfirm,
 }: Props) {
@@ -86,6 +97,7 @@ export function WeightEntrySheet({
       isOpen={isOpen}
       product={product}
       editingItem={editingItem ?? null}
+      lastQuantity={lastQuantity ?? null}
       onClose={onClose}
       onConfirm={onConfirm}
     />
@@ -96,12 +108,14 @@ function WeightEntrySheetInner({
   isOpen,
   product,
   editingItem,
+  lastQuantity,
   onClose,
   onConfirm,
 }: {
   isOpen: boolean;
   product: SellProduct;
   editingItem: CartItemDraft | null;
+  lastQuantity: number | null;
   onClose: () => void;
   onConfirm: (item: CartItemDraft) => void;
 }) {
@@ -315,51 +329,59 @@ function WeightEntrySheetInner({
         className="flex flex-col gap-1.5 md:grid md:grid-cols-[minmax(0,1fr)_minmax(264px,1.05fr)] md:items-start md:gap-md"
       >
         <div className="contents md:flex md:flex-col md:gap-sm">
-          {/* Quick chips in single compact horizontal row */}
-          {isKg ? (
-            <div
-              role="group"
-              aria-label="Quick weights"
-              className="flex flex-nowrap items-center gap-xs overflow-x-auto pb-0.5 md:flex-wrap md:overflow-visible"
-            >
-              {KG_QUICK_GRAMS.map((grams) => (
-                <Chip
-                  key={grams}
-                  selected={quantityInt === grams}
-                  onClick={() => {
-                    setHasInteracted(true);
-                    setRawValue(gramsToDisplay(grams, weightUnit));
-                  }}
-                  className="shrink-0 whitespace-nowrap px-md tabular-nums"
-                >
-                  {formatGrams(grams)}
-                </Chip>
-              ))}
-            </div>
-          ) : (
-            <div
-              role="group"
-              aria-label="Quick quantities"
-              className="flex flex-nowrap items-center gap-xs overflow-x-auto pb-0.5 md:flex-wrap md:overflow-visible"
-            >
-              {(product.unit === "piece"
-                ? PIECE_QUICK_COUNTS
-                : PACK_QUICK_COUNTS
-              ).map((count) => (
-                <Chip
-                  key={count}
-                  selected={quantityInt === count}
-                  onClick={() => {
-                    setHasInteracted(true);
-                    setRawValue(String(count));
-                  }}
-                  className="shrink-0 whitespace-nowrap px-md tabular-nums"
-                >
-                  {count} {product.unit}
-                </Chip>
-              ))}
-            </div>
-          )}
+          {/* Quick chips in single compact horizontal row (never auto-fills or auto-adds) */}
+          <div
+            role="group"
+            aria-label={isKg ? "Quick weights" : "Quick quantities"}
+            className="flex flex-nowrap items-center gap-xs overflow-x-auto pb-0.5 md:flex-wrap md:overflow-visible"
+          >
+            {lastQuantity != null && lastQuantity > 0 && (
+              <Chip
+                selected={quantityInt === lastQuantity}
+                onClick={() => {
+                  setHasInteracted(true);
+                  setRawValue(
+                    isKg
+                      ? gramsToDisplay(lastQuantity, weightUnit)
+                      : String(lastQuantity),
+                  );
+                }}
+                className="shrink-0 whitespace-nowrap px-md tabular-nums"
+              >
+                {formatLastQuantityLabel(lastQuantity, product.unit)}
+              </Chip>
+            )}
+            {isKg
+              ? KG_QUICK_GRAMS.map((grams) => (
+                  <Chip
+                    key={grams}
+                    selected={quantityInt === grams}
+                    onClick={() => {
+                      setHasInteracted(true);
+                      setRawValue(gramsToDisplay(grams, weightUnit));
+                    }}
+                    className="shrink-0 whitespace-nowrap px-md tabular-nums"
+                  >
+                    {formatGrams(grams)}
+                  </Chip>
+                ))
+              : (product.unit === "piece"
+                  ? PIECE_QUICK_COUNTS
+                  : PACK_QUICK_COUNTS
+                ).map((count) => (
+                  <Chip
+                    key={count}
+                    selected={quantityInt === count}
+                    onClick={() => {
+                      setHasInteracted(true);
+                      setRawValue(String(count));
+                    }}
+                    className="shrink-0 whitespace-nowrap px-md tabular-nums"
+                  >
+                    {count} {product.unit}
+                  </Chip>
+                ))}
+          </div>
 
           {/* Optional product variants — tucked after keypad only on short heights (<=699px) so 12 keys stay visible */}
           {product.variants.length > 0 && (
