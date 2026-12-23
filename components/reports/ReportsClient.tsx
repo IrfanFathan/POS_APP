@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CheckCircle2,
   ChevronRight,
   Download,
   ReceiptText,
@@ -10,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { Chip, EmptyState, ErrorRetry } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { formatGrams, formatPaise } from "@/lib/format";
 import type { SalesReportData } from "@/lib/reports/queries";
 import type { ReportRangeKey } from "@/lib/reports/validation";
@@ -314,27 +316,44 @@ export function ReportsClient({
       )}
 
       {/* Outstanding Debit Card */}
-      <Link
-        href="/customers"
-        className="flex flex-wrap items-center justify-between gap-md rounded-card border border-danger bg-danger-container px-lg py-md text-on-danger-container transition-opacity duration-state-change hover:opacity-95"
-      >
-        <div className="flex min-w-0 items-center gap-md">
-          <Wallet className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <div className="flex min-w-0 flex-col">
-            <span className="text-title-md tabular-nums">
-              {initialReport.outstandingDuePaise > 0
-                ? `${formatPaise(initialReport.outstandingDuePaise)} due`
-                : "No pending customer dues"}
-            </span>
-            <span className="text-body-md tabular-nums">
-              {initialReport.dueCustomerCount > 0
-                ? `From ${initialReport.dueCustomerCount} credit ${initialReport.dueCustomerCount === 1 ? "customer" : "customers"}`
-                : "All customer accounts paid up"}
-            </span>
-          </div>
-        </div>
-        <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
-      </Link>
+      {(() => {
+        const hasDue = initialReport.outstandingDuePaise > 0;
+        return (
+          <Link
+            href="/customers"
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-md rounded-card border px-lg py-md transition-opacity duration-state-change hover:opacity-95",
+              hasDue
+                ? "border-danger bg-danger-container text-on-danger-container"
+                : "border-success bg-success-container text-on-success-container",
+            )}
+          >
+            <div className="flex min-w-0 items-center gap-md">
+              {hasDue ? (
+                <Wallet className="h-6 w-6 shrink-0" aria-hidden="true" />
+              ) : (
+                <CheckCircle2
+                  className="h-6 w-6 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="flex min-w-0 flex-col">
+                <span className="text-title-md tabular-nums">
+                  {hasDue
+                    ? `${formatPaise(initialReport.outstandingDuePaise)} due`
+                    : "No pending customer dues"}
+                </span>
+                <span className="text-body-md tabular-nums">
+                  {initialReport.dueCustomerCount > 0
+                    ? `From ${initialReport.dueCustomerCount} credit ${initialReport.dueCustomerCount === 1 ? "customer" : "customers"}`
+                    : "All customer accounts paid up"}
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+          </Link>
+        );
+      })()}
 
       {/* Empty state for selected range vs charts */}
       {initialReport.totalBills === 0 ? (

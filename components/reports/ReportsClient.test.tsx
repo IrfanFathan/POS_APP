@@ -61,6 +61,43 @@ describe("ReportsClient", () => {
       "href",
       "/api/reports/export?range=today",
     );
+
+    const dueLink = screen.getByRole("link", { name: /₹18,450 due/i });
+    expect(dueLink.className).toContain("bg-danger-container");
+  });
+
+  it("renders non-alarming success styling when outstanding due is zero", () => {
+    render(
+      <ReportsClient
+        range="today"
+        rangeLabel="Today"
+        startDate="2026-12-20"
+        endDate="2026-12-20"
+        selectedStaffId="all"
+        initialReport={{
+          totalBills: 0,
+          voidedBills: 0,
+          totalSalesPaise: 0,
+          cashPaise: 0,
+          upiPaise: 0,
+          splitPaidPaise: 0,
+          creditPaise: 0,
+          outstandingDuePaise: 0,
+          dueCustomerCount: 0,
+          topItems: [],
+          salesByStaff: [],
+          staffOptions: [],
+          error: null,
+        }}
+      />,
+    );
+
+    const zeroDueLink = screen.getByRole("link", {
+      name: /No pending customer dues/i,
+    });
+    expect(zeroDueLink.className).toContain("bg-success-container");
+    expect(zeroDueLink.className).toContain("text-on-success-container");
+    expect(zeroDueLink.className).not.toContain("bg-danger-container");
   });
 });
 
