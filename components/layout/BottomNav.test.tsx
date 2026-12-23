@@ -55,7 +55,8 @@ describe("BottomNav", () => {
     const customersLink = screen.getByRole("link", { name: "Customers" });
     const customersText = screen.getByText("Customers");
     expect(customersLink.className).toContain("px-0.5");
-    expect(customersText.className).toContain("text-[11px]");
+    expect(customersText.className).toContain("text-label-sm");
+    expect(customersText.className).toContain("tracking-normal");
     expect(screen.getByRole("link", { name: "More" })).toHaveAttribute(
       "aria-current",
       "page",

@@ -114,10 +114,8 @@ export function BottomNav({ items }: Props) {
               </span>
               <span
                 className={cn(
-                  "max-w-full truncate",
-                  isDenseTabs
-                    ? "text-[11px] leading-[14px] font-semibold tracking-normal min-[380px]:text-label-sm min-[380px]:tracking-[0.2px]"
-                    : "text-label-sm",
+                  "max-w-full truncate text-label-sm",
+                  isDenseTabs && "tracking-normal min-[380px]:tracking-[0.2px]",
                 )}
               >
                 {item.label}
