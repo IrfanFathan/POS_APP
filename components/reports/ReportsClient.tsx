@@ -253,8 +253,6 @@ export function ReportsClient({
       {/* Total Sales Card */}
       <section
         aria-label="Total sales summary"
-        aria-live="polite"
-        aria-atomic="true"
         className="flex flex-col gap-xs rounded-card border border-outline-variant bg-surface p-lg"
       >
         <div className="flex flex-wrap items-center justify-between gap-xs">
@@ -269,19 +267,21 @@ export function ReportsClient({
             <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
         </div>
-        <p
-          data-testid="reports-total-sales"
-          className="text-display-lg text-on-surface tabular-nums"
-        >
-          {formatPaise(initialReport.totalSalesPaise)}
-        </p>
-        <p className="text-body-md text-on-surface-variant tabular-nums">
-          {initialReport.totalBills}{" "}
-          {initialReport.totalBills === 1 ? "bill" : "bills"}
-          {initialReport.totalBills > 0 && ` • Average ${formatPaise(avgPaise)}`}
-          {initialReport.voidedBills > 0 &&
-            ` • ${initialReport.voidedBills} voided`}
-        </p>
+        <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-xs">
+          <p
+            data-testid="reports-total-sales"
+            className="text-display-lg text-on-surface tabular-nums"
+          >
+            {formatPaise(initialReport.totalSalesPaise)}
+          </p>
+          <p className="text-body-md text-on-surface-variant tabular-nums">
+            {initialReport.totalBills}{" "}
+            {initialReport.totalBills === 1 ? "bill" : "bills"}
+            {initialReport.totalBills > 0 && ` • Average ${formatPaise(avgPaise)}`}
+            {initialReport.voidedBills > 0 &&
+              ` • ${initialReport.voidedBills} voided`}
+          </p>
+        </div>
       </section>
 
       {/* Payment Mode Cards */}
