@@ -126,7 +126,10 @@ export function buildDefaultReminderMessage(params: {
 
   const footer = params.billFooter?.trim() ?? "";
   const full = footer ? `${body}\n\n${footer}` : body;
-  return full.slice(0, MAX_REMINDER_MESSAGE_LENGTH);
+  const codePoints = Array.from(full);
+  return codePoints.length > MAX_REMINDER_MESSAGE_LENGTH
+    ? codePoints.slice(0, MAX_REMINDER_MESSAGE_LENGTH).join("")
+    : full;
 }
 
 export function buildWhatsAppReminderUrl(

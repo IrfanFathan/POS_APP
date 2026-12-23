@@ -78,6 +78,23 @@ describe("ThankYouClient", () => {
     expect(screen.getByText(/Bill B-000012 • 11:05 AM/)).toBeInTheDocument();
   });
 
+  it("includes custom store thank-you WhatsApp template in the bill link when configured", () => {
+    render(
+      <ThankYouClient
+        receipt={{
+          ...creditReceipt,
+          whatsappTemplate: "Thanks {customer} from {store}! Total {total}.",
+        }}
+      />,
+    );
+
+    const waLink = screen.getByRole("link", { name: /Send bill on WhatsApp/i });
+    const href = waLink.getAttribute("href") ?? "";
+    expect(decodeURIComponent(href)).toContain(
+      "Thanks Rahim Hotel from Malabar Poultry! Total ₹739.",
+    );
+  });
+
   it("disables WhatsApp with hint when customer has no phone saved", () => {
     render(
       <ThankYouClient

@@ -84,7 +84,7 @@ export function CustomersListClient({
       {/* Search input + Add customer action */}
       <div className="flex flex-col gap-sm">
         <div className="flex flex-wrap items-center gap-sm">
-          <div className="relative flex min-w-[180px] flex-1 items-center">
+          <div className="relative flex min-w-[min(180px,100%)] flex-1 items-center">
             <label htmlFor={searchId} className="sr-only">
               Search customers by name or phone
             </label>
@@ -200,7 +200,7 @@ export function CustomersListClient({
             const hasAdvance = customer.balancePaise < 0;
             const displayPhone = formatDisplayPhone(customer.phone);
             return (
-              <li key={customer.id} className="overflow-hidden">
+              <li key={customer.id} className="min-w-0">
                 <Link
                   href={`/customers/${customer.id}`}
                   className="flex min-h-16 flex-wrap items-center justify-between gap-sm overflow-hidden rounded-card border border-outline-variant bg-surface p-md transition-colors duration-state-change hover:bg-surface-container active:scale-[0.99]"

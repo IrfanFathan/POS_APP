@@ -114,6 +114,28 @@ describe("customers validation and helpers", () => {
     expect(msg).toBe(
       "നമസ്കാരം Rahim Hotel, Malabar Poultry ബാക്കി ₹1,589.50 ദയവായി അടയ്ക്കുക.\n\nFresh chicken daily!",
     );
+
+    const paidUpWithWhitespace = buildDefaultReminderMessage({
+      customerName: "Fathima Mess",
+      storeName: "Malabar Poultry",
+      balancePaise: 0,
+      reminderTemplate: "   ",
+      billFooter: "Fresh chicken daily!",
+    });
+    expect(paidUpWithWhitespace).toContain("(paid up)");
+    expect(paidUpWithWhitespace).toContain("Fresh chicken daily!");
+
+    // Surrogate-pair safe truncation at MAX_REMINDER_MESSAGE_LENGTH (no lone surrogate crash)
+    const longEmojiTemplate = `${"🙏".repeat(699)}X`;
+    const clamped = buildDefaultReminderMessage({
+      customerName: "Rahim Hotel",
+      storeName: "Malabar Poultry",
+      balancePaise: 50000,
+      reminderTemplate: longEmojiTemplate,
+      billFooter: "Footer",
+    });
+    expect(Array.from(clamped).length).toBe(700);
+    expect(() => buildWhatsAppReminderUrl("9847012345", clamped)).not.toThrow();
   });
 
   it("formats Indian phones and IST date labels", () => {

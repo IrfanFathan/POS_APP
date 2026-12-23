@@ -3,6 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Alert, BottomSheet } from "@/components/ui";
+import { normalizeIndianPhone } from "@/lib/auth/phone";
 import {
   buildDefaultReminderMessage,
   buildWhatsAppReminderUrl,
@@ -36,8 +37,13 @@ function RemindForm({
   const hintId = useId();
   const [message, setMessage] = useState(initialMessage);
   const waUrl = buildWhatsAppReminderUrl(customerPhone, message);
-  const displayPhone = formatDisplayPhone(customerPhone);
-  const disabledReason = !displayPhone
+  const normalizedPhone = customerPhone
+    ? normalizeIndianPhone(customerPhone)
+    : null;
+  const displayPhone = normalizedPhone
+    ? formatDisplayPhone(customerPhone)
+    : null;
+  const disabledReason = !normalizedPhone
     ? "No phone number saved for this customer."
     : message.trim().length === 0
       ? "Enter a message to send."
@@ -119,13 +125,15 @@ export function RemindCustomerSheet({
   onClose,
 }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const initialMessage = buildDefaultReminderMessage({
-    customerName,
-    storeName,
-    balancePaise,
-    reminderTemplate,
-    billFooter,
-  });
+  const initialMessage = isOpen
+    ? buildDefaultReminderMessage({
+        customerName,
+        storeName,
+        balancePaise,
+        reminderTemplate,
+        billFooter,
+      })
+    : "";
 
   return (
     <BottomSheet
@@ -136,7 +144,7 @@ export function RemindCustomerSheet({
     >
       {isOpen && (
         <RemindForm
-          key={`${customerPhone ?? "no-phone"}:${balancePaise}:${reminderTemplate ?? ""}:${billFooter ?? ""}`}
+          key={`${customerName}:${storeName}:${customerPhone ?? "no-phone"}:${balancePaise}:${reminderTemplate ?? ""}:${billFooter ?? ""}`}
           customerPhone={customerPhone}
           initialMessage={initialMessage}
           textareaRef={textareaRef}
