@@ -8,9 +8,11 @@ import { Button } from "./Button";
 function SheetHarness({
   withFooter = true,
   closeOnBackdropClick = true,
+  subtitleClassName,
 }: {
   withFooter?: boolean;
   closeOnBackdropClick?: boolean;
+  subtitleClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -24,6 +26,7 @@ function SheetHarness({
         onClose={() => setOpen(false)}
         title="ബ്രോയിലർ ചിക്കൻ"
         subtitle="₹220/kg"
+        subtitleClassName={subtitleClassName}
         closeOnBackdropClick={closeOnBackdropClick}
         footer={withFooter ? <Button variant="primary">Add to cart</Button> : undefined}
       >
@@ -70,5 +73,20 @@ describe("BottomSheet", () => {
     await user.click(screen.getByRole("button", { name: "Open sheet" }));
     const quickBtn = screen.getByRole("button", { name: "500g" });
     expect(quickBtn.parentElement).toHaveClass("safe-bottom-bar");
+  });
+
+  test("uses text-on-surface-variant subtitle by default and supports subtitleClassName override", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<SheetHarness />);
+
+    await user.click(screen.getByRole("button", { name: "Open sheet" }));
+    const defaultSubtitle = screen.getByText("₹220/kg");
+    expect(defaultSubtitle).toHaveClass("text-on-surface-variant");
+    expect(defaultSubtitle).not.toHaveClass("text-primary");
+
+    rerender(<SheetHarness subtitleClassName="text-primary" />);
+    const primarySubtitle = screen.getByText("₹220/kg");
+    expect(primarySubtitle).toHaveClass("text-primary");
+    expect(primarySubtitle).not.toHaveClass("text-on-surface-variant");
   });
 });

@@ -11,6 +11,7 @@ type Props = {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  subtitleClassName?: string;
   headerExtra?: ReactNode;
   pinnedSubheader?: ReactNode;
   footer?: ReactNode;
@@ -29,6 +30,7 @@ export function BottomSheet({
   onClose,
   title,
   subtitle,
+  subtitleClassName,
   headerExtra,
   pinnedSubheader,
   footer,
@@ -122,8 +124,9 @@ export function BottomSheet({
                 {subtitle && (
                   <p
                     className={cn(
-                      "text-label-md text-primary tabular-nums malayalam-text",
+                      "text-label-md tabular-nums malayalam-text",
                       compact ? "break-words" : "truncate",
+                      subtitleClassName || "text-on-surface-variant",
                     )}
                   >
                     {subtitle}

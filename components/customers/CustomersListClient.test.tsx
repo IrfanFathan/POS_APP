@@ -87,5 +87,33 @@ describe("CustomersListClient", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
+
+  it("exposes aria-label='Add customer' on header Add button and clips Malayalam avatars", async () => {
+    const user = userEvent.setup();
+    render(
+      <CustomersListClient
+        initialCustomers={[
+          {
+            id: "c-ml",
+            name: "രാജേഷ് ഹോട്ടൽ",
+            phone: "9847011223",
+            notes: "",
+            balancePaise: 50000,
+          },
+        ]}
+        initialError={null}
+      />,
+    );
+
+    const avatar = screen.getByText("രാ");
+    expect(avatar).toHaveClass("h-11", "w-11", "rounded-full", "overflow-hidden");
+
+    const addButton = screen.getByRole("button", { name: "Add customer" });
+    expect(addButton).toHaveTextContent("Add");
+    await user.click(addButton);
+    expect(
+      screen.getByRole("dialog", { name: "Add customer" }),
+    ).toBeInTheDocument();
+  });
 });
 

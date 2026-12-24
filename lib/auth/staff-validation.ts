@@ -125,6 +125,8 @@ function getGraphemes(text: string): string[] {
   return Array.from(text);
 }
 
+const NON_LATIN_CHAR_PATTERN = /[\u0D00-\u0D7F]|[^\u0000-\u024F]/;
+
 export function getStaffInitials(name: string): string {
   const [first, second] = name
     .trim()
@@ -133,9 +135,22 @@ export function getStaffInitials(name: string): string {
 
   if (!first) return "ST";
   const firstGraphemes = getGraphemes(first);
+  const firstChar = firstGraphemes[0] ?? "";
+
   if (!second) {
+    if (NON_LATIN_CHAR_PATTERN.test(first)) {
+      return firstChar.toUpperCase();
+    }
     return firstGraphemes.slice(0, 2).join("").toUpperCase();
   }
+
+  if (
+    NON_LATIN_CHAR_PATTERN.test(first) ||
+    NON_LATIN_CHAR_PATTERN.test(second)
+  ) {
+    return firstChar.toUpperCase();
+  }
+
   const secondGraphemes = getGraphemes(second);
-  return `${firstGraphemes[0] ?? ""}${secondGraphemes[0] ?? ""}`.toUpperCase();
+  return `${firstChar}${secondGraphemes[0] ?? ""}`.toUpperCase();
 }

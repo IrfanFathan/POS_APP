@@ -105,6 +105,7 @@ export function CustomersListClient({
           <Button
             type="button"
             variant="primary"
+            aria-label="Add customer"
             leftIcon={<UserPlus className="h-5 w-5" aria-hidden="true" />}
             onClick={() => setAddOpen(true)}
             className="shrink-0"
@@ -209,7 +210,7 @@ export function CustomersListClient({
                     <div
                       aria-hidden="true"
                       className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-title-md",
+                        "flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-title-md",
                         hasDue
                           ? "bg-primary-container text-on-primary-container"
                           : "bg-surface-container text-on-surface-variant",

@@ -42,5 +42,54 @@ describe("Switch", () => {
     await user.click(toggle);
     expect(onCheckedChange).not.toHaveBeenCalled();
   });
+
+  test("visually distinguishes checked+disabled state from unchecked+disabled while keeping track size", () => {
+    const { rerender } = render(
+      <Switch
+        label="Edit prices"
+        checked={true}
+        disabled
+        onCheckedChange={vi.fn()}
+      />,
+    );
+
+    const lockedOnToggle = screen.getByRole("switch", { name: "Edit prices" });
+    const lockedOnTrack = lockedOnToggle.firstElementChild as HTMLElement;
+    expect(lockedOnTrack).toHaveClass("h-7", "w-12", "bg-success-container", "border-success");
+    expect(lockedOnTrack.querySelector("svg")).toBeInTheDocument();
+
+    rerender(
+      <Switch
+        label="Edit prices"
+        checked={false}
+        disabled
+        onCheckedChange={vi.fn()}
+      />,
+    );
+
+    const lockedOffTrack = screen.getByRole("switch", { name: "Edit prices" })
+      .firstElementChild as HTMLElement;
+    expect(lockedOffTrack).toHaveClass(
+      "h-7",
+      "w-12",
+      "bg-surface-container-high",
+      "border-outline-variant",
+    );
+    expect(lockedOffTrack).not.toHaveClass("bg-success-container");
+    expect(lockedOffTrack.querySelector("svg")).not.toBeInTheDocument();
+
+    rerender(
+      <Switch
+        label="Edit prices"
+        checked={true}
+        onCheckedChange={vi.fn()}
+      />,
+    );
+
+    const enabledOnTrack = screen.getByRole("switch", { name: "Edit prices" })
+      .firstElementChild as HTMLElement;
+    expect(enabledOnTrack).toHaveClass("h-7", "w-12", "bg-success", "border-success");
+    expect(enabledOnTrack.querySelector("svg")).not.toBeInTheDocument();
+  });
 });
 

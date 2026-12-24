@@ -73,6 +73,10 @@ describe("staff-validation", () => {
     expect(getStaffInitials("Rasheed K")).toBe("RK");
     expect(getStaffInitials("Arun")).toBe("AR");
     expect(getStaffInitials("   ")).toBe("ST");
+    expect(getStaffInitials("രാജേഷ് ഹോട്ടൽ")).toBe("രാ");
+    expect(getStaffInitials("ബ്രോയിലർ")).toBe("ബ്രോ");
+    expect(getStaffInitials("അമീൻ Owner")).toBe("അ");
+    expect(getStaffInitials("Hotel രാജേഷ്")).toBe("H");
   });
 });
 

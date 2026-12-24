@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertCircle, Store } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Alert,
+  BrandMark,
   Button,
   ErrorRetry,
   NumberPad,
@@ -31,7 +32,7 @@ function PinIndicator({
   errorMessage?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-xs">
+    <div className="flex flex-col items-center gap-0.5 sm:gap-xs">
       <span className="text-label-md text-on-surface-variant">
         Enter 4-digit PIN
       </span>
@@ -39,7 +40,7 @@ function PinIndicator({
       <div
         role="group"
         aria-label="4-digit PIN dots"
-        className="flex items-center gap-lg py-xs"
+        className="flex items-center gap-lg py-0.5 sm:py-xs"
       >
         {PIN_SLOTS.map((slot) => (
           <span
@@ -176,13 +177,13 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-background px-lg py-lg safe-bottom-bar">
-      <header className="flex flex-col items-center gap-xs pt-sm text-center">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between gap-xs bg-background px-lg pt-sm safe-bottom-bar sm:gap-0 sm:py-lg">
+      <header className="flex flex-col items-center gap-0.5 text-center sm:gap-xs sm:pt-sm">
         <div
           className="flex h-16 w-16 items-center justify-center rounded-card bg-primary text-on-primary shadow-sm"
           aria-hidden="true"
         >
-          <Store className="h-9 w-9" />
+          <BrandMark variant="mono" className="h-10 w-10" />
         </div>
         <h1 className="text-headline-md text-on-surface">Chicken Shop POS</h1>
         <p className="text-body-md text-on-surface-variant">
@@ -190,7 +191,7 @@ export function LoginForm() {
         </p>
       </header>
 
-      <main className="my-md flex flex-col gap-md">
+      <main className="my-0 flex flex-col gap-sm sm:my-md sm:gap-md">
         {errorState.kind === "network" && (
           <ErrorRetry
             message={errorState.message}
@@ -205,7 +206,7 @@ export function LoginForm() {
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-md">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-sm sm:gap-md">
           <TextField
             name="phone"
             label="Phone number"
@@ -234,10 +235,12 @@ export function LoginForm() {
           <NumberPad
             label="PIN keypad"
             leftKey="clear"
+            compact
             disabled={isSubmitting}
             onDigit={handleDigit}
             onClear={handleClear}
             onBackspace={handleBackspace}
+            className="[@media(max-height:700px)]:[&_button]:min-h-[52px]"
           />
 
           <Button
@@ -253,8 +256,10 @@ export function LoginForm() {
         </form>
       </main>
 
-      <footer className="flex flex-col items-center gap-xs pb-xs text-center">
-        <p className="text-label-md text-primary">Forgot PIN? Ask the owner</p>
+      <footer className="flex flex-col items-center gap-0 text-center sm:gap-xs sm:pb-xs">
+        <p className="text-label-md text-on-surface-variant">
+          Forgot PIN? Ask the owner
+        </p>
         <Link
           href="/signup"
           className="inline-flex min-h-touch-min items-center px-md text-body-md text-on-surface-variant underline hover:text-on-surface"

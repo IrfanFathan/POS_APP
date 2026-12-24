@@ -167,4 +167,19 @@ describe("LoginForm", () => {
       expect(mockRefresh).toHaveBeenCalled();
     });
   });
+
+  test("renders neutral Forgot PIN helper copy and compact keypad spacing", () => {
+    render(<LoginForm />);
+
+    const forgotPin = screen.getByText("Forgot PIN? Ask the owner");
+    expect(forgotPin).toHaveClass("text-on-surface-variant");
+    expect(forgotPin).not.toHaveClass("text-primary");
+
+    expect(
+      screen.getByRole("link", { name: "New store? Set up owner account" }),
+    ).toHaveAttribute("href", "/signup");
+
+    const keypad = screen.getByRole("group", { name: "PIN keypad" });
+    expect(keypad).toHaveClass("gap-xs");
+  });
 });
