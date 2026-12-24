@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
 import { SellClient } from "./SellClient";
 
 vi.mock("next/navigation", () => ({
@@ -149,6 +150,112 @@ describe("SellClient per-product last weight chip", () => {
     expect(
       screen.queryByRole("button", { name: /^Last:/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("SellClient mobile polish and placeholder rendering", () => {
+  it("renders single-line horizontally scrollable category chips on mobile and compact Walk-in bar spacing", async () => {
+    const user = userEvent.setup();
+    render(
+      <SellClient
+        initialCategories={[
+          { id: "cat-1", name: "Chicken", sortOrder: 0 },
+          { id: "cat-2", name: "Eggs", sortOrder: 1 },
+        ]}
+        initialProducts={[
+          {
+            id: "prod-1",
+            categoryId: "cat-1",
+            name: "Broiler Chicken",
+            unit: "kg",
+            pricePaise: 22000,
+            variants: [],
+            imageUrl: null,
+          },
+          {
+            id: "prod-2",
+            categoryId: "cat-2",
+            name: "Farm Eggs",
+            unit: "piece",
+            pricePaise: 700,
+            variants: [],
+            imageUrl: null,
+          },
+        ]}
+        initialCustomers={[]}
+        initialError={null}
+        canDiscount
+      />,
+    );
+
+    const categoryGroup = screen.getByRole("group", {
+      name: "Product categories",
+    });
+    expect(categoryGroup.className).toContain("flex-nowrap");
+    expect(categoryGroup.className).toContain("overflow-x-auto");
+    expect(categoryGroup.className).toContain("min-[400px]:flex-wrap");
+
+    const allChip = screen.getByRole("button", { name: "All" });
+    expect(allChip.className).toContain("shrink-0");
+    expect(allChip.className).toContain("whitespace-nowrap");
+
+    const walkInBtn = screen.getByRole("button", { name: /Walk-in/i });
+    expect(walkInBtn.className).toContain("min-h-touch-min");
+
+    await user.click(screen.getByRole("button", { name: "Eggs" }));
+    expect(screen.getByText("Farm Eggs")).toBeInTheDocument();
+    expect(screen.queryByText("Broiler Chicken")).not.toBeInTheDocument();
+  });
+
+  it("renders placeholder images with object-contain p-sm and real product photos with object-cover", () => {
+    const { container } = render(
+      <SellClient
+        initialCategories={[{ id: "cat-1", name: "Chicken", sortOrder: 0 }]}
+        initialProducts={[
+          {
+            id: "prod-no-img",
+            categoryId: "cat-1",
+            name: "No Photo Bird",
+            unit: "kg",
+            pricePaise: 22000,
+            variants: [],
+            imageUrl: null,
+          },
+          {
+            id: "prod-with-img",
+            categoryId: "cat-1",
+            name: "Photo Bird",
+            unit: "kg",
+            pricePaise: 25000,
+            variants: [],
+            imageUrl: "https://example.com/bird.webp",
+          },
+        ]}
+        initialCustomers={[]}
+        initialError={null}
+        canDiscount
+      />,
+    );
+
+    const imgs = Array.from(container.querySelectorAll("img"));
+    expect(imgs).toHaveLength(2);
+
+    const placeholderImg = imgs[0]!;
+    expect(placeholderImg.getAttribute("src")).toBe(PRODUCT_IMAGE_PLACEHOLDER);
+    expect(placeholderImg.className).toContain("object-contain");
+    expect(placeholderImg.className).toContain("p-sm");
+    expect(placeholderImg.className).not.toContain("object-cover");
+
+    const realImg = imgs[1]!;
+    expect(realImg.getAttribute("src")).toBe("https://example.com/bird.webp");
+    expect(realImg.className).toContain("object-cover");
+    expect(realImg.className).not.toContain("object-contain");
+
+    // Broken product photo falls back to placeholder with object-contain p-sm
+    fireEvent.error(realImg);
+    expect(realImg.getAttribute("src")).toBe(PRODUCT_IMAGE_PLACEHOLDER);
+    expect(realImg.className).toContain("object-contain");
+    expect(realImg.className).toContain("p-sm");
   });
 });
 

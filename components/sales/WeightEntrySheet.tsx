@@ -10,6 +10,7 @@ import {
   SegmentedControl,
 } from "@/components/ui";
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
+import { cn } from "@/lib/cn";
 import {
   computeLineTotalPaise,
   formatGrams,
@@ -146,10 +147,10 @@ function WeightEntrySheetInner({
   const isEmpty = quantityInt <= 0;
   // Avoid flashing an error mid-entry when user types "0" on the way to "0.5"
   const showEmptyError = hasInteracted && rawValue === "" && isEmpty;
-  const imgSrc =
-    product.imageUrl && failedUrl !== product.imageUrl
-      ? product.imageUrl
-      : PRODUCT_IMAGE_PLACEHOLDER;
+  const hasValidImg = Boolean(
+    product.imageUrl && failedUrl !== product.imageUrl,
+  );
+  const imgSrc = hasValidImg ? product.imageUrl! : PRODUCT_IMAGE_PLACEHOLDER;
 
   function handleDigit(digit: string) {
     setHasInteracted(true);
@@ -228,6 +229,7 @@ function WeightEntrySheetInner({
       size="lg"
       title={product.name}
       subtitle={formatRate(product.pricePaise, product.unit)}
+      subtitleClassName="text-primary"
       headerExtra={
         <img
           src={imgSrc}
@@ -237,7 +239,10 @@ function WeightEntrySheetInner({
           onError={() => {
             if (product.imageUrl) setFailedUrl(product.imageUrl);
           }}
-          className="h-10 w-10 shrink-0 rounded-button border border-outline-variant bg-surface-container object-cover"
+          className={cn(
+            "h-10 w-10 shrink-0 rounded-button border border-outline-variant bg-surface-container",
+            hasValidImg ? "object-cover" : "object-contain p-1",
+          )}
         />
       }
       pinnedSubheader={
@@ -259,16 +264,30 @@ function WeightEntrySheetInner({
           </div>
 
           {isKg && (
-            <div className="min-w-[116px]">
-              <SegmentedControl
-                label="Weight unit"
-                value={weightUnit}
-                onChange={handleWeightUnitSwitch}
-                options={[
-                  { value: "kg", label: "kg" },
-                  { value: "g", label: "g" },
-                ]}
-              />
+            <div className="flex shrink-0 items-center gap-xs">
+              <button
+                type="button"
+                aria-label="Clear weight"
+                disabled={rawValue === ""}
+                onClick={() => {
+                  setHasInteracted(true);
+                  setRawValue("");
+                }}
+                className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface px-sm text-label-md text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container active:scale-[0.98] disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:active:scale-100"
+              >
+                Clear
+              </button>
+              <div className="min-w-[116px]">
+                <SegmentedControl
+                  label="Weight unit"
+                  value={weightUnit}
+                  onChange={handleWeightUnitSwitch}
+                  options={[
+                    { value: "kg", label: "kg" },
+                    { value: "g", label: "g" },
+                  ]}
+                />
+              </div>
             </div>
           )}
         </div>

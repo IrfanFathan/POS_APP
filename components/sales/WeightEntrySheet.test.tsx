@@ -149,5 +149,41 @@ describe("WeightEntrySheet", () => {
       screen.queryByRole("button", { name: /^Last:/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("shows Enter a weight only once in both initial and cleared error states and clears via readout Clear button", async () => {
+    const user = userEvent.setup();
+    render(
+      <WeightEntrySheet
+        isOpen
+        product={broiler}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    // Initial state: neutral hint once, no alert yet, Clear disabled while empty
+    expect(screen.getAllByText("Enter a weight")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const clearBtn = screen.getByRole("button", { name: "Clear weight" });
+    expect(clearBtn).toBeDisabled();
+    expect(clearBtn.className).toContain("min-h-touch-min");
+    expect(clearBtn.className).toContain("min-w-touch-min");
+
+    // Enter 1.25 kg -> Clear becomes enabled and clears in one tap
+    await user.click(screen.getByRole("button", { name: "1" }));
+    await user.click(screen.getByRole("button", { name: "Decimal point" }));
+    await user.click(screen.getByRole("button", { name: "2" }));
+    await user.click(screen.getByRole("button", { name: "5" }));
+    expect(clearBtn).toBeEnabled();
+
+    await user.click(clearBtn);
+
+    expect(screen.getByTestId("quantity-display")).toHaveTextContent("0");
+    expect(
+      screen.getByRole("button", { name: "Add to cart" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a weight");
+    expect(screen.getAllByText("Enter a weight")).toHaveLength(1);
+  });
 });
 

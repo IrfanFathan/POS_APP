@@ -183,6 +183,9 @@ export function CustomerPickerSheet({
               setNewName(event.target.value);
               if (nameError) setNameError(null);
             }}
+            maxLength={80}
+            autoComplete="name"
+            required
             disabled={creating}
           />
 
@@ -192,13 +195,16 @@ export function CustomerPickerSheet({
             name="customerPhone"
             type="tel"
             inputMode="tel"
-            placeholder="98470 00000"
+            placeholder="e.g. 98470 12345"
             value={newPhone}
             error={phoneError ?? undefined}
             onChange={(event) => {
               setNewPhone(event.target.value);
               if (phoneError) setPhoneError(null);
             }}
+            maxLength={24}
+            autoComplete="tel"
+            hint="Used for WhatsApp bill and balance reminders."
             disabled={creating}
           />
 
@@ -232,7 +238,7 @@ export function CustomerPickerSheet({
                 Search customer by name or phone
               </label>
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
                 aria-hidden="true"
               />
               <input
@@ -241,8 +247,8 @@ export function CustomerPickerSheet({
                 inputMode="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search name or phone"
-                className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-10 pr-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
+                placeholder="Search name / phone"
+                className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-9 pr-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
               />
             </div>
             <Button

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { Alert, Button, Chip, EmptyState, ErrorRetry } from "@/components/ui";
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
+import { cn } from "@/lib/cn";
 import type { RepeatOrderPayload } from "@/lib/customers/queries";
 import {
   computeLineTotalPaise,
@@ -240,7 +241,7 @@ export function SellClient({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-md pb-36">
+    <div className="-mt-xs flex flex-1 flex-col gap-sm pb-36 sm:mt-0 sm:gap-md">
       {/* Repeat order price-change / skipped-item notice */}
       {showRepeatNotice && (
         <Alert
@@ -292,52 +293,55 @@ export function SellClient({
         </Alert>
       )}
 
-      {/* Walk-in / Customer selector strip */}
-      <div className="flex flex-wrap items-center justify-between gap-sm">
-        <button
-          ref={customerBtnRef}
-          type="button"
-          onClick={() => setCustomerPickerOpen(true)}
-          className="inline-flex min-h-touch-min max-w-full items-center gap-xs rounded-chip border border-outline bg-surface px-md py-xs text-label-md text-on-surface hover:bg-surface-container"
-        >
-          <User className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="truncate malayalam-text">
-            {selectedCustomer ? selectedCustomer.name : "Walk-in"}
-          </span>
-          {selectedCustomer && selectedCustomer.balancePaise > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-xs rounded-chip bg-danger-container px-xs py-0.5 text-label-sm text-on-danger-container tabular-nums">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{formatPaise(selectedCustomer.balancePaise)} due</span>
-            </span>
-          )}
-          <ChevronDown
-            className="h-4 w-4 shrink-0 text-on-surface-variant"
-            aria-hidden="true"
-          />
-        </button>
-      </div>
-
-      {/* Category filter chips */}
-      <div
-        role="group"
-        aria-label="Product categories"
-        className="flex flex-wrap items-center gap-sm"
-      >
-        <Chip
-          selected={selectedCategory === "all"}
-          onClick={() => setSelectedCategory("all")}
-        >
-          All
-        </Chip>
-        {initialCategories.map((cat) => (
-          <Chip
-            key={cat.id}
-            selected={selectedCategory === cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
+      {/* Walk-in / Customer selector strip + Category filter chips */}
+      <div className="flex flex-col gap-xs sm:gap-sm">
+        <div className="flex flex-wrap items-center justify-between gap-xs">
+          <button
+            ref={customerBtnRef}
+            type="button"
+            onClick={() => setCustomerPickerOpen(true)}
+            className="inline-flex min-h-touch-min max-w-full items-center gap-xs rounded-chip border border-outline bg-surface px-md py-xs text-label-md text-on-surface hover:bg-surface-container"
           >
-            {cat.name}
+            <User className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate malayalam-text">
+              {selectedCustomer ? selectedCustomer.name : "Walk-in"}
+            </span>
+            {selectedCustomer && selectedCustomer.balancePaise > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-xs rounded-chip bg-danger-container px-xs py-0.5 text-label-sm text-on-danger-container tabular-nums">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{formatPaise(selectedCustomer.balancePaise)} due</span>
+              </span>
+            )}
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-on-surface-variant"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Product categories"
+          className="-mx-lg flex flex-nowrap items-center gap-xs overflow-x-auto px-lg py-0.5 min-[400px]:mx-0 min-[400px]:flex-wrap min-[400px]:gap-sm min-[400px]:overflow-visible min-[400px]:px-0 min-[400px]:py-0"
+        >
+          <Chip
+            selected={selectedCategory === "all"}
+            onClick={() => setSelectedCategory("all")}
+            className="shrink-0 whitespace-nowrap"
+          >
+            All
           </Chip>
-        ))}
+          {initialCategories.map((cat) => (
+            <Chip
+              key={cat.id}
+              selected={selectedCategory === cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className="shrink-0 whitespace-nowrap"
+            >
+              {cat.name}
+            </Chip>
+          ))}
+        </div>
       </div>
 
       <p aria-live="polite" className="sr-only">
@@ -383,7 +387,10 @@ export function SellClient({
                         }));
                       }
                     }}
-                    className="h-full w-full object-cover"
+                    className={cn(
+                      "h-full w-full",
+                      hasValidImg ? "object-cover" : "object-contain p-sm",
+                    )}
                   />
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-xs p-md">
