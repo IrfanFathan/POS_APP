@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "@fontsource/noto-sans-malayalam/400.css";
 import "@fontsource/noto-sans-malayalam/600.css";
 import "@fontsource/noto-sans-malayalam/700.css";
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({
     <html lang="en-IN">
       <body className="min-h-dvh bg-background font-sans text-on-background antialiased">
         {children}
+        <Analytics />
       </body>
     </html>
   );
