@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getBottomNavItems, type ActiveStaff } from "@/lib/auth/permissions";
-import { getStaffInitials } from "@/lib/auth/staff-validation";
 import { cn } from "@/lib/cn";
 import { BottomNav } from "./BottomNav";
 
@@ -30,7 +29,6 @@ export function AppShell({
   children,
 }: Props) {
   const navItems = getBottomNavItems(staff);
-  const staffInitials = getStaffInitials(staff.name);
 
   return (
     <div
@@ -64,22 +62,14 @@ export function AppShell({
           {headerRight}
           <Link
             href="/profile"
-            aria-label={`Profile (${staff.name})`}
-            className="inline-flex min-h-touch-min min-w-touch-min max-w-[10.5rem] items-center justify-center gap-xs rounded-button px-xs hover:opacity-90"
+            className="inline-flex min-h-touch-min min-w-touch-min max-w-[7rem] items-center justify-center gap-xs rounded-button px-xs hover:opacity-90 sm:max-w-[11rem]"
           >
+            <span className="sr-only">Profile (</span>
             <UserCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span
-              aria-hidden="true"
-              className="inline-flex h-6 min-w-[1.5rem] max-w-[2.75rem] shrink-0 items-center justify-center overflow-hidden rounded-chip bg-on-primary/20 px-xs text-label-sm font-semibold text-on-primary sm:hidden"
-            >
-              {staffInitials}
-            </span>
-            <span
-              aria-hidden="true"
-              className="hidden truncate text-label-md font-semibold text-on-primary malayalam-text sm:inline"
-            >
+            <span className="truncate rounded-chip bg-on-primary/20 px-sm py-0.5 text-label-sm font-semibold text-on-primary malayalam-text sm:bg-transparent sm:px-0 sm:py-0 sm:text-label-md">
               {staff.name}
             </span>
+            <span className="sr-only">)</span>
           </Link>
         </div>
       </header>
