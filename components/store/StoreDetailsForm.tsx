@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle, Check, Store } from "lucide-react";
+import { AlertCircle, Check, ChevronRight, MessageCircle, Store } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Alert, Button, ErrorRetry, TextField } from "@/components/ui";
@@ -129,7 +130,7 @@ export function StoreDetailsForm({ initialStore }: Props) {
       return;
     }
     if (trimmedFooter.length > 160) {
-      setFooterError("Bill footer text is too long (max 160 characters).");
+      setFooterError("Bill footer note is too long (max 160 characters).");
       footerInputRef.current?.focus();
       return;
     }
@@ -182,9 +183,9 @@ export function StoreDetailsForm({ initialStore }: Props) {
         event.preventDefault();
         void handleSubmit();
       }}
-      className="flex flex-col gap-md"
+      className="mx-auto flex w-full max-w-2xl flex-col gap-md"
     >
-      {/* Shop Logo placeholder — upload pipeline arrives in Phase 3 */}
+      {/* Shop Logo placeholder — logo upload is planned for a future update */}
       <section className="flex flex-wrap items-center gap-md rounded-card border border-outline-variant bg-surface p-md">
         <div
           aria-hidden="true"
@@ -197,7 +198,8 @@ export function StoreDetailsForm({ initialStore }: Props) {
             {store.name}
           </h2>
           <p className="text-body-md text-on-surface-variant">
-            Logo upload will be available in Catalog setup.
+            Shop logo upload is coming in a future update. Your store details
+            below appear on bills.
           </p>
         </div>
       </section>
@@ -296,10 +298,10 @@ export function StoreDetailsForm({ initialStore }: Props) {
 
         <TextField
           ref={footerInputRef}
-          label="Bill footer text"
+          label="Bill footer note"
           name="billFooter"
           placeholder="Thank you for your business!"
-          hint="Shown at the bottom of bills and WhatsApp receipts"
+          hint="Shown at the bottom of bills and WhatsApp receipts."
           value={billFooter}
           error={footerError ?? undefined}
           onChange={(event) => {
@@ -310,6 +312,27 @@ export function StoreDetailsForm({ initialStore }: Props) {
           disabled={saving}
         />
       </section>
+
+      <Link
+        href="/more/whatsapp"
+        className="flex min-h-touch-min items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface px-md py-sm text-primary hover:bg-surface-container"
+      >
+        <span className="flex min-w-0 items-center gap-sm">
+          <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-title-md text-on-surface">
+              WhatsApp &amp; bill settings
+            </span>
+            <span className="text-body-md text-on-surface-variant">
+              Customize message templates and bill footer note
+            </span>
+          </span>
+        </span>
+        <ChevronRight
+          className="h-5 w-5 shrink-0 text-on-surface-variant"
+          aria-hidden="true"
+        />
+      </Link>
 
       <Button
         type="submit"

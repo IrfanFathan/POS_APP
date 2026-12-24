@@ -54,6 +54,10 @@ describe("ProductImagePicker", () => {
       "src",
       PRODUCT_IMAGE_PLACEHOLDER,
     );
+    expect(
+      screen.getByText("Resized automatically for fast loading"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/400px WebP/i)).not.toBeInTheDocument();
 
     const fileInput = screen.getByLabelText("Choose product photo from gallery");
     const rawFile = new File(["raw"], "chicken.jpg", { type: "image/jpeg" });

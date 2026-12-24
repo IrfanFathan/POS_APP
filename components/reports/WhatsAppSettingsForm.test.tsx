@@ -21,7 +21,7 @@ describe("WhatsAppSettingsForm", () => {
       }),
     );
 
-    render(
+    const { container } = render(
       <WhatsAppSettingsForm
         initialData={{
           storeName: "Malabar Poultry",
@@ -33,6 +33,9 @@ describe("WhatsAppSettingsForm", () => {
         }}
       />,
     );
+
+    const form = container.querySelector("form");
+    expect(form).toHaveClass("max-w-2xl", "mx-auto", "w-full");
 
     expect(screen.getByTestId("thanks-preview")).toHaveTextContent(
       "Hi Rahim Hotel total ₹850",

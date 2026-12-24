@@ -25,8 +25,24 @@ describe("StoreDetailsForm", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps Save disabled with hint until fields change", () => {
-    render(<StoreDetailsForm initialStore={initialStore} />);
+  it("keeps Save disabled with hint until fields change, uses accurate copy, cross-links WhatsApp settings, and constrains tablet width", () => {
+    const { container } = render(<StoreDetailsForm initialStore={initialStore} />);
+
+    const form = container.querySelector("form");
+    expect(form).toHaveClass("max-w-2xl", "mx-auto", "w-full");
+
+    expect(
+      screen.queryByText(/Catalog setup/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Shop logo upload is coming in a future update/i),
+    ).toBeInTheDocument();
+
+    expect(screen.getByLabelText("Bill footer note")).toBeInTheDocument();
+    const whatsappLink = screen.getByRole("link", {
+      name: /WhatsApp & bill settings/i,
+    });
+    expect(whatsappLink).toHaveAttribute("href", "/more/whatsapp");
 
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByText("Make a change to save")).toBeInTheDocument();

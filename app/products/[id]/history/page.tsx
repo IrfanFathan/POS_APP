@@ -135,7 +135,7 @@ export default async function PriceHistoryPage({
         />
       ) : (
         <ul className="flex flex-col gap-sm">
-          {entries.map((entry, idx) => {
+          {entries.map((entry) => {
             const { date, time } = formatIstDateTime(entry.createdAt);
             const roleLabel = entry.changedByRole
               ? ` (${entry.changedByRole.charAt(0).toUpperCase()}${entry.changedByRole.slice(1)})`
@@ -159,7 +159,7 @@ export default async function PriceHistoryPage({
                         />
                         <span
                           className={
-                            idx === 0
+                            entry.isCurrent
                               ? "text-title-lg text-success"
                               : "text-title-lg text-on-surface"
                           }
@@ -169,12 +169,18 @@ export default async function PriceHistoryPage({
                         </span>
                       </>
                     ) : (
-                      <span className="text-title-lg text-on-surface">
+                      <span
+                        className={
+                          entry.isCurrent
+                            ? "text-title-lg text-success"
+                            : "text-title-lg text-on-surface"
+                        }
+                      >
                         Initial price:{" "}
                         {formatRate(entry.newPricePaise, product.unit)}
                       </span>
                     )}
-                    {idx === 0 && (
+                    {entry.isCurrent && (
                       <span className="rounded-chip bg-success-container px-sm py-0.5 text-label-sm text-on-success-container">
                         Current
                       </span>

@@ -61,7 +61,9 @@ describe("ProductEditForm", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
-      screen.getByRole("dialog", { name: /Change price from ₹220 to ₹240\/kg\?/i }),
+      screen.getByRole("dialog", {
+        name: /Change price from ₹220\/kg to ₹240\/kg\?/i,
+      }),
     ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -115,6 +117,46 @@ describe("ProductEditForm", () => {
       (fetchMock.mock.calls[0]?.[1] as { body: string }).body,
     ) as Record<string, unknown>;
     expect(sentBody.pricePaise).toBeUndefined();
+  });
+
+  it("deduplicates variant chips case-insensitively keeping canonical saved casing, uses plain copy, and constrains tablet width", async () => {
+    const user = userEvent.setup();
+    const productWithSavedCasing: ProductSummary = {
+      ...existingProduct,
+      variants: ["Skinless", "Curry Cut", "Biriyani Cut"],
+    };
+
+    const { container } = render(
+      <ProductEditForm
+        mode="edit"
+        categories={categories}
+        initialProduct={productWithSavedCasing}
+        canEditPrice
+      />,
+    );
+
+    const form = container.querySelector("form");
+    expect(form).toHaveClass("max-w-2xl", "mx-auto", "w-full");
+
+    expect(screen.getByPlaceholderText("e.g. Broiler Chicken")).toBeInTheDocument();
+    expect(
+      screen.getByRole("switch", { name: "Show on Sale screen" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Active on POS")).not.toBeInTheDocument();
+
+    const curryCutChips = screen.getAllByRole("button", { name: /^curry cut$/i });
+    expect(curryCutChips).toHaveLength(1);
+    expect(curryCutChips[0]).toHaveTextContent("Curry Cut");
+    expect(curryCutChips[0]).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Biriyani Cut" }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    // Unselecting keeps canonical saved casing on the chip
+    await user.click(curryCutChips[0]!);
+    expect(
+      screen.getByRole("button", { name: "Curry Cut" }),
+    ).toHaveAttribute("aria-pressed", "false");
   });
 });
 

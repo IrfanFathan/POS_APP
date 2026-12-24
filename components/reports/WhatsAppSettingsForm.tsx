@@ -104,7 +104,7 @@ function WhatsAppSettingsFormInner({ initialData }: Props) {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-1 flex-col gap-md"
+      className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-md"
     >
       {error && <Alert variant="danger">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
@@ -241,11 +241,13 @@ export function WhatsAppSettingsForm({ initialData }: Props) {
 
   if (initialData.error) {
     return (
-      <ErrorRetry
-        message={initialData.error}
-        isRetrying={isPending}
-        onRetry={() => startTransition(() => router.refresh())}
-      />
+      <div className="mx-auto w-full max-w-2xl">
+        <ErrorRetry
+          message={initialData.error}
+          isRetrying={isPending}
+          onRetry={() => startTransition(() => router.refresh())}
+        />
+      </div>
     );
   }
 

@@ -116,7 +116,7 @@ export function ProductImagePicker({
               Product photo
             </span>
             <p className="text-label-sm text-on-surface-variant">
-              Auto-resized to 400px WebP (under 100 KB)
+              Resized automatically for fast loading
             </p>
           </div>
 

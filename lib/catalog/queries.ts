@@ -30,6 +30,7 @@ export type PriceHistoryEntry = {
   changedByName: string;
   changedByRole: string | null;
   createdAt: string;
+  isCurrent: boolean;
 };
 
 type CategoryDbRow = {
@@ -270,11 +271,34 @@ export async function getStoreProductDetail(
   };
 }
 
+function comparePriceHistoryEntries(
+  a: Omit<PriceHistoryEntry, "isCurrent">,
+  b: Omit<PriceHistoryEntry, "isCurrent">,
+): number {
+  const aIsInitial = a.oldPricePaise === null;
+  const bIsInitial = b.oldPricePaise === null;
+  // Initial price records represent product creation and must not outrank subsequent price changes
+  // even when seeded with an equal or later timestamp.
+  if (aIsInitial !== bIsInitial) {
+    return aIsInitial ? 1 : -1;
+  }
+  const timeA = Date.parse(a.createdAt);
+  const timeB = Date.parse(b.createdAt);
+  const validA = Number.isNaN(timeA) ? 0 : timeA;
+  const validB = Number.isNaN(timeB) ? 0 : timeB;
+  return validB - validA;
+}
+
 export async function getProductPriceHistory(
   storeId: string,
   productId: string,
 ): Promise<{
-  product: { id: string; name: string; unit: ProductUnit } | null;
+  product: {
+    id: string;
+    name: string;
+    unit: ProductUnit;
+    pricePaise: number;
+  } | null;
   entries: PriceHistoryEntry[];
   notFound: boolean;
   error: string | null;
@@ -284,7 +308,7 @@ export async function getProductPriceHistory(
   const [prodResult, historyResult] = await Promise.all([
     supabase
       .from("products")
-      .select("id, name, unit")
+      .select("id, name, unit, price_paise")
       .eq("store_id", storeId)
       .eq("id", productId)
       .maybeSingle(),
@@ -317,23 +341,44 @@ export async function getProductPriceHistory(
     };
   }
 
-  const prod = prodResult.data as { id: string; name: string; unit: ProductUnit };
+  const prod = prodResult.data as {
+    id: string;
+    name: string;
+    unit: ProductUnit;
+    price_paise: number;
+  };
   const rows = (historyResult.data ?? []) as PriceHistoryDbRow[];
 
-  const entries: PriceHistoryEntry[] = rows.map((row) => {
-    const staffObj = Array.isArray(row.staff) ? row.staff[0] : row.staff;
-    return {
-      id: row.id,
-      oldPricePaise: row.old_price_paise,
-      newPricePaise: row.new_price_paise,
-      changedByName: staffObj?.name ?? "System",
-      changedByRole: staffObj?.role ?? null,
-      createdAt: row.created_at,
-    };
-  });
+  const sorted = rows
+    .map((row) => {
+      const staffObj = Array.isArray(row.staff) ? row.staff[0] : row.staff;
+      return {
+        id: row.id,
+        oldPricePaise: row.old_price_paise,
+        newPricePaise: row.new_price_paise,
+        changedByName: staffObj?.name ?? "System",
+        changedByRole: staffObj?.role ?? null,
+        createdAt: row.created_at,
+      };
+    })
+    .sort(comparePriceHistoryEntries);
+
+  const currentEntryId =
+    sorted.find((entry) => entry.newPricePaise === prod.price_paise)?.id ??
+    null;
+
+  const entries: PriceHistoryEntry[] = sorted.map((entry) => ({
+    ...entry,
+    isCurrent: entry.id === currentEntryId,
+  }));
 
   return {
-    product: prod,
+    product: {
+      id: prod.id,
+      name: prod.name,
+      unit: prod.unit,
+      pricePaise: prod.price_paise,
+    },
     entries,
     notFound: false,
     error: null,

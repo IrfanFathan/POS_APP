@@ -21,7 +21,7 @@ import {
   paiseToRupeeInput,
   parseRupeesToPaise,
 } from "@/lib/catalog/validation";
-import { formatPaise, formatRate, type ProductUnit } from "@/lib/format";
+import { formatRate, type ProductUnit } from "@/lib/format";
 
 const PRESET_VARIANTS = [
   "Skin on",
@@ -31,6 +31,37 @@ const PRESET_VARIANTS = [
   "Boneless",
   "Cleaned",
 ] as const;
+
+/**
+ * Merges preset and product variants case-insensitively while preserving
+ * canonical casing from saved/current variants (e.g. "Curry Cut" over "Curry cut").
+ */
+function buildVariantOptions(
+  presets: readonly string[],
+  savedVariants: string[],
+  currentVariants: string[],
+): string[] {
+  const canonicalByKey = new Map<string, string>();
+  for (const raw of savedVariants) {
+    const trimmed = raw.trim();
+    if (trimmed) canonicalByKey.set(trimmed.toLowerCase(), trimmed);
+  }
+  for (const raw of currentVariants) {
+    const trimmed = raw.trim();
+    if (trimmed) canonicalByKey.set(trimmed.toLowerCase(), trimmed);
+  }
+
+  const deduped = new Map<string, string>();
+  for (const raw of [...presets, ...currentVariants]) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!deduped.has(key)) {
+      deduped.set(key, canonicalByKey.get(key) ?? trimmed);
+    }
+  }
+  return Array.from(deduped.values());
+}
 
 type Props = {
   mode: "create" | "edit";
@@ -105,8 +136,10 @@ export function ProductEditForm({
     }
   }, [saveMessage]);
 
-  const allVariantOptions = Array.from(
-    new Set([...PRESET_VARIANTS, ...variants]),
+  const allVariantOptions = buildVariantOptions(
+    PRESET_VARIANTS,
+    initialProduct?.variants ?? [],
+    variants,
   );
 
   function toggleVariant(variant: string) {
@@ -269,7 +302,7 @@ export function ProductEditForm({
         event.preventDefault();
         handleFormSubmit();
       }}
-      className="flex flex-col gap-md"
+      className="mx-auto flex w-full max-w-2xl flex-col gap-md"
     >
       {saveMessage && (
         <div
@@ -310,7 +343,7 @@ export function ProductEditForm({
           ref={nameInputRef}
           label="Product name"
           name="productName"
-          placeholder="e.g. Broiler Chicken / ബ്രോയിലർ ചിക്കൻ"
+          placeholder="e.g. Broiler Chicken"
           value={name}
           error={nameError ?? undefined}
           onChange={(event) => {
@@ -497,8 +530,8 @@ export function ProductEditForm({
       <section className="divide-y divide-outline-variant rounded-card border border-outline-variant bg-surface">
         <div className="p-md">
           <Switch
-            label="Active on POS"
-            description="Show this item on the Sale screen"
+            label="Show on Sale screen"
+            description="Turn off to hide from cashiers without deleting"
             checked={isActive}
             disabled={saving}
             onCheckedChange={setIsActive}
@@ -545,7 +578,7 @@ export function ProductEditForm({
         disableClose={saving}
         title={
           pendingPricePaise !== null
-            ? `Change price from ${formatPaise(savedPricePaise)} to ${formatRate(pendingPricePaise, unit)}?`
+            ? `Change price from ${formatRate(savedPricePaise, unit)} to ${formatRate(pendingPricePaise, unit)}?`
             : "Confirm price change"
         }
         subtitle="New price applies to future sales only. Past sales stay unchanged."
