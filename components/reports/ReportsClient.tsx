@@ -99,6 +99,13 @@ export function ReportsClient({
     0,
   );
 
+  const paymentModes = [
+    { label: "Cash", paise: initialReport.cashPaise },
+    { label: "UPI", paise: initialReport.upiPaise },
+    { label: "Credit", paise: initialReport.creditPaise },
+    { label: "Split", paise: initialReport.splitPaidPaise },
+  ] as const;
+
   const exportParams = new URLSearchParams();
   exportParams.set("range", range);
   if (range === "custom") {
@@ -287,33 +294,22 @@ export function ReportsClient({
       {/* Payment Mode Cards */}
       <section
         aria-label="Sales by payment mode"
-        className="grid grid-cols-1 gap-sm min-[400px]:grid-cols-3"
+        className="grid grid-cols-2 gap-sm md:grid-cols-4"
       >
-        <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface p-md">
-          <span className="text-label-md text-on-surface-variant">Cash</span>
-          <span className="break-words text-title-lg text-on-surface tabular-nums">
-            {formatPaise(initialReport.cashPaise)}
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface p-md">
-          <span className="text-label-md text-on-surface-variant">UPI</span>
-          <span className="break-words text-title-lg text-on-surface tabular-nums">
-            {formatPaise(initialReport.upiPaise)}
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface p-md">
-          <span className="text-label-md text-on-surface-variant">Credit</span>
-          <span className="break-words text-title-lg text-on-surface tabular-nums">
-            {formatPaise(initialReport.creditPaise)}
-          </span>
-        </div>
+        {paymentModes.map((mode) => (
+          <div
+            key={mode.label}
+            className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface p-md"
+          >
+            <span className="text-label-md text-on-surface-variant">
+              {mode.label}
+            </span>
+            <span className="break-words text-title-lg text-on-surface tabular-nums">
+              {formatPaise(mode.paise)}
+            </span>
+          </div>
+        ))}
       </section>
-
-      {initialReport.splitPaidPaise > 0 && (
-        <p className="text-body-md text-on-surface-variant tabular-nums">
-          Split paid (Cash/UPI): {formatPaise(initialReport.splitPaidPaise)}
-        </p>
-      )}
 
       {/* Outstanding Debit Card */}
       {(() => {
@@ -395,13 +391,18 @@ export function ReportsClient({
                     key={`${item.productId}-${item.productName}-${item.unit}`}
                     className="flex flex-col gap-1"
                   >
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-sm text-body-md">
-                      <span className="break-words text-title-md text-on-surface malayalam-text">
+                    <div className="flex items-start justify-between gap-md text-body-md">
+                      <span className="min-w-0 flex-1 break-words text-title-md text-on-surface malayalam-text">
                         {item.productName}
                       </span>
-                      <span className="text-on-surface-variant tabular-nums">
-                        {qtyLabel} • {formatPaise(item.revenuePaise)}
-                      </span>
+                      <div className="flex shrink-0 flex-col items-end text-right tabular-nums">
+                        <span className="text-title-md text-on-surface">
+                          {formatPaise(item.revenuePaise)}
+                        </span>
+                        <span className="text-label-md text-on-surface-variant">
+                          {qtyLabel}
+                        </span>
+                      </div>
                     </div>
                     <div
                       role="img"
@@ -429,9 +430,9 @@ export function ReportsClient({
               {initialReport.salesByStaff.map((st) => (
                 <li
                   key={st.staffId}
-                  className="flex flex-wrap items-center justify-between gap-sm py-sm"
+                  className="flex items-center justify-between gap-md py-sm"
                 >
-                  <div className="flex min-w-0 flex-col">
+                  <div className="flex min-w-0 flex-1 flex-col">
                     <span className="break-words text-title-md text-on-surface malayalam-text">
                       {st.staffName}
                     </span>
@@ -440,7 +441,7 @@ export function ReportsClient({
                       {st.billsCount === 1 ? "bill" : "bills"}
                     </span>
                   </div>
-                  <span className="text-title-md text-on-surface tabular-nums">
+                  <span className="shrink-0 text-right text-title-md text-on-surface tabular-nums">
                     {formatPaise(st.totalPaise)}
                   </span>
                 </li>

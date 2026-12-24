@@ -103,10 +103,17 @@ function VoidSaleForm({
       noValidate
       className="flex flex-col gap-md"
     >
-      <Alert variant="danger" title="Debit reversal warning">
+      <Alert
+        variant="danger"
+        title={
+          duePaise > 0
+            ? `Remove ${formatPaise(duePaise)} from customer's due`
+            : "Voided bills cannot be restored"
+        }
+      >
         {duePaise > 0
-          ? `Voiding this bill will reverse ${formatPaise(duePaise)} from the customer's credit balance.`
-          : "Any debit from this sale will be reversed. Voided bills cannot be restored."}
+          ? `Voiding this bill will take ${formatPaise(duePaise)} off the customer's pending balance. Voided bills cannot be restored.`
+          : "This bill will be marked cancelled in your sales reports."}
       </Alert>
 
       {serverError && <Alert variant="danger">{serverError}</Alert>}

@@ -111,5 +111,21 @@ describe("ThankYouClient", () => {
     ).toBeDisabled();
     expect(screen.getByText("No phone number saved")).toBeInTheDocument();
   });
+
+  it("uses full-width footer bar with centered inner container for tablet viewports", () => {
+    const { container } = render(<ThankYouClient receipt={creditReceipt} />);
+
+    const outerWrapper = container.firstElementChild as HTMLElement;
+    expect(outerWrapper.className).toContain("md:max-w-3xl");
+    expect(outerWrapper.className).toContain("lg:max-w-5xl");
+
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.className).toContain("w-full");
+    expect(footer.className).not.toContain("max-w-md");
+
+    const footerInner = footer.firstElementChild as HTMLElement;
+    expect(footerInner.className).toContain("max-w-md");
+    expect(footerInner.className).toContain("md:max-w-lg");
+  });
 });
 

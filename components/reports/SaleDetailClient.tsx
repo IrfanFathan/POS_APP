@@ -88,7 +88,7 @@ export function SaleDetailClient({
   const timeStr = formatIstTime(sale.createdAt);
 
   return (
-    <div className="flex flex-1 flex-col gap-md">
+    <div className="flex flex-1 flex-col gap-md pb-md">
       {isVoided && (
         <div
           ref={voidAlertRef}
@@ -102,8 +102,8 @@ export function SaleDetailClient({
             </p>
             {activeVoid && activeVoid.reversedDuePaise > 0 && (
               <p className="mt-xs tabular-nums">
-                Reversed {formatPaise(activeVoid.reversedDuePaise)} from
-                customer balance.
+                Removed {formatPaise(activeVoid.reversedDuePaise)} from
+                customer&apos;s due.
               </p>
             )}
           </Alert>
@@ -244,7 +244,7 @@ export function SaleDetailClient({
           <div className="flex flex-wrap items-center justify-between gap-sm rounded-button border border-danger bg-danger-container px-md py-sm text-on-danger-container">
             <span className="inline-flex items-center gap-xs text-label-lg">
               <Wallet className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>{isVoided ? "Reversed due" : "Due"}</span>
+              <span>{isVoided ? "Removed due" : "Due"}</span>
             </span>
             <span
               className={cn(

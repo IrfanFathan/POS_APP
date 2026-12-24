@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -25,15 +25,37 @@ describe("LogoutButton", () => {
     vi.unstubAllGlobals();
   });
 
-  test("redirects to /login only when POST /api/auth/logout succeeds", async () => {
+  test("opens confirmation dialog and cancels without calling logout API", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<LogoutButton />);
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Log out?" });
+    expect(dialog).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("redirects to /login only when POST /api/auth/logout succeeds after confirmation", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 })),
+      vi.fn().mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      ),
     );
 
     render(<LogoutButton />);
     await user.click(screen.getByRole("button", { name: "Log out" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Log out?" });
+    await user.click(within(dialog).getByRole("button", { name: "Log out" }));
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith("/login");
@@ -56,12 +78,15 @@ describe("LogoutButton", () => {
     render(<LogoutButton />);
     await user.click(screen.getByRole("button", { name: "Log out" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    const dialog = screen.getByRole("dialog", { name: "Log out?" });
+    await user.click(within(dialog).getByRole("button", { name: "Log out" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Could not log out. Try again.",
     );
     expect(mockPush).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await user.click(within(dialog).getByRole("button", { name: "Retry" }));
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith("/login");
     });

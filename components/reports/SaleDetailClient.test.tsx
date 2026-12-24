@@ -88,8 +88,11 @@ describe("SaleDetailClient and VoidSaleSheet", () => {
 
     await user.click(screen.getByRole("button", { name: "Void sale" }));
     expect(
-      screen.getByText(/reverse ₹450 from the customer's credit balance/i),
+      screen.getByText("Remove ₹450 from customer's due"),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Debit reversal warning/i),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Confirm void sale" }));
     expect(fetchMock).not.toHaveBeenCalled();
@@ -101,6 +104,37 @@ describe("SaleDetailClient and VoidSaleSheet", () => {
     await user.click(screen.getByRole("button", { name: "Confirm void sale" }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/This bill is voided/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Removed ₹450 from customer's due\./i),
+    ).toBeInTheDocument();
+  });
+
+  it("shows plain non-due void warning for cash bills without customer due", async () => {
+    const user = userEvent.setup();
+    render(
+      <SaleDetailClient
+        initialData={{
+          ...BASE_SALE,
+          sale: {
+            ...BASE_SALE.sale,
+            paymentMode: "cash",
+            paidPaise: 85000,
+            duePaise: 0,
+          },
+        }}
+        canVoid
+        currentStaffName="Owner"
+        serverNowIso="2026-12-20T10:00:00+05:30"
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Void sale" }));
+    expect(
+      screen.getByText("Voided bills cannot be restored"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Debit reversal warning/i),
+    ).not.toBeInTheDocument();
   });
 });
 

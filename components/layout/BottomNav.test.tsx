@@ -65,4 +65,30 @@ describe("BottomNav", () => {
     rerender(<BottomNav items={[]} />);
     expect(container.firstChild).toBeNull();
   });
+
+  test.each(["/staff", "/staff/staff-1", "/store", "/more/whatsapp"])(
+    "keeps More tab highlighted on %s",
+    (routePath) => {
+      mockPathname.mockReturnValue(routePath);
+      render(
+        <BottomNav
+          items={[
+            { key: "sell", label: "Sell", href: "/sell" },
+            { key: "customers", label: "Customers", href: "/customers" },
+            { key: "products", label: "Products", href: "/products" },
+            { key: "reports", label: "Reports", href: "/reports" },
+            { key: "more", label: "More", href: "/more" },
+          ]}
+        />,
+      );
+
+      expect(screen.getByRole("link", { name: "More" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(screen.getByRole("link", { name: "Sell" })).not.toHaveAttribute(
+        "aria-current",
+      );
+    },
+  );
 });

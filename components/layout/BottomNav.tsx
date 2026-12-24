@@ -25,6 +25,21 @@ const GRID_COLS_BY_COUNT: Record<number, string> = {
   5: "grid-cols-5",
 };
 
+const MORE_SUBROUTES = ["/more", "/staff", "/store"] as const;
+
+function matchesRoutePrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+function isNavItemActive(pathname: string, item: BottomNavItem): boolean {
+  if (item.key === "more") {
+    return MORE_SUBROUTES.some((prefix) =>
+      matchesRoutePrefix(pathname, prefix),
+    );
+  }
+  return matchesRoutePrefix(pathname, item.href);
+}
+
 function NavIcon({ itemKey }: { itemKey: BottomNavItem["key"] }) {
   switch (itemKey) {
     case "sell":
@@ -85,8 +100,7 @@ export function BottomNav({ items }: Props) {
         )}
       >
         {items.map((item) => {
-          const isActive =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const isActive = isNavItemActive(pathname, item);
 
           return (
             <Link

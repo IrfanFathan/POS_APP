@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getBottomNavItems, type ActiveStaff } from "@/lib/auth/permissions";
+import { getStaffInitials } from "@/lib/auth/staff-validation";
 import { cn } from "@/lib/cn";
 import { BottomNav } from "./BottomNav";
 
@@ -29,6 +30,7 @@ export function AppShell({
   children,
 }: Props) {
   const navItems = getBottomNavItems(staff);
+  const staffInitials = getStaffInitials(staff.name);
 
   return (
     <div
@@ -63,14 +65,26 @@ export function AppShell({
           <Link
             href="/profile"
             aria-label={`Profile (${staff.name})`}
-            className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button hover:opacity-90"
+            className="inline-flex min-h-touch-min min-w-touch-min max-w-[10.5rem] items-center justify-center gap-xs rounded-button px-xs hover:opacity-90"
           >
-            <UserCircle2 className="h-6 w-6" aria-hidden="true" />
+            <UserCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="inline-flex h-6 min-w-[1.5rem] max-w-[2.75rem] shrink-0 items-center justify-center overflow-hidden rounded-chip bg-on-primary/20 px-xs text-label-sm font-semibold text-on-primary sm:hidden"
+            >
+              {staffInitials}
+            </span>
+            <span
+              aria-hidden="true"
+              className="hidden truncate text-label-md font-semibold text-on-primary malayalam-text sm:inline"
+            >
+              {staff.name}
+            </span>
           </Link>
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col px-lg py-md pb-nav-safe">
+      <main className="flex flex-1 flex-col px-lg pt-md pb-nav-safe">
         {children}
       </main>
 
@@ -116,7 +130,7 @@ export function AppShellSkeleton({
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col px-lg py-md pb-nav-safe">
+      <main className="flex flex-1 flex-col px-lg pt-md pb-nav-safe">
         <div
           role="status"
           aria-busy="true"

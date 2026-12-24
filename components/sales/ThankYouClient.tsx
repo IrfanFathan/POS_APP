@@ -41,8 +41,8 @@ export function ThankYouClient({ receipt }: Props) {
   const timeLabel = formatIstTime(receipt.createdAt);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-background">
-      <main className="flex flex-1 flex-col items-center justify-center gap-lg px-lg py-xl pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-center">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-background md:max-w-3xl lg:max-w-5xl">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-lg px-lg py-xl pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-center md:max-w-lg">
         <span
           aria-hidden="true"
           className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-success-container text-success"
@@ -134,14 +134,16 @@ export function ThankYouClient({ receipt }: Props) {
         </div>
       </main>
 
-      <footer className="fixed bottom-0 left-0 right-0 z-20 mx-auto w-full max-w-md border-t border-outline-variant bg-surface px-lg py-md safe-bottom-bar print:hidden">
-        <Link
-          href="/sell"
-          className="inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button bg-primary px-xl py-md text-title-md font-semibold text-on-primary hover:brightness-95"
-        >
-          <ShoppingCart className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>New Sale</span>
-        </Link>
+      <footer className="fixed bottom-0 left-0 right-0 z-20 w-full border-t border-outline-variant bg-surface px-lg py-md safe-bottom-bar print:hidden">
+        <div className="mx-auto w-full max-w-md md:max-w-lg">
+          <Link
+            href="/sell"
+            className="inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button bg-primary px-xl py-md text-title-md font-semibold text-on-primary hover:brightness-95"
+          >
+            <ShoppingCart className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>New Sale</span>
+          </Link>
+        </div>
       </footer>
     </div>
   );
