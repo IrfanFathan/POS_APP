@@ -21,6 +21,10 @@ type CreatedStaffRow = {
   can_void: boolean;
   can_discount: boolean;
   can_view_reports: boolean;
+  can_create_order: boolean;
+  can_mark_ready: boolean;
+  can_edit_order_weight: boolean;
+  can_cancel_order: boolean;
   is_active: boolean;
 };
 
@@ -100,6 +104,10 @@ export async function POST(request: Request) {
       canVoid: parsed.data.canVoid,
       canDiscount: parsed.data.canDiscount,
       canViewReports: parsed.data.canViewReports,
+      canCreateOrder: parsed.data.canCreateOrder,
+      canMarkReady: parsed.data.canMarkReady,
+      canEditOrderWeight: parsed.data.canEditOrderWeight,
+      canCancelOrder: parsed.data.canCancelOrder,
     });
 
     const internalEmail = `staff-${crypto.randomUUID()}@pos.internal`;
@@ -132,6 +140,10 @@ export async function POST(request: Request) {
           p_can_void: normalizedPerms.canVoid,
           p_can_discount: normalizedPerms.canDiscount,
           p_can_view_reports: normalizedPerms.canViewReports,
+          p_can_create_order: normalizedPerms.canCreateOrder,
+          p_can_mark_ready: normalizedPerms.canMarkReady,
+          p_can_edit_order_weight: normalizedPerms.canEditOrderWeight,
+          p_can_cancel_order: normalizedPerms.canCancelOrder,
         },
       );
 
@@ -184,6 +196,10 @@ export async function POST(request: Request) {
             canVoid: row.can_void,
             canDiscount: row.can_discount,
             canViewReports: row.can_view_reports,
+            canCreateOrder: row.can_create_order,
+            canMarkReady: row.can_mark_ready,
+            canEditOrderWeight: row.can_edit_order_weight,
+            canCancelOrder: row.can_cancel_order,
             isActive: row.is_active,
           },
         },

@@ -18,6 +18,7 @@ type ProductRow = {
   price_paise: number;
   variants: unknown;
   image_path: string | null;
+  pricing_basis: "final_weight" | "live_weight" | null;
   is_active: boolean;
 };
 
@@ -107,10 +108,11 @@ export async function POST(request: Request) {
       price_paise: parsed.data.pricePaise,
       variants,
       image_path: imagePath,
+      pricing_basis: parsed.data.pricingBasis ?? null,
       is_active: parsed.data.isActive,
     })
     .select(
-      "id, category_id, name, unit, price_paise, variants, image_path, is_active",
+      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
     )
     .single();
 

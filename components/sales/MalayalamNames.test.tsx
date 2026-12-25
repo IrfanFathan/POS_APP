@@ -63,6 +63,7 @@ describe("Malayalam product names across Sale, Products, and Cart", () => {
             ...MALAYALAM_PRODUCT,
             categoryName: "നാടൻ കോഴി",
             imagePath: null,
+            pricingBasis: null,
             isActive: true,
           },
         ]}

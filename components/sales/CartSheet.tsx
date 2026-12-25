@@ -4,6 +4,7 @@ import {
   AlertCircle,
   Banknote,
   Check,
+  ChefHat,
   ChevronDown,
   Pencil,
   QrCode,
@@ -46,16 +47,33 @@ type Props = {
   items: CartItemDraft[];
   selectedCustomer: SellCustomer | null;
   canDiscount: boolean;
+  canCreateOrder?: boolean;
   onClose: () => void;
   onOpenCustomerPicker: () => void;
   onEditItem: (item: CartItemDraft) => void;
   onRemoveItem: (itemId: string) => void;
   onSaleCompleted: (saleId: string) => void;
+  onOrderCreated?: (order: {
+    id: string;
+    tokenNumber: string;
+    customerName: string;
+    itemCount: number;
+    totalPaise: number;
+  }) => void;
 };
 
 type CreateSaleApiResponse = {
   sale?: {
     id: string;
+  };
+  error?: string;
+};
+
+type CreateOrderApiResponse = {
+  order?: {
+    id: string;
+    tokenNumber: string;
+    totalPaise: number;
   };
   error?: string;
 };
@@ -76,11 +94,13 @@ export function CartSheet({
   items,
   selectedCustomer,
   canDiscount,
+  canCreateOrder = false,
   onClose,
   onOpenCustomerPicker,
   onEditItem,
   onRemoveItem,
   onSaleCompleted,
+  onOrderCreated,
 }: Props) {
   const router = useRouter();
   const discountInputId = useId();
@@ -101,10 +121,15 @@ export function CartSheet({
   const [discountInput, setDiscountInput] = useState("");
   const [discountMode, setDiscountMode] = useState<DiscountMode>("inr");
   const [paidInput, setPaidInput] = useState("");
+  const [orderNotes, setOrderNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [canRetry, setCanRetry] = useState(false);
   const [failedUrls, setFailedUrls] = useState<Record<string, string>>({});
+  const orderIdempotencyKeyRef = useRef<{ sig: string; key: string } | null>(
+    null,
+  );
 
   const subtotalPaise = useMemo(
     () =>
@@ -183,6 +208,103 @@ export function CartSheet({
     return nextKey;
   }
 
+  const isBusy = saving || savingOrder;
+
+  function getOrCreateOrderIdempotencyKey(): string {
+    const payloadSig = JSON.stringify([
+      selectedCustomer?.id ?? null,
+      orderNotes.trim(),
+      discountPaise,
+      items.map((item) => [item.productId, item.quantity, item.variants]),
+    ]);
+    if (orderIdempotencyKeyRef.current?.sig === payloadSig) {
+      return orderIdempotencyKeyRef.current.key;
+    }
+    const nextKey = crypto.randomUUID();
+    orderIdempotencyKeyRef.current = { sig: payloadSig, key: nextKey };
+    return nextKey;
+  }
+
+  async function handleSaveAsOrder() {
+    if (
+      savingRef.current ||
+      !canCreateOrder ||
+      !onOrderCreated ||
+      items.length === 0 ||
+      discountInvalid
+    ) {
+      return;
+    }
+
+    savingRef.current = true;
+    setSavingOrder(true);
+    setSaveError(null);
+    setCanRetry(false);
+
+    const idempotencyKey = getOrCreateOrderIdempotencyKey();
+
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          customerId: selectedCustomer?.id ?? null,
+          notes: orderNotes.trim(),
+          discountPaise,
+          idempotencyKey,
+          items: items.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            options:
+              item.variants.length > 0 ? { variants: item.variants } : {},
+          })),
+        }),
+      });
+
+      const body = (await response
+        .json()
+        .catch(() => ({}))) as CreateOrderApiResponse;
+
+      if (!response.ok || !body.order?.id) {
+        setSaveError(
+          body.error ??
+            "Could not create open order. Check your internet and try again.",
+        );
+        setCanRetry(
+          response.ok ||
+            response.status === 408 ||
+            response.status === 429 ||
+            response.status >= 500,
+        );
+        return;
+      }
+
+      orderIdempotencyKeyRef.current = null;
+      const itemCount = items.length;
+      const customerName = selectedCustomer?.name ?? "Walk-in";
+      setDiscountInput("");
+      setPaidInput("");
+      setOrderNotes("");
+      setPaymentMode("cash");
+      onOrderCreated({
+        id: body.order.id,
+        tokenNumber: body.order.tokenNumber,
+        customerName,
+        itemCount,
+        totalPaise: body.order.totalPaise,
+      });
+      router.refresh();
+    } catch {
+      setSaveError(
+        "Could not create open order. Check your internet and try again.",
+      );
+      setCanRetry(true);
+    } finally {
+      savingRef.current = false;
+      setSavingOrder(false);
+    }
+  }
+
   async function handleCompleteSale() {
     if (savingRef.current || submitDisabled) return;
 
@@ -233,6 +355,7 @@ export function CartSheet({
       idempotencyKeyRef.current = null;
       setDiscountInput("");
       setPaidInput("");
+      setOrderNotes("");
       setPaymentMode("cash");
       onSaleCompleted(body.sale.id);
       router.push(`/sell/thank-you/${body.sale.id}`);
@@ -249,27 +372,43 @@ export function CartSheet({
     <BottomSheet
       isOpen={isOpen}
       onClose={() => {
-        if (!saving) onClose();
+        if (!isBusy) onClose();
       }}
-      disableClose={saving}
+      disableClose={isBusy}
       title="Cart & payment"
-      closeOnBackdropClick={!saving}
+      closeOnBackdropClick={!isBusy}
       footer={
         items.length > 0 ? (
-          <Button
-            type="button"
-            variant="commit"
-            size="lg"
-            fullWidth
-            disabled={submitDisabled}
-            disabledHint={disabledHint}
-            isLoading={saving}
-            loadingText="Saving sale..."
-            leftIcon={<Check className="h-5 w-5" aria-hidden="true" />}
-            onClick={() => void handleCompleteSale()}
-          >
-            Complete sale • {formatPaise(totalPaise)}
-          </Button>
+          <div className="flex flex-col gap-xs">
+            <Button
+              type="button"
+              variant="commit"
+              size="lg"
+              fullWidth
+              disabled={submitDisabled || savingOrder}
+              disabledHint={disabledHint}
+              isLoading={saving}
+              loadingText="Saving sale..."
+              leftIcon={<Check className="h-5 w-5" aria-hidden="true" />}
+              onClick={() => void handleCompleteSale()}
+            >
+              Complete sale • {formatPaise(totalPaise)}
+            </Button>
+            {canCreateOrder && onOrderCreated && (
+              <Button
+                type="button"
+                variant="primary"
+                fullWidth
+                disabled={saving || discountInvalid}
+                isLoading={savingOrder}
+                loadingText="Creating order..."
+                leftIcon={<ChefHat className="h-5 w-5" aria-hidden="true" />}
+                onClick={() => void handleSaveAsOrder()}
+              >
+                Save as open order (Pay later)
+              </Button>
+            )}
+          </div>
         ) : undefined
       }
     >
@@ -592,6 +731,17 @@ export function CartSheet({
               <Alert variant="danger">Choose a customer for credit</Alert>
             )}
           </section>
+
+          {canCreateOrder && onOrderCreated && (
+            <TextField
+              label="Butcher note (for open order)"
+              placeholder="e.g. Curry cut, pack separately"
+              maxLength={200}
+              value={orderNotes}
+              disabled={isBusy}
+              onChange={(e) => setOrderNotes(e.target.value)}
+            />
+          )}
         </div>
       )}
     </BottomSheet>

@@ -1,4 +1,9 @@
-import { formatBillNumber, type ProductUnit } from "@/lib/format";
+import {
+  formatBillNumber,
+  formatTokenNumber,
+  type OrderStatus,
+  type ProductUnit,
+} from "@/lib/format";
 import type { PaymentMode } from "@/lib/sales/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { CsvSaleRow } from "./validation";
@@ -27,6 +32,38 @@ export type ReportStaffOption = {
   name: string;
 };
 
+export type OrdersReportMetrics = {
+  totalOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  cancelledAfterPrepOrders: number;
+  wasteOrdersCount: number;
+  wasteEstimatedPaise: number;
+  openOrdersNow: number;
+  avgPrepMinutes: number;
+  avgTotalMinutes: number;
+  urgentExceededCount: number;
+};
+
+export type OrdersLogRow = {
+  id: string;
+  tokenNo: number;
+  tokenNumber: string;
+  tokenDate: string;
+  status: OrderStatus;
+  createdAt: string;
+  readyAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  staffName: string;
+  customerName: string;
+  totalPaise: number;
+  billNumber: string | null;
+  saleId: string | null;
+  cancelReason: string | null;
+  isWaste: boolean;
+};
+
 export type SalesReportData = {
   totalBills: number;
   voidedBills: number;
@@ -40,6 +77,7 @@ export type SalesReportData = {
   topItems: ReportTopItem[];
   salesByStaff: ReportStaffSummary[];
   staffOptions: ReportStaffOption[];
+  ordersReport: OrdersReportMetrics | null;
   error: string | null;
 };
 
@@ -99,6 +137,7 @@ export type WhatsAppSettingsData = {
   billFooter: string;
   whatsappTemplate: string;
   whatsappReminderTemplate: string;
+  whatsappReadyTemplate: string;
   whatsappAskBeforeSend: boolean;
   error: string | null;
 };
@@ -168,7 +207,7 @@ export async function getSalesReportData(params: {
 }): Promise<SalesReportData> {
   const supabase = await createServerSupabaseClient();
 
-  const [reportResult, staffResult] = await Promise.all([
+  const [reportResult, staffResult, ordersReportResult] = await Promise.all([
     supabase.rpc("get_sales_report", {
       p_start_at: params.startAtIso,
       p_end_at: params.endAtIso,
@@ -179,6 +218,11 @@ export async function getSalesReportData(params: {
       .select("id, name")
       .eq("store_id", params.storeId)
       .order("name", { ascending: true }),
+    supabase.rpc("get_orders_report", {
+      p_start_at: params.startAtIso,
+      p_end_at: params.endAtIso,
+      p_staff_id: params.staffId,
+    }),
   ]);
 
   if (reportResult.error || staffResult.error) {
@@ -195,6 +239,7 @@ export async function getSalesReportData(params: {
       topItems: [],
       salesByStaff: [],
       staffOptions: [],
+      ordersReport: null,
       error: "Could not load reports. Check your connection and try again.",
     };
   }
@@ -227,6 +272,26 @@ export async function getSalesReportData(params: {
     };
   });
 
+  const rawOrd = Array.isArray(ordersReportResult.data)
+    ? ordersReportResult.data[0]
+    : ordersReportResult.data;
+  const ordRow = rawOrd as Record<string, unknown> | undefined;
+  const ordersReport: OrdersReportMetrics | null =
+    !ordersReportResult.error && ordRow
+      ? {
+          totalOrders: Number(ordRow.total_orders ?? 0),
+          completedOrders: Number(ordRow.completed_orders ?? 0),
+          cancelledOrders: Number(ordRow.cancelled_orders ?? 0),
+          cancelledAfterPrepOrders: Number(ordRow.cancelled_after_prep_orders ?? 0),
+          wasteOrdersCount: Number(ordRow.waste_orders_count ?? 0),
+          wasteEstimatedPaise: Number(ordRow.waste_estimated_paise ?? 0),
+          openOrdersNow: Number(ordRow.open_orders_now ?? 0),
+          avgPrepMinutes: Number(ordRow.avg_prep_minutes ?? 0),
+          avgTotalMinutes: Number(ordRow.avg_total_minutes ?? 0),
+          urgentExceededCount: Number(ordRow.urgent_exceeded_count ?? 0),
+        }
+      : null;
+
   return {
     totalBills: Number(row?.total_bills ?? 0),
     voidedBills: Number(row?.voided_bills ?? 0),
@@ -242,6 +307,7 @@ export async function getSalesReportData(params: {
     staffOptions: (
       (staffResult.data ?? []) as Array<{ id: string; name: string }>
     ).map((s) => ({ id: s.id, name: s.name })),
+    ordersReport,
     error: null,
   };
 }
@@ -514,7 +580,7 @@ export async function getWhatsAppSettings(
   const { data, error } = await supabase
     .from("stores")
     .select(
-      "name, bill_footer, whatsapp_template, whatsapp_reminder_template, whatsapp_ask_before_send",
+      "name, bill_footer, whatsapp_template, whatsapp_reminder_template, whatsapp_ready_template, whatsapp_ask_before_send",
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -525,6 +591,7 @@ export async function getWhatsAppSettings(
       billFooter: "",
       whatsappTemplate: "",
       whatsappReminderTemplate: "",
+      whatsappReadyTemplate: "",
       whatsappAskBeforeSend: true,
       error: "Could not load WhatsApp settings. Try again.",
     };
@@ -535,6 +602,7 @@ export async function getWhatsAppSettings(
     bill_footer: string;
     whatsapp_template: string;
     whatsapp_reminder_template: string;
+    whatsapp_ready_template: string;
     whatsapp_ask_before_send: boolean;
   };
 
@@ -543,7 +611,112 @@ export async function getWhatsAppSettings(
     billFooter: row.bill_footer ?? "",
     whatsappTemplate: row.whatsapp_template ?? "",
     whatsappReminderTemplate: row.whatsapp_reminder_template ?? "",
+    whatsappReadyTemplate: row.whatsapp_ready_template ?? "",
     whatsappAskBeforeSend: Boolean(row.whatsapp_ask_before_send),
+    error: null,
+  };
+}
+
+export async function getOrdersLogData(params: {
+  storeId: string;
+  startAtIso: string;
+  endAtIso: string;
+  staffId: string | null;
+}): Promise<{
+  orders: OrdersLogRow[];
+  truncated: boolean;
+  staffOptions: ReportStaffOption[];
+  error: string | null;
+}> {
+  const supabase = await createServerSupabaseClient();
+
+  let ordersQuery = supabase
+    .from("orders")
+    .select(
+      "id, token_no, token_date, status, created_at, ready_at, completed_at, cancelled_at, total_paise, sale_id, cancel_reason, is_waste, creator:staff!orders_store_created_by_fkey(name), customers(name), sales!orders_store_sale_fkey(bill_no)",
+    )
+    .eq("store_id", params.storeId)
+    .gte("created_at", params.startAtIso)
+    .lt("created_at", params.endAtIso)
+    .order("created_at", { ascending: false })
+    .limit(SALES_LOG_LIMIT + 1);
+
+  if (params.staffId) {
+    ordersQuery = ordersQuery.eq("created_by", params.staffId);
+  }
+
+  const [ordersRes, staffRes] = await Promise.all([
+    ordersQuery,
+    supabase
+      .from("staff")
+      .select("id, name")
+      .eq("store_id", params.storeId)
+      .order("name", { ascending: true }),
+  ]);
+
+  if (ordersRes.error || staffRes.error) {
+    return {
+      orders: [],
+      truncated: false,
+      staffOptions: [],
+      error: "Could not load orders log. Try again.",
+    };
+  }
+
+  const rows = (ordersRes.data ?? []) as Array<{
+    id: string;
+    token_no: number;
+    token_date: string;
+    status: OrderStatus;
+    created_at: string;
+    ready_at: string | null;
+    completed_at: string | null;
+    cancelled_at: string | null;
+    total_paise: number;
+    sale_id: string | null;
+    cancel_reason: string | null;
+    is_waste: boolean;
+    creator: { name: string } | Array<{ name: string }> | null;
+    customers: { name: string } | Array<{ name: string }> | null;
+    sales: { bill_no: number } | Array<{ bill_no: number }> | null;
+  }>;
+
+  const truncated = rows.length > SALES_LOG_LIMIT;
+  const sliced = truncated ? rows.slice(0, SALES_LOG_LIMIT) : rows;
+
+  return {
+    orders: sliced.map((row) => {
+      const creator = Array.isArray(row.creator) ? row.creator[0] : row.creator;
+      const cust = Array.isArray(row.customers)
+        ? row.customers[0]
+        : row.customers;
+      const sale = Array.isArray(row.sales) ? row.sales[0] : row.sales;
+      return {
+        id: row.id,
+        tokenNo: row.token_no,
+        tokenNumber: formatTokenNumber(row.token_no),
+        tokenDate: row.token_date,
+        status: row.status,
+        createdAt: row.created_at,
+        readyAt: row.ready_at,
+        completedAt: row.completed_at,
+        cancelledAt: row.cancelled_at,
+        staffName: creator?.name ?? "Staff",
+        customerName: cust?.name ?? "Walk-in",
+        totalPaise: row.total_paise,
+        billNumber:
+          sale && Number.isSafeInteger(sale.bill_no) && sale.bill_no > 0
+            ? formatBillNumber(sale.bill_no)
+            : null,
+        saleId: row.sale_id,
+        cancelReason: row.cancel_reason,
+        isWaste: Boolean(row.is_waste),
+      };
+    }),
+    truncated,
+    staffOptions: (
+      (staffRes.data ?? []) as Array<{ id: string; name: string }>
+    ).map((s) => ({ id: s.id, name: s.name })),
     error: null,
   };
 }

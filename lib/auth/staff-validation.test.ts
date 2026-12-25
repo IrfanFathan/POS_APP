@@ -14,12 +14,20 @@ describe("staff-validation", () => {
         canVoid: false,
         canDiscount: false,
         canViewReports: false,
+        canCreateOrder: false,
+        canMarkReady: false,
+        canEditOrderWeight: false,
+        canCancelOrder: false,
       }),
     ).toEqual({
       canEditPrice: true,
       canVoid: true,
       canDiscount: true,
       canViewReports: true,
+      canCreateOrder: true,
+      canMarkReady: true,
+      canEditOrderWeight: true,
+      canCancelOrder: true,
     });
 
     expect(
@@ -28,12 +36,20 @@ describe("staff-validation", () => {
         canVoid: true,
         canDiscount: true,
         canViewReports: true,
+        canCreateOrder: true,
+        canMarkReady: true,
+        canEditOrderWeight: true,
+        canCancelOrder: false,
       }),
     ).toEqual({
       canEditPrice: false,
       canVoid: false,
       canDiscount: true,
       canViewReports: false,
+      canCreateOrder: true,
+      canMarkReady: true,
+      canEditOrderWeight: true,
+      canCancelOrder: false,
     });
 
     expect(
@@ -42,12 +58,20 @@ describe("staff-validation", () => {
         canVoid: true,
         canDiscount: false,
         canViewReports: true,
+        canCreateOrder: true,
+        canMarkReady: true,
+        canEditOrderWeight: true,
+        canCancelOrder: true,
       }),
     ).toEqual({
       canEditPrice: false,
       canVoid: true,
       canDiscount: false,
       canViewReports: true,
+      canCreateOrder: true,
+      canMarkReady: true,
+      canEditOrderWeight: true,
+      canCancelOrder: true,
     });
   });
 
@@ -57,12 +81,20 @@ describe("staff-validation", () => {
       canVoid: false,
       canDiscount: false,
       canViewReports: false,
+      canCreateOrder: true,
+      canMarkReady: false,
+      canEditOrderWeight: true,
+      canCancelOrder: false,
     });
     expect(getDefaultPermissionsForRole("manager")).toEqual({
       canEditPrice: true,
       canVoid: false,
       canDiscount: true,
       canViewReports: true,
+      canCreateOrder: true,
+      canMarkReady: true,
+      canEditOrderWeight: true,
+      canCancelOrder: true,
     });
   });
 

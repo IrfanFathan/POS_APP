@@ -36,6 +36,10 @@ type SavedOverride = {
   canVoid: boolean;
   canDiscount: boolean;
   canViewReports: boolean;
+  canCreateOrder: boolean;
+  canMarkReady: boolean;
+  canEditOrderWeight: boolean;
+  canCancelOrder: boolean;
   isActive: boolean;
 };
 
@@ -46,6 +50,10 @@ type SaveApiResponse = {
     canVoid: boolean;
     canDiscount: boolean;
     canViewReports: boolean;
+    canCreateOrder: boolean;
+    canMarkReady: boolean;
+    canEditOrderWeight: boolean;
+    canCancelOrder: boolean;
   };
   error?: string;
 };
@@ -64,7 +72,7 @@ type DeactivateApiResponse = {
 };
 
 function getMemberSignature(member: StaffMemberDetail): string {
-  return `${member.id}:${member.role}:${member.canEditPrice}:${member.canVoid}:${member.canDiscount}:${member.canViewReports}:${member.isActive}`;
+  return `${member.id}:${member.role}:${member.canEditPrice}:${member.canVoid}:${member.canDiscount}:${member.canViewReports}:${member.canCreateOrder}:${member.canMarkReady}:${member.canEditOrderWeight}:${member.canCancelOrder}:${member.isActive}`;
 }
 
 export function StaffDetailClient({ initialMember }: Props) {
@@ -88,6 +96,10 @@ export function StaffDetailClient({ initialMember }: Props) {
         canVoid: savedOverride.canVoid,
         canDiscount: savedOverride.canDiscount,
         canViewReports: savedOverride.canViewReports,
+        canCreateOrder: savedOverride.canCreateOrder,
+        canMarkReady: savedOverride.canMarkReady,
+        canEditOrderWeight: savedOverride.canEditOrderWeight,
+        canCancelOrder: savedOverride.canCancelOrder,
         isActive: savedOverride.isActive,
       };
     }
@@ -103,6 +115,10 @@ export function StaffDetailClient({ initialMember }: Props) {
       canVoid: initialMember.canVoid,
       canDiscount: initialMember.canDiscount,
       canViewReports: initialMember.canViewReports,
+      canCreateOrder: initialMember.canCreateOrder,
+      canMarkReady: initialMember.canMarkReady,
+      canEditOrderWeight: initialMember.canEditOrderWeight,
+      canCancelOrder: initialMember.canCancelOrder,
     }),
   );
 
@@ -134,7 +150,11 @@ export function StaffDetailClient({ initialMember }: Props) {
       effectivePermissions.canEditPrice !== member.canEditPrice ||
       effectivePermissions.canVoid !== member.canVoid ||
       effectivePermissions.canDiscount !== member.canDiscount ||
-      effectivePermissions.canViewReports !== member.canViewReports);
+      effectivePermissions.canViewReports !== member.canViewReports ||
+      effectivePermissions.canCreateOrder !== member.canCreateOrder ||
+      effectivePermissions.canMarkReady !== member.canMarkReady ||
+      effectivePermissions.canEditOrderWeight !== member.canEditOrderWeight ||
+      effectivePermissions.canCancelOrder !== member.canCancelOrder);
 
   function handleRoleChange(nextRole: ManageableStaffRole) {
     setDraftRole(nextRole);
@@ -179,6 +199,10 @@ export function StaffDetailClient({ initialMember }: Props) {
         canVoid: body.staff.canVoid,
         canDiscount: body.staff.canDiscount,
         canViewReports: body.staff.canViewReports,
+        canCreateOrder: body.staff.canCreateOrder,
+        canMarkReady: body.staff.canMarkReady,
+        canEditOrderWeight: body.staff.canEditOrderWeight,
+        canCancelOrder: body.staff.canCancelOrder,
         isActive: member.isActive,
       });
       setDraftRole(body.staff.role);
@@ -187,6 +211,10 @@ export function StaffDetailClient({ initialMember }: Props) {
         canVoid: body.staff.canVoid,
         canDiscount: body.staff.canDiscount,
         canViewReports: body.staff.canViewReports,
+        canCreateOrder: body.staff.canCreateOrder,
+        canMarkReady: body.staff.canMarkReady,
+        canEditOrderWeight: body.staff.canEditOrderWeight,
+        canCancelOrder: body.staff.canCancelOrder,
       });
       setSaveMessage("Permissions saved.");
       router.refresh();
@@ -273,6 +301,10 @@ export function StaffDetailClient({ initialMember }: Props) {
         canVoid: member.canVoid,
         canDiscount: member.canDiscount,
         canViewReports: member.canViewReports,
+        canCreateOrder: member.canCreateOrder,
+        canMarkReady: member.canMarkReady,
+        canEditOrderWeight: member.canEditOrderWeight,
+        canCancelOrder: member.canCancelOrder,
         isActive: false,
       });
       setDraftRole(member.role === "owner" ? "manager" : member.role);
@@ -281,6 +313,10 @@ export function StaffDetailClient({ initialMember }: Props) {
         canVoid: member.canVoid,
         canDiscount: member.canDiscount,
         canViewReports: member.canViewReports,
+        canCreateOrder: member.canCreateOrder,
+        canMarkReady: member.canMarkReady,
+        canEditOrderWeight: member.canEditOrderWeight,
+        canCancelOrder: member.canCancelOrder,
       });
       setDeactivateOpen(false);
       setSaveError(null);
@@ -479,6 +515,59 @@ export function StaffDetailClient({ initialMember }: Props) {
               setDraftPermissions((prev) => ({
                 ...prev,
                 canViewReports: checked,
+              }));
+            }}
+          />
+          <Switch
+            label="Create open orders"
+            checked={effectivePermissions.canCreateOrder}
+            disabled={isOwnerTarget || !member.isActive || saving}
+            onCheckedChange={(checked) => {
+              setSaveMessage(null);
+              setDraftPermissions((prev) => ({
+                ...prev,
+                canCreateOrder: checked,
+              }));
+            }}
+          />
+          <Switch
+            label="Mark orders preparing / ready"
+            checked={effectivePermissions.canMarkReady}
+            disabled={isOwnerTarget || !member.isActive || saving}
+            onCheckedChange={(checked) => {
+              setSaveMessage(null);
+              setDraftPermissions((prev) => ({
+                ...prev,
+                canMarkReady: checked,
+              }));
+            }}
+          />
+          <Switch
+            label="Change final order weights"
+            checked={effectivePermissions.canEditOrderWeight}
+            disabled={isOwnerTarget || !member.isActive || saving}
+            onCheckedChange={(checked) => {
+              setSaveMessage(null);
+              setDraftPermissions((prev) => ({
+                ...prev,
+                canEditOrderWeight: checked,
+              }));
+            }}
+          />
+          <Switch
+            label="Cancel open orders"
+            description={
+              !isOwnerTarget && draftRole === "cashier"
+                ? "Cashier can cancel only before preparation starts"
+                : undefined
+            }
+            checked={effectivePermissions.canCancelOrder}
+            disabled={isOwnerTarget || !member.isActive || saving}
+            onCheckedChange={(checked) => {
+              setSaveMessage(null);
+              setDraftPermissions((prev) => ({
+                ...prev,
+                canCancelOrder: checked,
               }));
             }}
           />

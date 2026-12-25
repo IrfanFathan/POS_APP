@@ -17,6 +17,10 @@ type StaffQueryRow = {
   can_void: boolean;
   can_discount: boolean;
   can_view_reports: boolean;
+  can_create_order: boolean;
+  can_mark_ready: boolean;
+  can_edit_order_weight: boolean;
+  can_cancel_order: boolean;
   is_active: boolean;
   stores: { name: string } | Array<{ name: string }> | null;
 };
@@ -35,7 +39,7 @@ export async function getActiveStaffContext(): Promise<ActiveStaff | null> {
   const { data, error } = await supabase
     .from("staff")
     .select(
-      "id, store_id, user_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, is_active, stores(name)",
+      "id, store_id, user_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, can_create_order, can_mark_ready, can_edit_order_weight, can_cancel_order, is_active, stores(name)",
     )
     .eq("user_id", user.id)
     .eq("is_active", true)
@@ -60,6 +64,10 @@ export async function getActiveStaffContext(): Promise<ActiveStaff | null> {
     canVoid: row.can_void,
     canDiscount: row.can_discount,
     canViewReports: row.can_view_reports,
+    canCreateOrder: row.can_create_order,
+    canMarkReady: row.can_mark_ready,
+    canEditOrderWeight: row.can_edit_order_weight,
+    canCancelOrder: row.can_cancel_order,
     isActive: row.is_active,
   };
 }

@@ -20,6 +20,10 @@ type StaffRow = {
   can_void: boolean;
   can_discount: boolean;
   can_view_reports: boolean;
+  can_create_order: boolean;
+  can_mark_ready: boolean;
+  can_edit_order_weight: boolean;
+  can_cancel_order: boolean;
   is_active: boolean;
 };
 
@@ -75,7 +79,7 @@ export async function PATCH(
   const { data: targetData, error: fetchErr } = await supabase
     .from("staff")
     .select(
-      "id, store_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, is_active",
+      "id, store_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, can_create_order, can_mark_ready, can_edit_order_weight, can_cancel_order, is_active",
     )
     .eq("id", id)
     .eq("store_id", actor.storeId)
@@ -115,6 +119,10 @@ export async function PATCH(
     canVoid: parsed.data.canVoid,
     canDiscount: parsed.data.canDiscount,
     canViewReports: parsed.data.canViewReports,
+    canCreateOrder: parsed.data.canCreateOrder,
+    canMarkReady: parsed.data.canMarkReady,
+    canEditOrderWeight: parsed.data.canEditOrderWeight,
+    canCancelOrder: parsed.data.canCancelOrder,
   });
 
   const { data: updatedData, error: updateErr } = await supabase
@@ -125,11 +133,15 @@ export async function PATCH(
       can_void: normalizedPerms.canVoid,
       can_discount: normalizedPerms.canDiscount,
       can_view_reports: normalizedPerms.canViewReports,
+      can_create_order: normalizedPerms.canCreateOrder,
+      can_mark_ready: normalizedPerms.canMarkReady,
+      can_edit_order_weight: normalizedPerms.canEditOrderWeight,
+      can_cancel_order: normalizedPerms.canCancelOrder,
     })
     .eq("id", target.id)
     .eq("store_id", actor.storeId)
     .select(
-      "id, store_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, is_active",
+      "id, store_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, can_create_order, can_mark_ready, can_edit_order_weight, can_cancel_order, is_active",
     )
     .single();
 
@@ -152,6 +164,10 @@ export async function PATCH(
       canVoid: updated.can_void,
       canDiscount: updated.can_discount,
       canViewReports: updated.can_view_reports,
+      canCreateOrder: updated.can_create_order,
+      canMarkReady: updated.can_mark_ready,
+      canEditOrderWeight: updated.can_edit_order_weight,
+      canCancelOrder: updated.can_cancel_order,
       isActive: updated.is_active,
     },
   });

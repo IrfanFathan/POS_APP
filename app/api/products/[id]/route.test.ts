@@ -56,6 +56,10 @@ const limitedManager: ActiveStaff = {
   canVoid: false,
   canDiscount: false,
   canViewReports: false,
+  canCreateOrder: true,
+  canMarkReady: false,
+  canEditOrderWeight: true,
+  canCancelOrder: false,
   isActive: true,
 };
 

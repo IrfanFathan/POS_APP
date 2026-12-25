@@ -17,6 +17,10 @@ const initialStore = {
   address: "Market Road, Kozhikode",
   phone: "04952724455",
   billFooter: "Fresh halal chicken daily.",
+  timezone: "Asia/Kolkata",
+  defaultPricingBasis: "final_weight" as const,
+  orderWarnMinutes: 10,
+  orderUrgentMinutes: 20,
 };
 
 describe("StoreDetailsForm", () => {

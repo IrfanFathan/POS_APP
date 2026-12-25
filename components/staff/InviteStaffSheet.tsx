@@ -320,6 +320,41 @@ export function InviteStaffSheet({ isOpen, onClose, onInvited }: Props) {
                 setPermissions((prev) => ({ ...prev, canViewReports: checked }))
               }
             />
+            <Switch
+              label="Create open orders"
+              checked={normalizedPerms.canCreateOrder}
+              disabled={submitting}
+              onCheckedChange={(checked) =>
+                setPermissions((prev) => ({ ...prev, canCreateOrder: checked }))
+              }
+            />
+            <Switch
+              label="Mark orders preparing / ready"
+              checked={normalizedPerms.canMarkReady}
+              disabled={submitting}
+              onCheckedChange={(checked) =>
+                setPermissions((prev) => ({ ...prev, canMarkReady: checked }))
+              }
+            />
+            <Switch
+              label="Change final order weights"
+              checked={normalizedPerms.canEditOrderWeight}
+              disabled={submitting}
+              onCheckedChange={(checked) =>
+                setPermissions((prev) => ({
+                  ...prev,
+                  canEditOrderWeight: checked,
+                }))
+              }
+            />
+            <Switch
+              label="Cancel open orders"
+              checked={normalizedPerms.canCancelOrder}
+              disabled={submitting}
+              onCheckedChange={(checked) =>
+                setPermissions((prev) => ({ ...prev, canCancelOrder: checked }))
+              }
+            />
           </div>
         </div>
       </form>

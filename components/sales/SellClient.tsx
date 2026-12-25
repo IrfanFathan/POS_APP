@@ -1,8 +1,11 @@
 "use client";
 
-import { AlertCircle, ArrowRight, ChevronDown, Package, User, X } from "lucide-react";
+import { AlertCircle, ArrowRight, Banknote, ChefHat, ChevronDown, Package, User, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
+import { WaitTimeBadge } from "@/components/orders/OrderBadges";
+import { OrderTokenCreatedSheet } from "@/components/orders/OrderTokenCreatedSheet";
 import { Alert, Button, Chip, EmptyState, ErrorRetry } from "@/components/ui";
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
 import { cn } from "@/lib/cn";
@@ -13,6 +16,7 @@ import {
   formatPaise,
   formatRate,
 } from "@/lib/format";
+import type { OrderStripItem, StoreOrderSettings } from "@/lib/orders/queries";
 import type {
   SellCategory,
   SellCustomer,
@@ -28,6 +32,9 @@ type Props = {
   initialCustomers: SellCustomer[];
   initialError: string | null;
   canDiscount: boolean;
+  canCreateOrder?: boolean;
+  initialOpenOrders?: OrderStripItem[];
+  orderSettings?: Pick<StoreOrderSettings, "warnMinutes" | "urgentMinutes">;
   initialRepeatOrder?: RepeatOrderPayload | null;
 };
 
@@ -75,6 +82,9 @@ export function SellClient({
   initialCustomers,
   initialError,
   canDiscount,
+  canCreateOrder = false,
+  initialOpenOrders = [],
+  orderSettings = { warnMinutes: 10, urgentMinutes: 20 },
   initialRepeatOrder = null,
 }: Props) {
   const router = useRouter();
@@ -111,6 +121,13 @@ export function SellClient({
   );
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [createdOrder, setCreatedOrder] = useState<{
+    id: string;
+    tokenNumber: string;
+    customerName: string;
+    itemCount: number;
+    totalPaise: number;
+  } | null>(null);
   const [failedUrls, setFailedUrls] = useState<Record<string, string>>({});
   const [lastQuantityByProduct, setLastQuantityByProduct] = useState<Record<
     string,
@@ -293,6 +310,65 @@ export function SellClient({
         </Alert>
       )}
 
+      {/* Open Orders Strip */}
+      <section
+        aria-label="Open orders"
+        className="flex flex-col gap-xs rounded-card border border-outline-variant bg-surface px-sm py-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-xs">
+          <div className="flex items-center gap-xs">
+            <Link
+              href="/orders/queue"
+              className="inline-flex min-h-touch-min items-center gap-xs rounded-chip border border-outline bg-surface px-sm py-xs text-label-md text-on-surface hover:bg-surface-container"
+            >
+              <ChefHat className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>Queue ({initialOpenOrders.length})</span>
+            </Link>
+            <Link
+              href="/orders/pending"
+              className="inline-flex min-h-touch-min items-center gap-xs rounded-chip border border-outline bg-surface px-sm py-xs text-label-md text-on-surface hover:bg-surface-container"
+            >
+              <Banknote className="h-4 w-4 text-success" aria-hidden="true" />
+              <span>
+                Pay ({initialOpenOrders.filter((o) => o.status === "ready").length})
+              </span>
+            </Link>
+          </div>
+          {initialOpenOrders.length === 0 && (
+            <span className="text-label-sm text-on-surface-variant">
+              No open orders
+            </span>
+          )}
+        </div>
+
+        {initialOpenOrders.length > 0 && (
+          <div className="flex flex-nowrap items-center gap-xs overflow-x-auto py-0.5">
+            {initialOpenOrders.map((ord) => (
+              <Link
+                key={ord.id}
+                href={`/orders/${ord.id}`}
+                className="inline-flex min-h-touch-min shrink-0 items-center gap-xs rounded-chip border border-outline-variant bg-surface-container-low px-sm py-xs text-label-md hover:border-primary"
+              >
+                <span className="font-bold text-primary tabular-nums">
+                  {ord.tokenNumber}
+                </span>
+                {ord.status === "ready" ? (
+                  <span className="rounded-chip bg-success-container px-xs py-0.5 text-label-sm text-on-success-container">
+                    Ready
+                  </span>
+                ) : (
+                  <WaitTimeBadge
+                    createdAtIso={ord.createdAt}
+                    warnMinutes={orderSettings.warnMinutes}
+                    urgentMinutes={orderSettings.urgentMinutes}
+                  />
+                )}
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Walk-in / Customer selector strip + Category filter chips */}
       <div className="flex flex-col gap-xs sm:gap-sm">
         <div className="flex flex-wrap items-center justify-between gap-xs">
@@ -472,6 +548,7 @@ export function SellClient({
         items={cartItems}
         selectedCustomer={selectedCustomer}
         canDiscount={canDiscount}
+        canCreateOrder={canCreateOrder}
         onClose={() => setCartOpen(false)}
         onOpenCustomerPicker={() => setCustomerPickerOpen(true)}
         onEditItem={handleEditCartItem}
@@ -483,6 +560,18 @@ export function SellClient({
           setSelectedCustomer(null);
           setCartOpen(false);
         }}
+        onOrderCreated={(order) => {
+          setCartItems([]);
+          setSelectedCustomer(null);
+          setCartOpen(false);
+          setCreatedOrder(order);
+        }}
+      />
+
+      <OrderTokenCreatedSheet
+        isOpen={Boolean(createdOrder)}
+        order={createdOrder}
+        onClose={() => setCreatedOrder(null)}
       />
     </div>
   );

@@ -1,28 +1,61 @@
 import { z } from "zod";
 import { normalizeIndianPhone } from "@/lib/auth/phone";
 
-export const updateStoreSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Enter store name.")
-    .max(100, "Store name is too long."),
-  address: z.string().trim().max(240, "Address is too long.").default(""),
-  phone: z
-    .string()
-    .trim()
-    .max(24, "Phone number is too long.")
-    .default("")
-    .refine(
-      (value) => value === "" || isValidStorePhone(value),
-      "Enter a valid phone number (10 to 15 digits).",
-    ),
-  billFooter: z
-    .string()
-    .trim()
-    .max(160, "Bill footer text is too long.")
-    .default(""),
-});
+export const STORE_TIMEZONES = [
+  "Asia/Kolkata",
+  "Asia/Dubai",
+  "Asia/Riyadh",
+  "Asia/Singapore",
+  "UTC",
+] as const;
+
+export const updateStoreSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Enter store name.")
+      .max(100, "Store name is too long."),
+    address: z.string().trim().max(240, "Address is too long.").default(""),
+    phone: z
+      .string()
+      .trim()
+      .max(24, "Phone number is too long.")
+      .default("")
+      .refine(
+        (value) => value === "" || isValidStorePhone(value),
+        "Enter a valid phone number (10 to 15 digits).",
+      ),
+    billFooter: z
+      .string()
+      .trim()
+      .max(160, "Bill footer text is too long.")
+      .default(""),
+    timezone: z
+      .enum(STORE_TIMEZONES, {
+        message: "Choose a valid store timezone.",
+      })
+      .default("Asia/Kolkata"),
+    defaultPricingBasis: z
+      .enum(["final_weight", "live_weight"])
+      .default("final_weight"),
+    orderWarnMinutes: z
+      .number()
+      .int("Amber threshold must be whole minutes.")
+      .min(1, "Amber threshold must be at least 1 minute.")
+      .max(120, "Amber threshold cannot exceed 120 minutes.")
+      .default(10),
+    orderUrgentMinutes: z
+      .number()
+      .int("Red threshold must be whole minutes.")
+      .min(2, "Red threshold must be at least 2 minutes.")
+      .max(240, "Red threshold cannot exceed 240 minutes.")
+      .default(20),
+  })
+  .refine((data) => data.orderUrgentMinutes > data.orderWarnMinutes, {
+    message: "Red urgent time must be greater than amber warning time.",
+    path: ["orderUrgentMinutes"],
+  });
 
 export type UpdateStoreInput = z.infer<typeof updateStoreSchema>;
 

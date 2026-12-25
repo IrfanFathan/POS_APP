@@ -38,6 +38,12 @@ export const whatsappSettingsSchema = z.object({
     .string()
     .trim()
     .max(500, "Reminder template must be 500 characters or fewer."),
+  whatsappReadyTemplate: z
+    .string()
+    .trim()
+    .max(500, "Order-ready template must be 500 characters or fewer.")
+    .optional()
+    .default(""),
   whatsappAskBeforeSend: z.boolean(),
 });
 

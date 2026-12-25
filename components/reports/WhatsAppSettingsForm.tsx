@@ -4,6 +4,7 @@ import { Check, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { Alert, Button, ErrorRetry, Switch, TextField } from "@/components/ui";
+import { DEFAULT_ORDER_READY_TEMPLATE } from "@/lib/orders/validation";
 import type { WhatsAppSettingsData } from "@/lib/reports/queries";
 import {
   DEFAULT_REMINDER_TEMPLATE,
@@ -22,6 +23,8 @@ function WhatsAppSettingsFormInner({ initialData }: Props) {
   const thanksHintId = useId();
   const remindId = useId();
   const remindHintId = useId();
+  const readyId = useId();
+  const readyHintId = useId();
   const footerId = useId();
   const submittingRef = useRef(false);
 
@@ -30,6 +33,9 @@ function WhatsAppSettingsFormInner({ initialData }: Props) {
   );
   const [remindTpl, setRemindTpl] = useState(
     initialData.whatsappReminderTemplate || DEFAULT_REMINDER_TEMPLATE,
+  );
+  const [readyTpl, setReadyTpl] = useState(
+    initialData.whatsappReadyTemplate || DEFAULT_ORDER_READY_TEMPLATE,
   );
   const [billFooter, setBillFooter] = useState(initialData.billFooter);
   const [askBeforeSend, setAskBeforeSend] = useState(
@@ -53,6 +59,16 @@ function WhatsAppSettingsFormInner({ initialData }: Props) {
     due: "₹1,200",
   });
 
+  const readyPreview = renderTemplatePreview(
+    readyTpl.replace(/\{token\}/g, "T-12"),
+    {
+      customer: "Rahim Hotel",
+      store: initialData.storeName,
+      total: "₹480",
+      due: "₹480",
+    },
+  );
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (submittingRef.current) return;
@@ -61,6 +77,7 @@ function WhatsAppSettingsFormInner({ initialData }: Props) {
       billFooter,
       whatsappTemplate: thanksTpl,
       whatsappReminderTemplate: remindTpl,
+      whatsappReadyTemplate: readyTpl,
       whatsappAskBeforeSend: askBeforeSend,
     });
     if (!parsed.success) {
@@ -159,6 +176,31 @@ function WhatsAppSettingsFormInner({ initialData }: Props) {
         </span>
       </div>
 
+      <div className="flex flex-col gap-xs">
+        <label htmlFor={readyId} className="text-label-lg text-on-surface">
+          Order ready message template
+        </label>
+        <textarea
+          id={readyId}
+          aria-describedby={readyHintId}
+          rows={3}
+          maxLength={500}
+          value={readyTpl}
+          disabled={saving}
+          onChange={(e) => {
+            setReadyTpl(e.target.value);
+            setSuccess(null);
+          }}
+          className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text focus:border-primary disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
+        />
+        <span
+          id={readyHintId}
+          className="text-label-sm text-on-surface-variant"
+        >
+          Placeholders: {"{customer}"}, {"{token}"}, {"{store}"}, {"{total}"}
+        </span>
+      </div>
+
       <TextField
         id={footerId}
         label="Bill footer note"
@@ -211,6 +253,15 @@ function WhatsAppSettingsFormInner({ initialData }: Props) {
             className="break-words text-body-md malayalam-text"
           >
             {remindPreview || "No reminder message set."}
+          </p>
+        </div>
+        <div className="flex flex-col gap-xs border-t border-success/30 pt-xs">
+          <span className="text-label-sm">Order ready message</span>
+          <p
+            data-testid="ready-preview"
+            className="break-words text-body-md malayalam-text"
+          >
+            {readyPreview || "No order ready message set."}
           </p>
         </div>
         {billFooter.trim() && (

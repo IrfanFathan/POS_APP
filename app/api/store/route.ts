@@ -5,6 +5,7 @@ import {
   normalizeStorePhone,
   updateStoreSchema,
 } from "@/lib/store/validation";
+import type { PricingBasis } from "@/lib/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type StoreDbRow = {
@@ -13,6 +14,10 @@ type StoreDbRow = {
   address: string;
   phone: string;
   bill_footer: string;
+  timezone: string;
+  default_pricing_basis: PricingBasis;
+  order_warn_minutes: number;
+  order_urgent_minutes: number;
 };
 
 export async function PATCH(request: Request) {
@@ -64,9 +69,15 @@ export async function PATCH(request: Request) {
       address: parsed.data.address,
       phone: normalizedPhone,
       bill_footer: parsed.data.billFooter,
+      timezone: parsed.data.timezone,
+      default_pricing_basis: parsed.data.defaultPricingBasis,
+      order_warn_minutes: parsed.data.orderWarnMinutes,
+      order_urgent_minutes: parsed.data.orderUrgentMinutes,
     })
     .eq("id", actor.storeId)
-    .select("id, name, address, phone, bill_footer")
+    .select(
+      "id, name, address, phone, bill_footer, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes",
+    )
     .single();
 
   if (error || !data) {
@@ -84,6 +95,10 @@ export async function PATCH(request: Request) {
       address: row.address,
       phone: row.phone,
       billFooter: row.bill_footer,
+      timezone: row.timezone ?? "Asia/Kolkata",
+      defaultPricingBasis: row.default_pricing_basis ?? "final_weight",
+      orderWarnMinutes: row.order_warn_minutes ?? 10,
+      orderUrgentMinutes: row.order_urgent_minutes ?? 20,
     },
   });
 }

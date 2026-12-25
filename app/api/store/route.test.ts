@@ -45,6 +45,10 @@ const ownerActor: ActiveStaff = {
   canVoid: true,
   canDiscount: true,
   canViewReports: true,
+  canCreateOrder: true,
+  canMarkReady: true,
+  canEditOrderWeight: true,
+  canCancelOrder: true,
   isActive: true,
 };
 
@@ -94,6 +98,10 @@ describe("PATCH /api/store", () => {
         address: "Market Road, Kozhikode",
         phone: "04952724455",
         bill_footer: "Fresh daily!",
+        timezone: "Asia/Kolkata",
+        default_pricing_basis: "final_weight",
+        order_warn_minutes: 10,
+        order_urgent_minutes: 20,
       },
       error: null,
     });
@@ -112,6 +120,10 @@ describe("PATCH /api/store", () => {
       address: "Market Road, Kozhikode",
       phone: "04952724455",
       bill_footer: "Fresh daily!",
+      timezone: "Asia/Kolkata",
+      default_pricing_basis: "final_weight",
+      order_warn_minutes: 10,
+      order_urgent_minutes: 20,
     });
     expect(mockEq).toHaveBeenCalledWith("id", ownerActor.storeId);
     const json = (await res.json()) as { store?: { billFooter: string } };

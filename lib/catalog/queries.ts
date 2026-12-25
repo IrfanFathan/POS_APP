@@ -1,5 +1,5 @@
 import { signProductImagePaths } from "@/lib/catalog/signed-images";
-import type { ProductUnit } from "@/lib/format";
+import type { PricingBasis, ProductUnit } from "@/lib/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type CategorySummary = {
@@ -20,6 +20,7 @@ export type ProductSummary = {
   variants: string[];
   imagePath: string | null;
   imageUrl: string | null;
+  pricingBasis: PricingBasis | null;
   isActive: boolean;
 };
 
@@ -48,6 +49,7 @@ type ProductDbRow = {
   price_paise: number;
   variants: unknown;
   image_path: string | null;
+  pricing_basis: PricingBasis | null;
   is_active: boolean;
 };
 
@@ -129,7 +131,7 @@ export async function getStoreCatalog(storeId: string): Promise<{
     supabase
       .from("products")
       .select(
-        "id, category_id, name, unit, price_paise, variants, image_path, is_active",
+        "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
       )
       .eq("store_id", storeId)
       .order("name", { ascending: true }),
@@ -183,6 +185,7 @@ export async function getStoreCatalog(storeId: string): Promise<{
     variants: parseVariantArray(prod.variants),
     imagePath: prod.image_path,
     imageUrl: prod.image_path ? (signedUrls.get(prod.image_path) ?? null) : null,
+    pricingBasis: prod.pricing_basis ?? null,
     isActive: prod.is_active,
   }));
 
@@ -210,7 +213,7 @@ export async function getStoreProductDetail(
     supabase
       .from("products")
       .select(
-        "id, category_id, name, unit, price_paise, variants, image_path, is_active",
+        "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
       )
       .eq("store_id", storeId)
       .eq("id", productId)
@@ -257,6 +260,7 @@ export async function getStoreProductDetail(
       variants: parseVariantArray(prod.variants),
       imagePath: prod.image_path,
       imageUrl: prod.image_path ? (signedUrls.get(prod.image_path) ?? null) : null,
+      pricingBasis: prod.pricing_basis ?? null,
       isActive: prod.is_active,
     },
     categories: catRows.map((cat) => ({

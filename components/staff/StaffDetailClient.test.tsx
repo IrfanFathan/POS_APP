@@ -22,6 +22,10 @@ const cashierDetail: StaffMemberDetail = {
   canVoid: false,
   canDiscount: false,
   canViewReports: false,
+  canCreateOrder: true,
+  canMarkReady: false,
+  canEditOrderWeight: true,
+  canCancelOrder: false,
   isActive: true,
   todaySalesPaise: 1812000,
   last7DaysSalesPaise: 11485000,
@@ -37,6 +41,10 @@ const ownerDetail: StaffMemberDetail = {
   canVoid: true,
   canDiscount: true,
   canViewReports: true,
+  canCreateOrder: true,
+  canMarkReady: true,
+  canEditOrderWeight: true,
+  canCancelOrder: true,
 };
 
 describe("StaffDetailClient", () => {
@@ -121,6 +129,10 @@ describe("StaffDetailClient", () => {
           canVoid: false,
           canDiscount: false,
           canViewReports: false,
+          canCreateOrder: true,
+          canMarkReady: false,
+          canEditOrderWeight: true,
+          canCancelOrder: false,
         }),
       }),
     );

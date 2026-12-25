@@ -28,6 +28,7 @@ describe("WhatsAppSettingsForm", () => {
           billFooter: "Visit again!",
           whatsappTemplate: "Hi {customer} total {total}",
           whatsappReminderTemplate: "Due {due} at {store}",
+          whatsappReadyTemplate: "Order {token} ready",
           whatsappAskBeforeSend: true,
           error: null,
         }}

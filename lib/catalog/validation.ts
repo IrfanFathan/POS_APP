@@ -35,6 +35,11 @@ export const productNameSchema = z
   .min(1, "Enter product name.")
   .max(100, "Product name is too long.");
 
+export const pricingBasisOverrideSchema = z
+  .enum(["final_weight", "live_weight"])
+  .nullable()
+  .optional();
+
 export const createProductSchema = z.object({
   name: productNameSchema,
   categoryId: z.uuid("Choose a category."),
@@ -46,6 +51,7 @@ export const createProductSchema = z.object({
     .max(10_000_000, "Price is too high."),
   variants: z.array(variantNameSchema).max(20).default([]),
   imagePath: z.string().trim().max(240).nullable().optional(),
+  pricingBasis: pricingBasisOverrideSchema.default(null),
   isActive: z.boolean().default(true),
 });
 
@@ -61,6 +67,7 @@ export const updateProductSchema = z.object({
     .optional(),
   variants: z.array(variantNameSchema).max(20).optional(),
   imagePath: z.string().trim().max(240).nullable().optional(),
+  pricingBasis: pricingBasisOverrideSchema,
   isActive: z.boolean().optional(),
 });
 

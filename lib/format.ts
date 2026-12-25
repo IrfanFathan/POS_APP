@@ -1,5 +1,12 @@
 export type ProductUnit = "kg" | "piece" | "pack";
 export type PaymentMode = "cash" | "upi" | "credit" | "split";
+export type OrderStatus =
+  | "new"
+  | "preparing"
+  | "ready"
+  | "completed"
+  | "cancelled";
+export type PricingBasis = "final_weight" | "live_weight";
 
 const wholeRupeeFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -95,6 +102,14 @@ export function formatBillNumber(billNo: number): string {
     throw new RangeError("billNo must be a positive safe integer.");
   }
   return `B-${String(billNo).padStart(6, "0")}`;
+}
+
+/** Format a positive integer daily per-store token counter as T-1, T-12, etc. */
+export function formatTokenNumber(tokenNo: number): string {
+  if (!Number.isSafeInteger(tokenNo) || tokenNo <= 0) {
+    throw new RangeError("tokenNo must be a positive safe integer.");
+  }
+  return `T-${tokenNo}`;
 }
 
 export function computeLineTotalPaise(

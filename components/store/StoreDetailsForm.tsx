@@ -4,10 +4,11 @@ import { AlertCircle, Check, ChevronRight, MessageCircle, Store } from "lucide-r
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Alert, Button, ErrorRetry, TextField } from "@/components/ui";
+import { Alert, Button, ErrorRetry, SegmentedControl, TextField } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import type { PricingBasis } from "@/lib/format";
 import type { StoreDetails } from "@/lib/store/queries";
-import { isValidStorePhone } from "@/lib/store/validation";
+import { isValidStorePhone, STORE_TIMEZONES } from "@/lib/store/validation";
 
 type Props = {
   initialStore: StoreDetails;
@@ -25,6 +26,10 @@ function getStoreSignature(store: StoreDetails): string {
     store.address,
     store.phone,
     store.billFooter,
+    store.timezone,
+    store.defaultPricingBasis,
+    store.orderWarnMinutes,
+    store.orderUrgentMinutes,
   ]);
 }
 
@@ -32,6 +37,7 @@ export function StoreDetailsForm({ initialStore }: Props) {
   const router = useRouter();
   const addressId = useId();
   const addressErrorId = `${addressId}-error`;
+  const timezoneId = useId();
   const savingRef = useRef(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const addressInputRef = useRef<HTMLTextAreaElement>(null);
@@ -56,21 +62,39 @@ export function StoreDetailsForm({ initialStore }: Props) {
   const [address, setAddress] = useState(initialStore.address);
   const [phone, setPhone] = useState(initialStore.phone);
   const [billFooter, setBillFooter] = useState(initialStore.billFooter);
+  const [timezone, setTimezone] = useState(initialStore.timezone);
+  const [defaultPricingBasis, setDefaultPricingBasis] = useState<PricingBasis>(
+    initialStore.defaultPricingBasis,
+  );
+  const [warnMinutesInput, setWarnMinutesInput] = useState(
+    String(initialStore.orderWarnMinutes),
+  );
+  const [urgentMinutesInput, setUrgentMinutesInput] = useState(
+    String(initialStore.orderUrgentMinutes),
+  );
 
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [footerError, setFooterError] = useState<string | null>(null);
+  const [thresholdError, setThresholdError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [canRetry, setCanRetry] = useState(false);
+
+  const parsedWarn = Number.parseInt(warnMinutesInput, 10);
+  const parsedUrgent = Number.parseInt(urgentMinutesInput, 10);
 
   const hasChanges =
     name.trim() !== store.name ||
     address.trim() !== store.address ||
     phone.trim() !== store.phone ||
-    billFooter.trim() !== store.billFooter;
+    billFooter.trim() !== store.billFooter ||
+    timezone !== store.timezone ||
+    defaultPricingBasis !== store.defaultPricingBasis ||
+    parsedWarn !== store.orderWarnMinutes ||
+    parsedUrgent !== store.orderUrgentMinutes;
 
   useEffect(() => {
     if (saveMessage) {
@@ -83,6 +107,7 @@ export function StoreDetailsForm({ initialStore }: Props) {
     setAddressError(null);
     setPhoneError(null);
     setFooterError(null);
+    setThresholdError(null);
     setSaveError(null);
     setCanRetry(false);
   }
@@ -134,6 +159,19 @@ export function StoreDetailsForm({ initialStore }: Props) {
       footerInputRef.current?.focus();
       return;
     }
+    if (
+      !Number.isInteger(parsedWarn) ||
+      parsedWarn < 1 ||
+      parsedWarn > 120 ||
+      !Number.isInteger(parsedUrgent) ||
+      parsedUrgent <= parsedWarn ||
+      parsedUrgent > 240
+    ) {
+      setThresholdError(
+        "Amber wait time must be 1–120 min and red urgent time must be higher (up to 240 min).",
+      );
+      return;
+    }
 
     savingRef.current = true;
     setSaving(true);
@@ -147,6 +185,10 @@ export function StoreDetailsForm({ initialStore }: Props) {
           address: trimmedAddress,
           phone: trimmedPhone,
           billFooter: trimmedFooter,
+          timezone,
+          defaultPricingBasis,
+          orderWarnMinutes: parsedWarn,
+          orderUrgentMinutes: parsedUrgent,
         }),
       });
 
@@ -165,6 +207,10 @@ export function StoreDetailsForm({ initialStore }: Props) {
       setAddress(body.store.address);
       setPhone(body.store.phone);
       setBillFooter(body.store.billFooter);
+      setTimezone(body.store.timezone);
+      setDefaultPricingBasis(body.store.defaultPricingBasis);
+      setWarnMinutesInput(String(body.store.orderWarnMinutes));
+      setUrgentMinutesInput(String(body.store.orderUrgentMinutes));
       setSaveMessage("Store details saved.");
       router.refresh();
     } catch {
@@ -311,6 +357,94 @@ export function StoreDetailsForm({ initialStore }: Props) {
           }}
           disabled={saving}
         />
+      </section>
+
+      <section className="flex flex-col gap-md rounded-card border border-outline-variant bg-surface p-md">
+        <h2 className="text-title-md text-on-surface">
+          Open orders &amp; queue settings
+        </h2>
+
+        <div className="flex flex-col gap-xs">
+          <label htmlFor={timezoneId} className="text-label-lg text-on-surface">
+            Store time zone (token reset at midnight)
+          </label>
+          <select
+            id={timezoneId}
+            value={timezone}
+            disabled={saving}
+            onChange={(event) => {
+              setTimezone(event.target.value);
+              clearServerAndStatusMessages();
+            }}
+            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface focus:border-primary"
+          >
+            {STORE_TIMEZONES.map((tz) => (
+              <option key={tz} value={tz}>
+                {tz}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-xs">
+          <span className="text-label-lg text-on-surface">
+            Default order weight pricing rule
+          </span>
+          <SegmentedControl
+            label="Default order weight pricing rule"
+            value={defaultPricingBasis}
+            onChange={(next) => {
+              setDefaultPricingBasis(next);
+              clearServerAndStatusMessages();
+            }}
+            options={[
+              { value: "final_weight", label: "Final weight", disabled: saving },
+              { value: "live_weight", label: "Live weight", disabled: saving },
+            ]}
+          />
+          <p className="text-label-sm text-on-surface-variant">
+            Final weight bills on dressed meat weight; live weight bills on the
+            initial live bird weight. Individual products can override this.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-sm">
+          <TextField
+            label="Slow warning (min)"
+            name="orderWarnMinutes"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={120}
+            value={warnMinutesInput}
+            onChange={(event) => {
+              setWarnMinutesInput(event.target.value.replace(/\D/g, ""));
+              if (thresholdError) setThresholdError(null);
+              clearServerAndStatusMessages();
+            }}
+            disabled={saving}
+          />
+          <TextField
+            label="Urgent alert (min)"
+            name="orderUrgentMinutes"
+            type="number"
+            inputMode="numeric"
+            min={2}
+            max={240}
+            value={urgentMinutesInput}
+            onChange={(event) => {
+              setUrgentMinutesInput(event.target.value.replace(/\D/g, ""));
+              if (thresholdError) setThresholdError(null);
+              clearServerAndStatusMessages();
+            }}
+            disabled={saving}
+          />
+        </div>
+        {thresholdError && (
+          <p role="alert" className="text-label-md text-danger">
+            {thresholdError}
+          </p>
+        )}
       </section>
 
       <Link

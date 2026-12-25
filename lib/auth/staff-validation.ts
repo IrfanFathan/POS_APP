@@ -9,6 +9,10 @@ export type StaffPermissionFlags = {
   canVoid: boolean;
   canDiscount: boolean;
   canViewReports: boolean;
+  canCreateOrder: boolean;
+  canMarkReady: boolean;
+  canEditOrderWeight: boolean;
+  canCancelOrder: boolean;
 };
 
 export const manageableRoleSchema = z.enum(["manager", "cashier"]);
@@ -18,6 +22,10 @@ export const permissionFlagsSchema = z.object({
   canVoid: z.boolean().default(false),
   canDiscount: z.boolean().default(false),
   canViewReports: z.boolean().default(false),
+  canCreateOrder: z.boolean().default(true),
+  canMarkReady: z.boolean().default(false),
+  canEditOrderWeight: z.boolean().default(true),
+  canCancelOrder: z.boolean().default(false),
 });
 
 export const inviteStaffSchema = z.object({
@@ -33,6 +41,10 @@ export const inviteStaffSchema = z.object({
   canVoid: z.boolean().default(false),
   canDiscount: z.boolean().default(false),
   canViewReports: z.boolean().default(false),
+  canCreateOrder: z.boolean().default(true),
+  canMarkReady: z.boolean().default(false),
+  canEditOrderWeight: z.boolean().default(true),
+  canCancelOrder: z.boolean().default(false),
 });
 
 export const updateStaffSchema = z.object({
@@ -41,6 +53,10 @@ export const updateStaffSchema = z.object({
   canVoid: z.boolean(),
   canDiscount: z.boolean(),
   canViewReports: z.boolean(),
+  canCreateOrder: z.boolean().default(true),
+  canMarkReady: z.boolean().default(false),
+  canEditOrderWeight: z.boolean().default(true),
+  canCancelOrder: z.boolean().default(false),
 });
 
 export const resetStaffPinSchema = z.object({
@@ -66,6 +82,10 @@ export function getDefaultPermissionsForRole(
       canVoid: false,
       canDiscount: true,
       canViewReports: true,
+      canCreateOrder: true,
+      canMarkReady: true,
+      canEditOrderWeight: true,
+      canCancelOrder: true,
     };
   }
   return {
@@ -73,6 +93,10 @@ export function getDefaultPermissionsForRole(
     canVoid: false,
     canDiscount: false,
     canViewReports: false,
+    canCreateOrder: true,
+    canMarkReady: false,
+    canEditOrderWeight: true,
+    canCancelOrder: false,
   };
 }
 
@@ -86,6 +110,10 @@ export function normalizeStaffPermissionsForRole(
       canVoid: true,
       canDiscount: true,
       canViewReports: true,
+      canCreateOrder: true,
+      canMarkReady: true,
+      canEditOrderWeight: true,
+      canCancelOrder: true,
     };
   }
   if (role === "cashier") {
@@ -94,6 +122,10 @@ export function normalizeStaffPermissionsForRole(
       canVoid: false,
       canDiscount: Boolean(flags.canDiscount),
       canViewReports: false,
+      canCreateOrder: Boolean(flags.canCreateOrder),
+      canMarkReady: Boolean(flags.canMarkReady),
+      canEditOrderWeight: Boolean(flags.canEditOrderWeight),
+      canCancelOrder: Boolean(flags.canCancelOrder),
     };
   }
   return {
@@ -101,6 +133,10 @@ export function normalizeStaffPermissionsForRole(
     canVoid: Boolean(flags.canVoid),
     canDiscount: Boolean(flags.canDiscount),
     canViewReports: Boolean(flags.canViewReports),
+    canCreateOrder: Boolean(flags.canCreateOrder),
+    canMarkReady: Boolean(flags.canMarkReady),
+    canEditOrderWeight: Boolean(flags.canEditOrderWeight),
+    canCancelOrder: Boolean(flags.canCancelOrder),
   };
 }
 

@@ -43,6 +43,7 @@ describe("ReportsClient", () => {
             },
           ],
           staffOptions: [{ id: "s1", name: "Arun" }],
+          ordersReport: null,
           error: null,
         }}
       />,
@@ -108,6 +109,7 @@ describe("ReportsClient", () => {
           topItems: [],
           salesByStaff: [],
           staffOptions: [],
+          ordersReport: null,
           error: null,
         }}
       />,

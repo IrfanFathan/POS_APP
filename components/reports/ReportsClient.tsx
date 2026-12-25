@@ -117,6 +117,7 @@ export function ReportsClient({
   }
   const exportHref = `/api/reports/export?${exportParams.toString()}`;
   const salesLogHref = `/reports/sales?${exportParams.toString()}`;
+  const ordersLogHref = `/reports/orders?${exportParams.toString()}`;
 
   return (
     <div className="flex flex-1 flex-col gap-md">
@@ -310,6 +311,83 @@ export function ReportsClient({
           </div>
         ))}
       </section>
+
+      {/* Open Orders & Wait Time Metrics (excluded from sales totals) */}
+      {initialReport.ordersReport && (
+        <section
+          aria-label="Orders and waiting time"
+          className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-lg"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-xs">
+            <div className="flex flex-col">
+              <h2 className="text-title-lg text-on-surface">
+                Orders &amp; wait time
+              </h2>
+              <span className="text-label-sm text-on-surface-variant">
+                Open orders are excluded from sales until payment
+              </span>
+            </div>
+            <Link
+              href={ordersLogHref}
+              className="inline-flex min-h-touch-min items-center gap-xs text-label-md text-primary hover:underline"
+            >
+              <span>View orders log</span>
+              <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-sm md:grid-cols-4">
+            <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface-container-low p-md">
+              <span className="text-label-md text-on-surface-variant">
+                Orders ({rangeLabel})
+              </span>
+              <span className="text-headline-md text-on-surface tabular-nums">
+                {initialReport.ordersReport.totalOrders}
+              </span>
+              <span className="text-label-sm text-on-surface-variant tabular-nums">
+                {initialReport.ordersReport.openOrdersNow} open now
+              </span>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface-container-low p-md">
+              <span className="text-label-md text-on-surface-variant">
+                Avg prep wait
+              </span>
+              <span className="text-headline-md text-on-surface tabular-nums">
+                {initialReport.ordersReport.avgPrepMinutes}m
+              </span>
+              <span className="text-label-sm text-on-surface-variant tabular-nums">
+                {initialReport.ordersReport.avgTotalMinutes}m to payment
+              </span>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface-container-low p-md">
+              <span className="text-label-md text-on-surface-variant">
+                Completed
+              </span>
+              <span className="text-headline-md text-success tabular-nums">
+                {initialReport.ordersReport.completedOrders}
+              </span>
+              <span className="text-label-sm text-on-surface-variant tabular-nums">
+                {initialReport.ordersReport.urgentExceededCount} urgent waits
+              </span>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface-container-low p-md">
+              <span className="text-label-md text-on-surface-variant">
+                Cancelled
+              </span>
+              <span className="text-headline-md text-danger tabular-nums">
+                {initialReport.ordersReport.cancelledOrders}
+              </span>
+              <span className="text-label-sm text-on-surface-variant tabular-nums">
+                {initialReport.ordersReport.wasteOrdersCount} waste (
+                {formatPaise(initialReport.ordersReport.wasteEstimatedPaise)})
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Outstanding Debit Card */}
       {(() => {

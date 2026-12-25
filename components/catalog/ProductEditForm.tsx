@@ -21,7 +21,7 @@ import {
   paiseToRupeeInput,
   parseRupeesToPaise,
 } from "@/lib/catalog/validation";
-import { formatRate, type ProductUnit } from "@/lib/format";
+import { formatRate, type PricingBasis, type ProductUnit } from "@/lib/format";
 
 const PRESET_VARIANTS = [
   "Skin on",
@@ -115,6 +115,9 @@ export function ProductEditForm({
     initialProduct?.imageUrl ?? null,
   );
   const [imageUploading, setImageUploading] = useState(false);
+  const [pricingBasis, setPricingBasis] = useState<
+    "inherit" | PricingBasis
+  >(initialProduct?.pricingBasis ?? "inherit");
   const [isActive, setIsActive] = useState(initialProduct?.isActive ?? true);
 
   const [nameError, setNameError] = useState<string | null>(null);
@@ -189,6 +192,7 @@ export function ProductEditForm({
         categoryId,
         variants: normalizeVariants(variants),
         imagePath,
+        pricingBasis: pricingBasis === "inherit" ? null : pricingBasis,
         isActive,
       };
 
@@ -421,6 +425,26 @@ export function ProductEditForm({
               Ask the owner to change selling unit or price.
             </p>
           )}
+        </div>
+
+        <div className="flex flex-col gap-xs">
+          <span className="text-label-lg text-on-surface">
+            Open order pricing basis
+          </span>
+          <SegmentedControl
+            label="Open order pricing basis"
+            value={pricingBasis}
+            onChange={setPricingBasis}
+            options={[
+              { value: "inherit", label: "Store default", disabled: saving },
+              { value: "final_weight", label: "Final wt", disabled: saving },
+              { value: "live_weight", label: "Live wt", disabled: saving },
+            ]}
+          />
+          <p className="text-label-sm text-on-surface-variant">
+            Final wt recalculates total after dressing; Live wt bills on initial
+            bird weight.
+          </p>
         </div>
       </section>
 

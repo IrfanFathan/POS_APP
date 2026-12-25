@@ -4,7 +4,11 @@ export type StaffPermission =
   | "edit_price"
   | "void"
   | "discount"
-  | "view_reports";
+  | "view_reports"
+  | "create_order"
+  | "mark_order_ready"
+  | "edit_order_weight"
+  | "cancel_order";
 
 export type ActiveStaff = {
   id: string;
@@ -18,11 +22,16 @@ export type ActiveStaff = {
   canVoid: boolean;
   canDiscount: boolean;
   canViewReports: boolean;
+  canCreateOrder: boolean;
+  canMarkReady: boolean;
+  canEditOrderWeight: boolean;
+  canCancelOrder: boolean;
   isActive: boolean;
 };
 
 export type AppRouteKey =
   | "sell"
+  | "orders"
   | "customers"
   | "products"
   | "reports"
@@ -46,6 +55,10 @@ export function hasPermission(
     | "canVoid"
     | "canDiscount"
     | "canViewReports"
+    | "canCreateOrder"
+    | "canMarkReady"
+    | "canEditOrderWeight"
+    | "canCancelOrder"
   >,
   permission: StaffPermission,
 ): boolean {
@@ -61,7 +74,29 @@ export function hasPermission(
       return staff.canDiscount;
     case "view_reports":
       return staff.role === "manager" && staff.canViewReports;
+    case "create_order":
+      return staff.canCreateOrder;
+    case "mark_order_ready":
+      return staff.canMarkReady;
+    case "edit_order_weight":
+      return staff.canEditOrderWeight;
+    case "cancel_order":
+      return staff.canCancelOrder;
   }
+}
+
+export function canCancelAfterPrep(
+  staff: Pick<
+    ActiveStaff,
+    "role" | "isActive" | "canVoid" | "canCancelOrder"
+  >,
+): boolean {
+  if (!staff.isActive) return false;
+  if (staff.role === "owner") return true;
+  return (
+    staff.canCancelOrder &&
+    (staff.role === "manager" || staff.canVoid)
+  );
 }
 
 export function canAccessRoute(
@@ -72,6 +107,7 @@ export function canAccessRoute(
 
   switch (route) {
     case "sell":
+    case "orders":
     case "customers":
     case "profile":
       return true;

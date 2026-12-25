@@ -26,6 +26,7 @@ const products: ProductSummary[] = [
     variants: [],
     imagePath: null,
     imageUrl: null,
+    pricingBasis: null,
     isActive: true,
   },
   {
@@ -38,6 +39,7 @@ const products: ProductSummary[] = [
     variants: [],
     imagePath: null,
     imageUrl: null,
+    pricingBasis: null,
     isActive: true,
   },
 ];

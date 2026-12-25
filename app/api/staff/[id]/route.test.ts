@@ -51,6 +51,10 @@ const ownerActor: ActiveStaff = {
   canVoid: true,
   canDiscount: true,
   canViewReports: true,
+  canCreateOrder: true,
+  canMarkReady: true,
+  canEditOrderWeight: true,
+  canCancelOrder: true,
   isActive: true,
 };
 
@@ -156,6 +160,10 @@ describe("PATCH /api/staff/[id]", () => {
         can_void: false,
         can_discount: true,
         can_view_reports: false,
+        can_create_order: true,
+        can_mark_ready: false,
+        can_edit_order_weight: true,
+        can_cancel_order: false,
         is_active: true,
       },
       error: null,
@@ -179,6 +187,10 @@ describe("PATCH /api/staff/[id]", () => {
       can_void: false,
       can_discount: true,
       can_view_reports: false,
+      can_create_order: true,
+      can_mark_ready: false,
+      can_edit_order_weight: true,
+      can_cancel_order: false,
     });
   });
 });

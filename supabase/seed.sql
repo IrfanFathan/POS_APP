@@ -84,12 +84,14 @@ begin
 
   insert into public.staff (
     id, store_id, user_id, name, phone, role,
-    can_edit_price, can_void, can_discount, can_view_reports, is_active
+    can_edit_price, can_void, can_discount, can_view_reports,
+    can_create_order, can_mark_ready, can_edit_order_weight, can_cancel_order,
+    is_active
   )
   values
-    (v_owner_staff_id, v_store_id, v_owner_uid, 'Ameen', '9847000001', 'owner', true, true, true, true, true),
-    (v_manager_staff_id, v_store_id, v_manager_uid, 'Rafi', '9847000002', 'manager', true, true, true, true, true),
-    (v_cashier_staff_id, v_store_id, v_cashier_uid, 'Arun', '9847000003', 'cashier', false, false, false, false, true)
+    (v_owner_staff_id, v_store_id, v_owner_uid, 'Ameen', '9847000001', 'owner', true, true, true, true, true, true, true, true, true),
+    (v_manager_staff_id, v_store_id, v_manager_uid, 'Rafi', '9847000002', 'manager', true, true, true, true, true, true, true, true, true),
+    (v_cashier_staff_id, v_store_id, v_cashier_uid, 'Arun', '9847000003', 'cashier', false, false, false, false, true, false, true, false, true)
   on conflict (id) do nothing;
 
   insert into public.categories (id, store_id, name, sort_order)

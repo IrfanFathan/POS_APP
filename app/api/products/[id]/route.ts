@@ -24,6 +24,7 @@ type ProductRow = {
   price_paise: number;
   variants: unknown;
   image_path: string | null;
+  pricing_basis: "final_weight" | "live_weight" | null;
   is_active: boolean;
 };
 
@@ -92,7 +93,7 @@ export async function PATCH(
   const { data: existingData, error: fetchErr } = await supabase
     .from("products")
     .select(
-      "id, category_id, name, unit, price_paise, variants, image_path, is_active",
+      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
     )
     .eq("id", id)
     .eq("store_id", actor.storeId)
@@ -160,6 +161,9 @@ export async function PATCH(
   if (parsed.data.imagePath !== undefined) {
     payload.image_path = parsed.data.imagePath;
   }
+  if (parsed.data.pricingBasis !== undefined) {
+    payload.pricing_basis = parsed.data.pricingBasis;
+  }
   if (parsed.data.isActive !== undefined) {
     payload.is_active = parsed.data.isActive;
   }
@@ -174,6 +178,7 @@ export async function PATCH(
         pricePaise: existing.price_paise,
         variants: Array.isArray(existing.variants) ? existing.variants : [],
         imagePath: existing.image_path,
+        pricingBasis: existing.pricing_basis ?? null,
         isActive: existing.is_active,
       },
     });
@@ -185,7 +190,7 @@ export async function PATCH(
     .eq("id", existing.id)
     .eq("store_id", actor.storeId)
     .select(
-      "id, category_id, name, unit, price_paise, variants, image_path, is_active",
+      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
     )
     .single();
 
@@ -233,6 +238,7 @@ export async function PATCH(
       pricePaise: row.price_paise,
       variants: Array.isArray(row.variants) ? row.variants : [],
       imagePath: row.image_path,
+      pricingBasis: row.pricing_basis ?? null,
       isActive: row.is_active,
     },
   });

@@ -4,6 +4,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireActiveStaff } from "@/lib/auth/session";
 import { getRepeatOrderForSell } from "@/lib/customers/queries";
 import { uuidParamSchema } from "@/lib/customers/validation";
+import { getSellOrdersStripData } from "@/lib/orders/queries";
 import { getSellScreenData } from "@/lib/sales/queries";
 
 type Props = {
@@ -13,10 +14,13 @@ type Props = {
 export default async function SellPage({ searchParams }: Props) {
   const staff = await requireActiveStaff();
   const params = await searchParams;
-  const { categories, products, customers, error } = await getSellScreenData(
-    staff.storeId,
-  );
+  const [{ categories, products, customers, error }, ordersStrip] =
+    await Promise.all([
+      getSellScreenData(staff.storeId),
+      getSellOrdersStripData(staff.storeId),
+    ]);
   const canDiscount = hasPermission(staff, "discount");
+  const canCreateOrder = hasPermission(staff, "create_order");
 
   let initialRepeatOrder = null;
   if (
@@ -53,6 +57,12 @@ export default async function SellPage({ searchParams }: Props) {
         initialCustomers={customers}
         initialError={error}
         canDiscount={canDiscount}
+        canCreateOrder={canCreateOrder}
+        initialOpenOrders={ordersStrip.orders}
+        orderSettings={{
+          warnMinutes: ordersStrip.settings.warnMinutes,
+          urgentMinutes: ordersStrip.settings.urgentMinutes,
+        }}
         initialRepeatOrder={initialRepeatOrder}
       />
     </AppShell>

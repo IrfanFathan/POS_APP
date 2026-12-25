@@ -51,6 +51,10 @@ const managerActor: ActiveStaff = {
   canVoid: false,
   canDiscount: true,
   canViewReports: true,
+  canCreateOrder: true,
+  canMarkReady: true,
+  canEditOrderWeight: true,
+  canCancelOrder: true,
   isActive: true,
 };
 

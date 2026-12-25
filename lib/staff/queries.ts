@@ -11,6 +11,10 @@ export type StaffMemberSummary = {
   canVoid: boolean;
   canDiscount: boolean;
   canViewReports: boolean;
+  canCreateOrder: boolean;
+  canMarkReady: boolean;
+  canEditOrderWeight: boolean;
+  canCancelOrder: boolean;
   isActive: boolean;
   todaySalesPaise: number;
 };
@@ -38,6 +42,10 @@ type StaffDbRow = {
   can_void: boolean;
   can_discount: boolean;
   can_view_reports: boolean;
+  can_create_order: boolean;
+  can_mark_ready: boolean;
+  can_edit_order_weight: boolean;
+  can_cancel_order: boolean;
   is_active: boolean;
 };
 
@@ -85,6 +93,10 @@ function mapStaffRow(
     canVoid: row.can_void,
     canDiscount: row.can_discount,
     canViewReports: row.can_view_reports,
+    canCreateOrder: row.can_create_order,
+    canMarkReady: row.can_mark_ready,
+    canEditOrderWeight: row.can_edit_order_weight,
+    canCancelOrder: row.can_cancel_order,
     isActive: row.is_active,
     todaySalesPaise,
   };
@@ -101,7 +113,7 @@ export async function getStoreStaffList(storeId: string): Promise<{
     supabase
       .from("staff")
       .select(
-        "id, store_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, is_active",
+        "id, store_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, can_create_order, can_mark_ready, can_edit_order_weight, can_cancel_order, is_active",
       )
       .eq("store_id", storeId),
     supabase
@@ -155,7 +167,7 @@ export async function getStoreStaffDetail(
     supabase
       .from("staff")
       .select(
-        "id, store_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, is_active",
+        "id, store_id, name, phone, role, can_edit_price, can_void, can_discount, can_view_reports, can_create_order, can_mark_ready, can_edit_order_weight, can_cancel_order, is_active",
       )
       .eq("store_id", storeId)
       .eq("id", staffId)

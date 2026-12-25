@@ -48,6 +48,10 @@ const ownerActor: ActiveStaff = {
   canVoid: true,
   canDiscount: true,
   canViewReports: true,
+  canCreateOrder: true,
+  canMarkReady: true,
+  canEditOrderWeight: true,
+  canCancelOrder: true,
   isActive: true,
 };
 

@@ -51,11 +51,12 @@ export async function PATCH(request: Request) {
       bill_footer: parsed.data.billFooter,
       whatsapp_template: parsed.data.whatsappTemplate,
       whatsapp_reminder_template: parsed.data.whatsappReminderTemplate,
+      whatsapp_ready_template: parsed.data.whatsappReadyTemplate,
       whatsapp_ask_before_send: parsed.data.whatsappAskBeforeSend,
     })
     .eq("id", actor.storeId)
     .select(
-      "bill_footer, whatsapp_template, whatsapp_reminder_template, whatsapp_ask_before_send",
+      "bill_footer, whatsapp_template, whatsapp_reminder_template, whatsapp_ready_template, whatsapp_ask_before_send",
     )
     .single();
 
@@ -70,6 +71,7 @@ export async function PATCH(request: Request) {
     bill_footer: string;
     whatsapp_template: string;
     whatsapp_reminder_template: string;
+    whatsapp_ready_template: string;
     whatsapp_ask_before_send: boolean;
   };
 
@@ -78,6 +80,7 @@ export async function PATCH(request: Request) {
       billFooter: row.bill_footer ?? "",
       whatsappTemplate: row.whatsapp_template ?? "",
       whatsappReminderTemplate: row.whatsapp_reminder_template ?? "",
+      whatsappReadyTemplate: row.whatsapp_ready_template ?? "",
       whatsappAskBeforeSend: Boolean(row.whatsapp_ask_before_send),
     },
   });

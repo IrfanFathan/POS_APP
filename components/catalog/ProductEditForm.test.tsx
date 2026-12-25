@@ -28,6 +28,7 @@ const existingProduct: ProductSummary = {
   variants: ["Skin on"],
   imagePath: null,
   imageUrl: null,
+  pricingBasis: null,
   isActive: true,
 };
 
