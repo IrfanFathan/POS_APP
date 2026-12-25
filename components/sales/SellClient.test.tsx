@@ -259,3 +259,71 @@ describe("SellClient mobile polish and placeholder rendering", () => {
   });
 });
 
+describe("SellClient POS search, persistent cart bar, and card selection feedback", () => {
+  it("supports instant English/Malayalam search, displays selected quantity on cards, and renders a persistent cart bar", async () => {
+    const user = userEvent.setup();
+    window.sessionStorage.clear();
+
+    render(
+      <SellClient
+        initialCategories={[{ id: "cat-1", name: "Chicken", sortOrder: 0 }]}
+        initialProducts={[
+          {
+            id: "prod-1",
+            categoryId: "cat-1",
+            name: "Broiler Chicken",
+            unit: "kg",
+            pricePaise: 22000,
+            variants: [],
+            imageUrl: null,
+          },
+          {
+            id: "prod-2",
+            categoryId: "cat-1",
+            name: "നാടൻ കോഴി",
+            unit: "kg",
+            pricePaise: 38000,
+            variants: [],
+            imageUrl: null,
+          },
+        ]}
+        initialCustomers={[]}
+        initialError={null}
+        canDiscount
+      />,
+    );
+
+    // Persistent cart bar shown when empty
+    expect(screen.getByTestId("cartbar-total")).toHaveTextContent("₹0");
+    expect(screen.getByRole("button", { name: "Cart" })).toBeInTheDocument();
+
+    // Search filters by Malayalam text and resets cleanly
+    const searchInput = screen.getByLabelText("Search products");
+    await user.type(searchInput, "നാടൻ");
+    expect(screen.getByText("നാടൻ കോഴി")).toBeInTheDocument();
+    expect(screen.queryByText("Broiler Chicken")).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Clear product search" }),
+    );
+    expect(screen.getByText("Broiler Chicken")).toBeInTheDocument();
+
+    // Add 500g Broiler Chicken and verify card badge + line total + persistent bar Checkout
+    await user.click(screen.getByRole("button", { name: /Broiler Chicken/i }));
+    await user.click(screen.getByRole("button", { name: "500g" }));
+    await user.click(screen.getByRole("button", { name: "Add to cart" }));
+
+    expect(screen.getByTestId("cartbar-total")).toHaveTextContent("₹110");
+    expect(
+      screen.getByRole("button", { name: /Checkout/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/In cart: 500g, ₹110/i),
+    ).toBeInTheDocument();
+
+    // Re-opening warns inside WeightEntrySheet that 500g is already in the cart
+    await user.click(screen.getByRole("button", { name: /Broiler Chicken/i }));
+    expect(screen.getByText(/₹220\/kg • In cart: 500g/i)).toBeInTheDocument();
+  });
+});
+

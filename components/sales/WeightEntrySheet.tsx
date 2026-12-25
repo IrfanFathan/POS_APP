@@ -36,6 +36,7 @@ type Props = {
   product: SellProduct | null;
   editingItem?: CartItemDraft | null;
   lastQuantity?: number | null;
+  existingInCartLabel?: string | null;
   onClose: () => void;
   onConfirm: (item: CartItemDraft) => void;
 };
@@ -90,6 +91,7 @@ export function WeightEntrySheet({
   product,
   editingItem,
   lastQuantity = null,
+  existingInCartLabel = null,
   onClose,
   onConfirm,
 }: Props) {
@@ -100,6 +102,7 @@ export function WeightEntrySheet({
       product={product}
       editingItem={editingItem ?? null}
       lastQuantity={lastQuantity ?? null}
+      existingInCartLabel={existingInCartLabel}
       onClose={onClose}
       onConfirm={onConfirm}
     />
@@ -111,6 +114,7 @@ function WeightEntrySheetInner({
   product,
   editingItem,
   lastQuantity,
+  existingInCartLabel,
   onClose,
   onConfirm,
 }: {
@@ -118,6 +122,7 @@ function WeightEntrySheetInner({
   product: SellProduct;
   editingItem: CartItemDraft | null;
   lastQuantity: number | null;
+  existingInCartLabel?: string | null;
   onClose: () => void;
   onConfirm: (item: CartItemDraft) => void;
 }) {
@@ -228,7 +233,11 @@ function WeightEntrySheetInner({
       compact
       size="lg"
       title={product.name}
-      subtitle={formatRate(product.pricePaise, product.unit)}
+      subtitle={`${formatRate(product.pricePaise, product.unit)}${
+        !editingItem && existingInCartLabel
+          ? ` • In cart: ${existingInCartLabel}`
+          : ""
+      }`}
       subtitleClassName="text-primary"
       headerExtra={
         <img

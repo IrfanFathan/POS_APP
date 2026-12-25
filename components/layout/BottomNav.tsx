@@ -126,7 +126,7 @@ export function BottomNav({ items }: Props) {
     <nav
       ref={navRef}
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-hairline-soft bg-surface/95 backdrop-blur-md shadow-upward pb-safe md:max-w-3xl lg:max-w-5xl print:hidden"
+      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-hairline-soft bg-surface shadow-upward pb-safe md:max-w-3xl lg:max-w-5xl print:hidden"
     >
       <div
         className={cn(
