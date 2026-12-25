@@ -106,9 +106,17 @@ export type SaleDetailData = {
     billNo: number;
     billNumber: string;
     createdAt: string;
+    storeName?: string;
+    storeAddress?: string;
+    storePhone?: string;
+    billHeader?: string;
+    billFooter?: string;
+    whatsappTemplate?: string;
     staffName: string;
     customerId: string | null;
     customerName: string;
+    customerPhone?: string | null;
+    customerBalancePaise?: number | null;
     paymentMode: PaymentMode;
     subtotalPaise: number;
     discountPaise: number;
@@ -452,7 +460,7 @@ export async function getSaleDetailData(
   const { data: saleData, error: saleErr } = await supabase
     .from("sales")
     .select(
-      "id, bill_no, created_at, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, voided_by, void_reason, staff!sales_store_staff_fkey(name), customers(name)",
+      "id, bill_no, created_at, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, voided_by, void_reason, staff!sales_store_staff_fkey(name), customers(name, phone)",
     )
     .eq("store_id", storeId)
     .eq("id", saleId)
@@ -485,7 +493,10 @@ export async function getSaleDetailData(
     voided_by: string | null;
     void_reason: string | null;
     staff: { name: string } | Array<{ name: string }> | null;
-    customers: { name: string } | Array<{ name: string }> | null;
+    customers:
+      | { name: string; phone: string | null }
+      | Array<{ name: string; phone: string | null }>
+      | null;
   };
 
   type DetailItemRow = {
@@ -499,7 +510,7 @@ export async function getSaleDetailData(
   };
 
   const sale = saleData as DetailSaleRow;
-  const [itemsRes, voidedByRes] = await Promise.all([
+  const [itemsRes, voidedByRes, storeRes, balanceRes] = await Promise.all([
     supabase
       .from("sale_items")
       .select(
@@ -516,9 +527,19 @@ export async function getSaleDetailData(
           .eq("id", sale.voided_by)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("stores")
+      .select("name, address, phone, bill_header, bill_footer, whatsapp_template")
+      .eq("id", storeId)
+      .maybeSingle(),
+    sale.customer_id
+      ? supabase.rpc("get_customer_balance", {
+          p_customer_id: sale.customer_id,
+        })
+      : Promise.resolve({ data: 0, error: null }),
   ]);
 
-  if (itemsRes.error || voidedByRes.error) {
+  if (itemsRes.error || voidedByRes.error || storeRes.error) {
     return {
       sale: null,
       notFound: false,
@@ -531,6 +552,18 @@ export async function getSaleDetailData(
     ? sale.customers[0]
     : sale.customers;
   const voidedByObj = voidedByRes.data as { name: string } | null;
+  const storeObj = storeRes.data as {
+    name: string;
+    address: string;
+    phone: string;
+    bill_header: string;
+    bill_footer: string;
+    whatsapp_template: string;
+  } | null;
+  const customerBalancePaise =
+    !balanceRes.error && typeof balanceRes.data === "number"
+      ? balanceRes.data
+      : null;
 
   return {
     sale: {
@@ -538,9 +571,17 @@ export async function getSaleDetailData(
       billNo: sale.bill_no,
       billNumber: formatBillNumber(sale.bill_no),
       createdAt: sale.created_at,
+      storeName: storeObj?.name ?? "Chicken Shop POS",
+      storeAddress: storeObj?.address ?? "",
+      storePhone: storeObj?.phone ?? "",
+      billHeader: storeObj?.bill_header ?? "",
+      billFooter: storeObj?.bill_footer ?? "",
+      whatsappTemplate: storeObj?.whatsapp_template ?? "",
       staffName: staffObj?.name ?? "Staff",
       customerId: sale.customer_id,
       customerName: custObj?.name ?? "Walk-in",
+      customerPhone: custObj?.phone ?? null,
+      customerBalancePaise,
       paymentMode: sale.payment_mode,
       subtotalPaise: sale.subtotal_paise,
       discountPaise: sale.discount_paise,

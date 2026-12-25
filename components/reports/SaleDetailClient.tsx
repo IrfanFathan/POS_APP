@@ -1,15 +1,19 @@
 "use client";
 
-import { Ban, Wallet } from "lucide-react";
+import { Ban } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { InvoicePrintActions } from "@/components/invoice/InvoicePrintActions";
+import { InvoiceTemplate } from "@/components/invoice/InvoiceTemplate";
 import { Alert, Button, EmptyState, ErrorRetry } from "@/components/ui";
-import { cn } from "@/lib/cn";
-import { formatIstTime, getIstDateGroupLabel } from "@/lib/customers/validation";
-import { formatGrams, formatPaise, formatRate } from "@/lib/format";
+import { formatPaise } from "@/lib/format";
+import {
+  readSavedPaperSize,
+  type InvoiceData,
+  type InvoicePaperSize,
+} from "@/lib/invoice/template";
 import type { SaleDetailData } from "@/lib/reports/queries";
-import { SALE_MODE_LABELS } from "@/lib/reports/validation";
 import { VoidSaleSheet } from "./VoidSaleSheet";
 
 type Props = {
@@ -23,13 +27,15 @@ export function SaleDetailClient({
   initialData,
   canVoid,
   currentStaffName,
-  serverNowIso,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const voidAlertRef = useRef<HTMLDivElement>(null);
   const focusAlertPendingRef = useRef(false);
 
+  const [paperSize, setPaperSize] = useState<InvoicePaperSize>(() =>
+    readSavedPaperSize(),
+  );
   const [voidSheetOpen, setVoidSheetOpen] = useState(false);
   const [voidOverride, setVoidOverride] = useState<{
     saleId: string;
@@ -46,6 +52,56 @@ export function SaleDetailClient({
     }
   });
 
+  const sale = initialData.sale;
+  const activeVoid =
+    sale && voidOverride && voidOverride.saleId === sale.id
+      ? voidOverride
+      : null;
+  const voidedAt = activeVoid?.voidedAt ?? sale?.voidedAt ?? null;
+  const voidReason = activeVoid?.voidReason ?? sale?.voidReason ?? null;
+  const voidedByName = activeVoid?.voidedByName ?? sale?.voidedByName ?? null;
+  const isVoided = Boolean(voidedAt);
+
+  const invoice: InvoiceData | null = useMemo(() => {
+    if (!sale) return null;
+    return {
+      billNumber: sale.billNumber,
+      createdAt: sale.createdAt,
+      storeName: sale.storeName ?? "Chicken Shop POS",
+      storeAddress: sale.storeAddress,
+      storePhone: sale.storePhone,
+      billHeader: sale.billHeader,
+      billFooter: sale.billFooter,
+      whatsappTemplate: sale.whatsappTemplate,
+      staffName: sale.staffName,
+      customerName: sale.customerName,
+      customerPhone: sale.customerPhone ?? null,
+      customerBalancePaise: sale.customerBalancePaise,
+      paymentMode: sale.paymentMode,
+      subtotalPaise: sale.subtotalPaise,
+      discountPaise: sale.discountPaise,
+      totalPaise: sale.totalPaise,
+      paidPaise: sale.paidPaise,
+      duePaise: sale.duePaise,
+      voidInfo: voidedAt
+        ? {
+            voidedAt,
+            voidReason,
+            voidedByName,
+          }
+        : null,
+      items: sale.items.map((item) => ({
+        id: item.id,
+        productName: item.productName,
+        unit: item.unit,
+        unitPricePaise: item.unitPricePaise,
+        quantity: item.quantity,
+        lineTotalPaise: item.lineTotalPaise,
+        variants: item.variants,
+      })),
+    };
+  }, [sale, voidedAt, voidReason, voidedByName]);
+
   if (initialData.error) {
     return (
       <ErrorRetry
@@ -56,7 +112,7 @@ export function SaleDetailClient({
     );
   }
 
-  if (initialData.notFound || !initialData.sale) {
+  if (initialData.notFound || !sale || !invoice) {
     return (
       <EmptyState
         title="Bill not found"
@@ -73,27 +129,13 @@ export function SaleDetailClient({
     );
   }
 
-  const sale = initialData.sale;
-  const activeVoid =
-    voidOverride && voidOverride.saleId === sale.id ? voidOverride : null;
-  const voidedAt = activeVoid?.voidedAt ?? sale.voidedAt;
-  const voidReason = activeVoid?.voidReason ?? sale.voidReason;
-  const voidedByName = activeVoid?.voidedByName ?? sale.voidedByName;
-  const isVoided = Boolean(voidedAt);
-
-  const dateGroup = getIstDateGroupLabel(
-    sale.createdAt,
-    new Date(serverNowIso),
-  );
-  const timeStr = formatIstTime(sale.createdAt);
-
   return (
-    <div className="flex flex-1 flex-col gap-md pb-md">
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-md pb-md print:max-w-full print:p-0">
       {isVoided && (
         <div
           ref={voidAlertRef}
           tabIndex={-1}
-          className="focus:outline-none"
+          className="no-print focus:outline-none print:hidden"
         >
           <Alert variant="danger" title="This bill is voided">
             <p className="break-words malayalam-text">
@@ -110,166 +152,48 @@ export function SaleDetailClient({
         </div>
       )}
 
-      {/* Bill metadata */}
-      <section
-        aria-label="Bill information"
-        className="grid grid-cols-1 gap-sm rounded-card border border-outline-variant bg-surface p-md min-[320px]:grid-cols-2"
-      >
-        <div className="flex min-w-0 flex-col">
-          <span className="text-label-sm text-on-surface-variant">Customer</span>
-          {sale.customerId ? (
-            <Link
-              href={`/customers/${sale.customerId}`}
-              className="inline-flex min-h-touch-min items-center break-words text-title-md text-primary malayalam-text hover:underline"
-            >
-              {sale.customerName}
-            </Link>
-          ) : (
-            <span className="break-words text-title-md text-on-surface malayalam-text">
-              {sale.customerName}
-            </span>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col min-[320px]:text-right">
-          <span className="text-label-sm text-on-surface-variant">Time</span>
-          <span className="text-body-md text-on-surface tabular-nums">
-            {dateGroup.label}
-            {timeStr ? `, ${timeStr}` : ""}
+      {/* Quick link to customer profile */}
+      {sale.customerId && (
+        <div className="no-print flex items-center justify-between rounded-card border border-outline-variant bg-surface px-md py-xs print:hidden">
+          <span className="text-label-md text-on-surface-variant">
+            Customer account
           </span>
-        </div>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-label-sm text-on-surface-variant">Staff</span>
-          <span className="break-words text-body-md text-on-surface malayalam-text">
-            {sale.staffName}
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-col min-[320px]:text-right">
-          <span className="text-label-sm text-on-surface-variant">
-            Payment mode
-          </span>
-          <span className="text-title-md text-on-surface">
-            {SALE_MODE_LABELS[sale.paymentMode] ?? sale.paymentMode}
-          </span>
-        </div>
-      </section>
-
-      {/* Line items */}
-      <section
-        aria-label="Bill items"
-        className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md"
-      >
-        <h2 className="text-title-md text-on-surface">Items</h2>
-        <ul className="divide-y divide-outline-variant">
-          {sale.items.map((item) => {
-            const qtyLabel =
-              item.unit === "kg"
-                ? formatGrams(item.quantity)
-                : `${item.quantity} ${item.unit}`;
-            const metaParts: string[] = [];
-            if (item.variants.length > 0) {
-              metaParts.push(item.variants.join(", "));
-            }
-            metaParts.push(
-              `${qtyLabel} × ${formatRate(item.unitPricePaise, item.unit)}`,
-            );
-            return (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-start justify-between gap-sm py-sm"
-              >
-                <div className="flex min-w-[10rem] flex-1 flex-col">
-                  <span
-                    className={cn(
-                      "break-words text-title-md malayalam-text",
-                      isVoided
-                        ? "text-on-surface-variant line-through"
-                        : "text-on-surface",
-                    )}
-                  >
-                    {item.productName}
-                  </span>
-                  <span className="break-words text-body-md text-on-surface-variant tabular-nums malayalam-text">
-                    {metaParts.join(" • ")}
-                  </span>
-                </div>
-                <span
-                  className={cn(
-                    "shrink-0 text-title-md tabular-nums",
-                    isVoided
-                      ? "text-on-surface-variant line-through"
-                      : "text-on-surface",
-                  )}
-                >
-                  {formatPaise(item.lineTotalPaise)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {/* Totals & Due */}
-      <section
-        aria-label="Bill totals"
-        className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-sm text-body-md">
-          <span className="text-on-surface-variant">Subtotal</span>
-          <span className="tabular-nums">{formatPaise(sale.subtotalPaise)}</span>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-sm text-body-md">
-          <span className="text-on-surface-variant">Discount</span>
-          <span className="tabular-nums">{formatPaise(sale.discountPaise)}</span>
-        </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-sm border-t border-outline-variant pt-sm">
-          <span className="text-title-lg text-on-surface">Total</span>
-          <span
-            className={cn(
-              "text-display-lg tabular-nums",
-              isVoided
-                ? "text-on-surface-variant line-through"
-                : "text-on-surface",
-            )}
+          <Link
+            href={`/customers/${sale.customerId}`}
+            className="inline-flex min-h-touch-min items-center text-label-lg text-primary-active malayalam-text hover:underline"
           >
-            {formatPaise(sale.totalPaise)}
-          </span>
+            {sale.customerName}
+          </Link>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-sm text-body-md">
-          <span className="text-on-surface-variant">Paid</span>
-          <span className="text-title-md text-success tabular-nums">
-            {formatPaise(sale.paidPaise)}
-          </span>
-        </div>
-        {sale.duePaise > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-sm rounded-button border border-danger bg-danger-container px-md py-sm text-on-danger-container">
-            <span className="inline-flex items-center gap-xs text-label-lg">
-              <Wallet className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>{isVoided ? "Removed due" : "Due"}</span>
-            </span>
-            <span
-              className={cn(
-                "text-title-lg tabular-nums",
-                isVoided && "line-through",
-              )}
-            >
-              {formatPaise(sale.duePaise)}
-            </span>
-          </div>
-        )}
-      </section>
+      )}
+
+      {/* Canonical Invoice Template (reprint & PDF target) */}
+      <InvoiceTemplate invoice={invoice} paperSize={paperSize} />
+
+      {/* Print, Save PDF, Paper Size, Copy & WhatsApp Re-share */}
+      <InvoicePrintActions
+        invoice={invoice}
+        paperSize={paperSize}
+        onPaperSizeChange={setPaperSize}
+        showWhatsApp={Boolean(sale.customerId)}
+        whatsAppDisabledHint="No phone number saved"
+        compact
+      />
 
       {/* Permission-gated Void sale action */}
       {canVoid && !isVoided && (
-        <Button
-          type="button"
-          variant="outlined-danger"
-          size="lg"
-          fullWidth
-          leftIcon={<Ban className="h-5 w-5" aria-hidden="true" />}
-          onClick={() => setVoidSheetOpen(true)}
-        >
-          Void sale
-        </Button>
+        <div className="no-print print:hidden">
+          <Button
+            type="button"
+            variant="outlined-danger"
+            size="lg"
+            fullWidth
+            leftIcon={<Ban className="h-5 w-5" aria-hidden="true" />}
+            onClick={() => setVoidSheetOpen(true)}
+          >
+            Void sale
+          </Button>
+        </div>
       )}
 
       <VoidSaleSheet

@@ -55,7 +55,7 @@ export function Alert({
       <span className="mt-0.5 shrink-0">
         <AlertIcon variant={variant} />
       </span>
-      <div className="flex flex-col gap-xs min-w-0">
+      <div className="flex flex-col gap-xs min-w-0 malayalam-text">
         {title && <p className="text-label-lg">{title}</p>}
         <div className="text-body-md">{children}</div>
       </div>

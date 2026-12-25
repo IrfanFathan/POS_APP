@@ -1,7 +1,6 @@
 import "@fontsource-variable/inter";
-import "@fontsource/noto-sans-malayalam/400.css";
-import "@fontsource/noto-sans-malayalam/600.css";
-import "@fontsource/noto-sans-malayalam/700.css";
+import "@fontsource/gayathri/400.css";
+import "@fontsource/gayathri/700.css";
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";

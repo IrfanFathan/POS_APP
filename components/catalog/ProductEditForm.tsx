@@ -342,7 +342,7 @@ export function ProductEditForm({
         onUploadingChange={setImageUploading}
       />
 
-      <section className="flex flex-col gap-md rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <TextField
           ref={nameInputRef}
           label="Product name"
@@ -378,7 +378,7 @@ export function ProductEditForm({
               if (saveError) setSaveError(null);
             }}
             disabled={saving || categories.length === 0}
-            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface malayalam-text focus:border-primary disabled:bg-surface-container-high disabled:text-on-surface-variant"
+            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface malayalam-text transition-colors duration-state-change focus:border-on-surface disabled:bg-surface-container-high disabled:text-on-surface-variant"
           >
             {categories.length === 0 && (
               <option value="">No categories available</option>
@@ -449,7 +449,7 @@ export function ProductEditForm({
       </section>
 
       {/* Price section — read-only lock state when !canEditPrice */}
-      <section className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div className="flex items-center justify-between gap-sm">
           <span className="text-label-lg text-on-surface">Selling price</span>
           <span className="text-label-md text-on-surface-variant">
@@ -497,7 +497,7 @@ export function ProductEditForm({
       </section>
 
       {/* Variants chips + custom variant adder */}
-      <section className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <span id={variantsLabelId} className="text-label-lg text-on-surface">
           Variants / cutting options
         </span>
@@ -551,7 +551,7 @@ export function ProductEditForm({
       </section>
 
       {/* Active switch & Price history link */}
-      <section className="divide-y divide-outline-variant rounded-card border border-outline-variant bg-surface">
+      <section className="divide-y divide-hairline-soft rounded-card border border-hairline-soft bg-surface shadow-sm">
         <div className="p-md">
           <Switch
             label="Show on Sale screen"
@@ -565,7 +565,7 @@ export function ProductEditForm({
         {mode === "edit" && initialProduct && (
           <Link
             href={`/products/${initialProduct.id}/history`}
-            className="flex min-h-[60px] items-center justify-between px-md py-sm text-primary last:rounded-b-card hover:bg-surface-container"
+            className="flex min-h-[60px] items-center justify-between px-md py-sm text-primary transition-colors duration-state-change last:rounded-b-card hover:bg-surface-container-low"
           >
             <span className="flex items-center gap-sm text-title-md">
               <History className="h-5 w-5" aria-hidden="true" />

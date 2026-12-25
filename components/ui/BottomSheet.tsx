@@ -74,12 +74,12 @@ export function BottomSheet({
           tabIndex={-1}
           aria-hidden="true"
           onClick={onClose}
-          className="fixed inset-0 bg-on-surface/50 cursor-default"
+          className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-[4px] animate-backdrop-in"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="fixed inset-0 bg-on-surface/50"
+          className="fixed inset-0 bg-black/40 backdrop-blur-[4px] animate-backdrop-in"
         />
       )}
 
@@ -90,20 +90,20 @@ export function BottomSheet({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "relative z-10 mx-auto flex max-h-[90dvh] w-full flex-col rounded-t-lg bg-surface shadow-card-float transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
+          "relative z-10 mx-auto flex max-h-[90dvh] w-full flex-col rounded-t-lg border border-b-0 border-outline-variant/60 bg-surface shadow-modal animate-sheet-up focus:outline-none",
           size === "lg" ? "max-w-md md:max-w-2xl" : "max-w-md",
           className,
         )}
       >
         <div
           className={cn(
-            "shrink-0 border-b border-outline-variant px-lg",
+            "shrink-0 border-b border-hairline-soft px-lg",
             compact ? "py-1" : "pt-sm pb-md",
           )}
         >
           <div
             className={cn(
-              "mx-auto h-1 w-10 rounded-full bg-outline-variant",
+              "mx-auto h-1 w-10 rounded-full bg-outline/50",
               compact ? "mb-0.5" : "mb-sm",
             )}
             aria-hidden="true"
@@ -156,7 +156,7 @@ export function BottomSheet({
 
         <div
           className={cn(
-            "flex-1 min-h-0 overflow-y-auto px-lg",
+            "flex-1 min-h-0 overflow-y-auto overscroll-contain px-lg",
             compact ? "py-0.5" : "py-md",
             !footer && "safe-bottom-bar",
           )}
@@ -167,7 +167,7 @@ export function BottomSheet({
         {footer && (
           <div
             className={cn(
-              "shrink-0 border-t border-outline-variant bg-surface px-lg",
+              "shrink-0 border-t border-hairline-soft bg-surface px-lg",
               compact
                 ? "pt-1 pb-[calc(var(--space-xs)+env(safe-area-inset-bottom))]"
                 : "pt-md safe-bottom-bar",

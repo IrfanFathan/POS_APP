@@ -232,7 +232,7 @@ export function StoreDetailsForm({ initialStore }: Props) {
       className="mx-auto flex w-full max-w-2xl flex-col gap-md"
     >
       {/* Shop Logo placeholder — logo upload is planned for a future update */}
-      <section className="flex flex-wrap items-center gap-md rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-wrap items-center gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div
           aria-hidden="true"
           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card bg-primary text-on-primary"
@@ -306,10 +306,10 @@ export function StoreDetailsForm({ initialStore }: Props) {
             disabled={saving}
             placeholder="Street, town, district"
             className={cn(
-              "min-h-[80px] w-full rounded-button border px-md py-sm text-body-lg text-on-surface placeholder:text-on-surface-variant disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant",
+              "min-h-[80px] w-full rounded-button border px-md py-sm text-body-lg text-on-surface malayalam-text placeholder:text-on-surface-variant transition-colors duration-state-change disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant",
               addressError
                 ? "border-danger bg-surface"
-                : "border-outline bg-surface focus:border-primary",
+                : "border-outline bg-surface focus:border-on-surface",
             )}
           />
           {addressError && (
@@ -376,7 +376,7 @@ export function StoreDetailsForm({ initialStore }: Props) {
               setTimezone(event.target.value);
               clearServerAndStatusMessages();
             }}
-            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface focus:border-primary"
+            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface transition-colors duration-state-change focus:border-on-surface"
           >
             {STORE_TIMEZONES.map((tz) => (
               <option key={tz} value={tz}>

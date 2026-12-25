@@ -291,7 +291,7 @@ export function ButcherQueueClient({
           action={
             <Link
               href="/sell"
-              className="inline-flex min-h-touch-min items-center justify-center rounded-button bg-primary px-lg py-sm text-label-lg text-on-primary"
+              className="inline-flex min-h-touch-min items-center justify-center rounded-full bg-primary px-lg py-sm text-label-lg text-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-active"
             >
               Go to Sell
             </Link>
@@ -305,7 +305,7 @@ export function ButcherQueueClient({
               <article
                 key={order.id}
                 aria-label={`Order ${order.tokenNumber}`}
-                className="flex flex-col justify-between gap-md rounded-card border border-outline-variant bg-surface p-md shadow-sm transition-shadow hover:shadow-card-float"
+                className="flex flex-col justify-between gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm transition-shadow duration-state-change hover:shadow-card-float"
               >
                 <div className="flex flex-col gap-sm">
                   <div className="flex flex-wrap items-center justify-between gap-xs">

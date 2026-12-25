@@ -48,7 +48,7 @@ const config: Config = {
         sans: [
           '"Inter Variable"',
           "Inter",
-          '"Noto Sans Malayalam"',
+          '"Gayathri"',
           "Roboto",
           "system-ui",
           "sans-serif",
@@ -118,6 +118,7 @@ const config: Config = {
       },
       boxShadow: {
         "card-float": "var(--shadow-card-float)",
+        modal: "var(--shadow-modal)",
         upward: "var(--shadow-upward)",
       },
       transitionDuration: {

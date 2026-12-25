@@ -106,14 +106,14 @@ export function OrdersLogClient({
           description="Try a different date range or status filter."
         />
       ) : (
-        <ul className="divide-y divide-outline-variant rounded-card border border-outline-variant bg-surface">
+        <ul className="divide-y divide-hairline-soft rounded-card border border-hairline-soft bg-surface shadow-sm">
           {filtered.map((row) => {
             const isCancelled = row.status === "cancelled";
             return (
-              <li key={row.id}>
+              <li key={row.id} className="first:rounded-t-card last:rounded-b-card">
                 <Link
                   href={`/orders/${row.id}`}
-                  className="flex min-h-[64px] items-center justify-between gap-sm px-md py-sm hover:bg-surface-container"
+                  className="flex min-h-[64px] items-center justify-between gap-sm px-md py-sm transition-colors duration-state-change hover:bg-surface-container-low"
                 >
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <div className="flex flex-wrap items-center gap-xs">

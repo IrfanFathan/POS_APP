@@ -63,6 +63,14 @@ export default async function SellPage({ searchParams }: Props) {
           warnMinutes: ordersStrip.settings.warnMinutes,
           urgentMinutes: ordersStrip.settings.urgentMinutes,
         }}
+        storeBranding={{
+          storeName: ordersStrip.settings.storeName,
+          storeAddress: ordersStrip.settings.storeAddress,
+          storePhone: ordersStrip.settings.storePhone,
+          billHeader: ordersStrip.settings.billHeader,
+          billFooter: ordersStrip.settings.billFooter,
+          staffName: staff.name,
+        }}
         initialRepeatOrder={initialRepeatOrder}
       />
     </AppShell>

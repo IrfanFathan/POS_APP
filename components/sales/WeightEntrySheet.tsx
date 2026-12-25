@@ -430,14 +430,14 @@ function WeightEntrySheetInner({
           <div
             role="group"
             aria-label="Cutting and packing options"
-            className="-mx-1 flex flex-nowrap items-center gap-xs overflow-x-auto px-1 py-1 md:col-start-1 md:row-start-2 md:mx-0 md:flex-wrap md:overflow-visible md:p-0"
+            className="flex flex-wrap items-center gap-xs py-1 md:col-start-1 md:row-start-2 md:p-0"
           >
             {product.variants.map((variant) => (
               <Chip
                 key={variant}
                 selected={selectedVariants.includes(variant)}
                 onClick={() => toggleVariant(variant)}
-                className="shrink-0 whitespace-nowrap"
+                className="shrink-0 whitespace-nowrap malayalam-text"
               >
                 {variant}
               </Chip>

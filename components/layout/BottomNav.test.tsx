@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 import { BottomNav } from "./BottomNav";
 
 describe("BottomNav", () => {
-  test("renders visible links with aria-current and active check cue", () => {
+  test("renders visible links with aria-current and active capsule indicator", () => {
     mockPathname.mockReturnValue("/customers/cust-123");
     render(
       <BottomNav
@@ -33,7 +33,9 @@ describe("BottomNav", () => {
     expect(sellLink).not.toHaveAttribute("aria-current");
     expect(customersLink).toHaveAttribute("aria-current", "page");
     expect(sellLink.querySelectorAll("svg")).toHaveLength(1);
-    expect(customersLink.querySelectorAll("svg")).toHaveLength(2);
+    expect(customersLink.querySelectorAll("svg")).toHaveLength(1);
+    expect(customersLink.querySelector(".bg-primary")).not.toBeNull();
+    expect(sellLink.querySelector(".bg-primary")).toBeNull();
     expect(screen.queryByRole("link", { name: "Products" })).not.toBeInTheDocument();
   });
 
@@ -91,4 +93,19 @@ describe("BottomNav", () => {
       );
     },
   );
+
+  test("applies malayalam-text class for mixed Malayalam and English labels", () => {
+    mockPathname.mockReturnValue("/sell");
+    render(
+      <BottomNav
+        items={[
+          { key: "sell", label: "വിൽപ്പന", href: "/sell" },
+          { key: "customers", label: "Customers", href: "/customers" },
+        ]}
+      />,
+    );
+
+    const mlLabel = screen.getByText("വിൽപ്പന");
+    expect(mlLabel).toHaveClass("malayalam-text");
+  });
 });

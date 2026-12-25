@@ -10,6 +10,10 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type StoreOrderSettings = {
   storeName: string;
+  storeAddress?: string;
+  storePhone?: string;
+  billHeader?: string;
+  billFooter?: string;
   timezone: string;
   defaultPricingBasis: PricingBasis;
   warnMinutes: number;
@@ -90,6 +94,10 @@ export type OrderStripItem = {
 
 type StoreSettingsDbRow = {
   name: string;
+  address: string;
+  phone: string;
+  bill_header: string;
+  bill_footer: string;
   timezone: string;
   default_pricing_basis: PricingBasis;
   order_warn_minutes: number;
@@ -252,7 +260,7 @@ export async function getStoreOrderSettings(
   const { data } = await supabase
     .from("stores")
     .select(
-      "name, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes, whatsapp_ready_template",
+      "name, address, phone, bill_header, bill_footer, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes, whatsapp_ready_template",
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -260,6 +268,10 @@ export async function getStoreOrderSettings(
   const row = data as StoreSettingsDbRow | null;
   return {
     storeName: row?.name ?? "Chicken Shop POS",
+    storeAddress: row?.address ?? "",
+    storePhone: row?.phone ?? "",
+    billHeader: row?.bill_header ?? "",
+    billFooter: row?.bill_footer ?? "",
     timezone: row?.timezone ?? "Asia/Kolkata",
     defaultPricingBasis: row?.default_pricing_basis ?? "final_weight",
     warnMinutes: row?.order_warn_minutes ?? 10,

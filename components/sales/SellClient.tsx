@@ -35,6 +35,14 @@ type Props = {
   canCreateOrder?: boolean;
   initialOpenOrders?: OrderStripItem[];
   orderSettings?: Pick<StoreOrderSettings, "warnMinutes" | "urgentMinutes">;
+  storeBranding?: {
+    storeName: string;
+    storeAddress?: string;
+    storePhone?: string;
+    billHeader?: string;
+    billFooter?: string;
+    staffName?: string;
+  };
   initialRepeatOrder?: RepeatOrderPayload | null;
 };
 
@@ -85,6 +93,7 @@ export function SellClient({
   canCreateOrder = false,
   initialOpenOrders = [],
   orderSettings = { warnMinutes: 10, urgentMinutes: 20 },
+  storeBranding,
   initialRepeatOrder = null,
 }: Props) {
   const router = useRouter();
@@ -315,12 +324,12 @@ export function SellClient({
         aria-label="Open orders"
         className="flex flex-col gap-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-xs rounded-full border border-outline-variant bg-surface p-1.5 shadow-card-float">
+        <div className="flex flex-wrap items-center justify-between gap-xs rounded-2xl border border-hairline-soft bg-surface p-1.5 shadow-card-float md:rounded-full">
           <button
             ref={customerBtnRef}
             type="button"
             onClick={() => setCustomerPickerOpen(true)}
-            className="inline-flex min-h-touch-min min-w-0 flex-1 items-center gap-sm rounded-full px-sm text-left text-label-md text-on-surface transition-colors hover:bg-surface-container"
+            className="inline-flex min-h-touch-min min-w-[150px] flex-1 basis-[150px] items-center gap-sm rounded-full px-sm text-left text-label-md text-on-surface transition-colors hover:bg-surface-container"
           >
             <span
               aria-hidden="true"
@@ -348,17 +357,17 @@ export function SellClient({
             />
           </button>
 
-          <div className="flex shrink-0 items-center gap-xs pr-0.5">
+          <div className="flex w-full shrink-0 items-center gap-xs pr-0.5 min-[400px]:w-auto">
             <Link
               href="/orders/queue"
-              className="inline-flex min-h-touch-min items-center gap-xs rounded-full border border-outline-variant bg-surface-container-low px-md py-xs text-label-md text-on-surface transition-colors hover:bg-surface-container"
+              className="inline-flex min-h-touch-min flex-1 items-center justify-center gap-xs rounded-full border border-outline-variant bg-surface-container-low px-md py-xs text-label-md text-on-surface transition-colors hover:bg-surface-container min-[400px]:flex-initial"
             >
               <ChefHat className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>Queue ({initialOpenOrders.length})</span>
             </Link>
             <Link
               href="/orders/pending"
-              className="inline-flex min-h-touch-min items-center gap-xs rounded-full border border-outline-variant bg-surface-container-low px-md py-xs text-label-md text-on-surface transition-colors hover:bg-surface-container"
+              className="inline-flex min-h-touch-min flex-1 items-center justify-center gap-xs rounded-full border border-outline-variant bg-surface-container-low px-md py-xs text-label-md text-on-surface transition-colors hover:bg-surface-container min-[400px]:flex-initial"
             >
               <Banknote className="h-4 w-4 text-success" aria-hidden="true" />
               <span>
@@ -449,7 +458,7 @@ export function SellClient({
                 key={product.id}
                 type="button"
                 onClick={() => openWeightSheet(product, null)}
-                className="group flex h-full min-w-0 flex-col overflow-hidden rounded-card border border-hairline-soft bg-surface text-left transition-all duration-state-change hover:-translate-y-0.5 hover:border-outline hover:shadow-card-float active:scale-[0.98]"
+                className="group flex h-full min-w-0 flex-col overflow-hidden rounded-card border border-hairline-soft bg-surface text-left transition-[border-color,box-shadow,transform] duration-state-change hover:-translate-y-0.5 hover:border-outline hover:shadow-card-float active:scale-[0.98]"
               >
                 <div className="relative h-32 w-full shrink-0 overflow-hidden bg-surface-container sm:h-36">
                   <img
@@ -471,7 +480,10 @@ export function SellClient({
                       hasValidImg ? "object-cover" : "object-contain p-sm",
                     )}
                   />
-                  <span className="absolute left-2.5 top-2.5 rounded-full bg-surface/95 px-2.5 py-0.5 text-[11px] font-semibold text-on-surface shadow-card-float">
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-2.5 top-2.5 rounded-full bg-surface/95 px-2.5 py-0.5 text-[11px] font-semibold text-on-surface shadow-card-float"
+                  >
                     per {product.unit}
                   </span>
                 </div>
@@ -555,6 +567,7 @@ export function SellClient({
         selectedCustomer={selectedCustomer}
         canDiscount={canDiscount}
         canCreateOrder={canCreateOrder}
+        storeBranding={storeBranding}
         onClose={() => setCartOpen(false)}
         onOpenCustomerPicker={() => setCustomerPickerOpen(true)}
         onEditItem={handleEditCartItem}

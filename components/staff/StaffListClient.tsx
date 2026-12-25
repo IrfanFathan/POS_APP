@@ -173,10 +173,10 @@ export function StaffListClient({
                   <Link
                     href={`/staff/${member.id}`}
                     className={cn(
-                      "flex min-h-[72px] items-center justify-between gap-md rounded-card border border-outline-variant p-md transition-colors duration-state-change hover:bg-surface-container",
+                      "flex min-h-[72px] items-center justify-between gap-md rounded-card border border-hairline-soft p-md shadow-sm transition-[background-color,box-shadow] duration-state-change hover:shadow-card-float",
                       member.isActive
-                        ? "bg-surface"
-                        : "bg-surface-container/60 text-on-surface-variant",
+                        ? "bg-surface hover:bg-surface-container-low"
+                        : "bg-surface-container/60 text-on-surface-variant hover:bg-surface-container",
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-md">

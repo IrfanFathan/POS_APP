@@ -43,7 +43,7 @@ export function TextField({
 
   return (
     <div className="flex flex-col gap-xs">
-      <label htmlFor={inputId} className="text-label-lg text-on-surface">
+      <label htmlFor={inputId} className="text-label-lg text-on-surface malayalam-text">
         {label}
       </label>
 
@@ -75,7 +75,7 @@ export function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "w-full min-w-0 min-h-[46px] bg-transparent py-sm text-body-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:text-on-surface-variant",
+            "w-full min-w-0 min-h-[46px] bg-transparent py-sm text-body-lg text-on-surface malayalam-text placeholder:text-on-surface-variant focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:text-on-surface-variant",
             className,
           )}
           {...rest}

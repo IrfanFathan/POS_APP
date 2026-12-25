@@ -128,7 +128,8 @@ test("Open orders butchering workflow: token creation, queue, final weight, canc
   await paySheet.getByRole("button", { name: /Complete Sale/i }).click();
   await page.waitForURL(/\/sell\/thank-you\//);
   await expect(page.getByText(/Bill B-000002/)).toBeVisible();
-  await expect(page.getByText("₹275")).toBeVisible();
+  await expect(page.getByText("₹275").first()).toBeVisible();
+  await expect(page.getByTestId("canonical-invoice")).toBeVisible();
 
   // 9. Reports: Total sales ₹42 + ₹275 = ₹317, Orders & wait time shows 2 orders (1 completed, 1 cancelled/waste)
   await page.goto("/reports");

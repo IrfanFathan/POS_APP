@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { NoPermission } from "@/components/layout/NoPermission";
+import { PrinterPaperSettings } from "@/components/reports/PrinterPaperSettings";
 import { Alert } from "@/components/ui";
 import { checkRouteAccess } from "@/lib/auth/session";
 
@@ -34,10 +35,13 @@ export default async function PrinterSettingsPage() {
       backLabel="Back to more"
     >
       <div className="flex flex-1 flex-col gap-md">
-        <Alert variant="info" title="Coming later">
+        <PrinterPaperSettings />
+
+        <Alert variant="info" title="Bluetooth thermal printing coming later">
           Direct Bluetooth thermal printing (58 mm &amp; 80 mm) is planned for
-          the future Android app release. Right now you can share bills on
-          WhatsApp or print from the browser on the Thank You screen.
+          the future Android app release. Right now you can print or save PDFs
+          in A4, 80 mm, or 58 mm format using the browser print dialog, or share
+          bills on WhatsApp.
         </Alert>
 
         <section

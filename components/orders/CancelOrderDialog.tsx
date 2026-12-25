@@ -137,7 +137,7 @@ export function CancelOrderDialog({
         />
 
         {afterPrep && (
-          <div className="rounded-card border border-outline-variant bg-surface-container-low px-md py-xs">
+          <div className="rounded-card border border-hairline-soft bg-surface-container-low px-md py-xs">
             <Switch
               label="Count cut meat as waste"
               description="Turn off only if packed meat can still be resold"

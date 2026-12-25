@@ -5,6 +5,7 @@ import {
   Banknote,
   Check,
   ChevronDown,
+  FileText,
   QrCode,
   ReceiptText,
   Split,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState } from "react";
+import { InvoicePreviewSheet } from "@/components/invoice/InvoicePreviewSheet";
 import { CustomerPickerSheet } from "@/components/sales/CustomerPickerSheet";
 import {
   Alert,
@@ -24,6 +26,7 @@ import {
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
 import { cn } from "@/lib/cn";
 import { formatGrams, formatPaise } from "@/lib/format";
+import { buildInvoicePreviewData } from "@/lib/invoice/template";
 import type { OrderSummaryView } from "@/lib/orders/queries";
 import type { SellCustomer } from "@/lib/sales/queries";
 import {
@@ -37,6 +40,13 @@ type Props = {
   order: OrderSummaryView | null;
   customers: SellCustomer[];
   canDiscount: boolean;
+  storeBranding?: {
+    storeName: string;
+    storeAddress?: string;
+    storePhone?: string;
+    billHeader?: string;
+    billFooter?: string;
+  };
   onClose: () => void;
   onCompleted?: (saleId: string) => void;
   onOrderConflict?: () => void;
@@ -67,6 +77,7 @@ export function OrderCollectPaymentSheet({
   order,
   customers: initialCustomers,
   canDiscount,
+  storeBranding,
   onClose,
   onCompleted,
   onOrderConflict,
@@ -80,6 +91,7 @@ export function OrderCollectPaymentSheet({
       order={order}
       initialCustomers={initialCustomers}
       canDiscount={canDiscount}
+      storeBranding={storeBranding}
       onClose={onClose}
       onCompleted={onCompleted}
       onOrderConflict={onOrderConflict}
@@ -92,6 +104,7 @@ function OrderCollectPaymentSheetInner({
   order,
   initialCustomers,
   canDiscount,
+  storeBranding,
   onClose,
   onCompleted,
   onOrderConflict,
@@ -100,6 +113,13 @@ function OrderCollectPaymentSheetInner({
   order: OrderSummaryView;
   initialCustomers: SellCustomer[];
   canDiscount: boolean;
+  storeBranding?: {
+    storeName: string;
+    storeAddress?: string;
+    storePhone?: string;
+    billHeader?: string;
+    billFooter?: string;
+  };
   onClose: () => void;
   onCompleted?: (saleId: string) => void;
   onOrderConflict?: () => void;
@@ -119,6 +139,7 @@ function OrderCollectPaymentSheetInner({
     () => customers.find((c) => c.id === order.customerId) ?? null,
   );
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("cash");
   const [discountMode, setDiscountMode] = useState<DiscountMode>("inr");
@@ -161,6 +182,43 @@ function OrderCollectPaymentSheetInner({
       splitParsed > totalPaise);
 
   const canComplete = !saving && !needsCustomer && !zeroCredit && !invalidSplit;
+
+  const previewInvoice = useMemo(
+    () =>
+      buildInvoicePreviewData({
+        storeName: storeBranding?.storeName ?? "Chicken Shop POS",
+        storeAddress: storeBranding?.storeAddress,
+        storePhone: storeBranding?.storePhone,
+        billHeader: storeBranding?.billHeader,
+        billFooter: storeBranding?.billFooter,
+        staffName: order.completedByName ?? order.preparedByName ?? order.createdByName,
+        customerName: selectedCustomer?.name ?? order.customerName,
+        customerPhone: selectedCustomer?.phone ?? order.customerPhone,
+        customerBalancePaise: selectedCustomer?.balancePaise ?? null,
+        paymentMode,
+        discountPaise,
+        paidPaise: splitPaidPaise,
+        items: order.items.map((item) => ({
+          id: item.id,
+          productName: item.productName,
+          unit: item.unit,
+          unitPricePaise: item.unitPricePaise,
+          quantity:
+            item.pricingBasis === "live_weight"
+              ? item.plannedQuantity
+              : (item.finalQuantity ?? item.plannedQuantity),
+          variants: item.variants,
+        })),
+      }),
+    [
+      storeBranding,
+      order,
+      selectedCustomer,
+      paymentMode,
+      discountPaise,
+      splitPaidPaise,
+    ],
+  );
 
   function getCompleteRequestId(): string {
     const sig = `${order.id}:${order.version}:${paymentMode}:${discountPaise}:${splitPaidPaise}:${selectedCustomer?.id ?? ""}`;
@@ -222,7 +280,7 @@ function OrderCollectPaymentSheetInner({
   return (
     <>
       <BottomSheet
-        isOpen={isOpen && !pickerOpen}
+        isOpen={isOpen && !pickerOpen && !previewOpen}
         onClose={saving ? () => {} : onClose}
         title={`Collect payment • ${order.tokenNumber}`}
         subtitle={`${order.items.length} ${order.items.length === 1 ? "item" : "items"}`}
@@ -240,19 +298,31 @@ function OrderCollectPaymentSheetInner({
                 {formatPaise(totalPaise)}
               </span>
             </div>
-            <Button
-              type="button"
-              variant="commit"
-              size="lg"
-              fullWidth
-              disabled={!canComplete}
-              isLoading={saving}
-              loadingText="Completing..."
-              leftIcon={<Check className="h-5 w-5" aria-hidden="true" />}
-              onClick={() => void handleComplete()}
-            >
-              Complete Sale
-            </Button>
+            <div className="flex flex-col gap-xs min-[420px]:flex-row">
+              <Button
+                type="button"
+                variant="commit"
+                size="lg"
+                fullWidth
+                disabled={!canComplete}
+                isLoading={saving}
+                loadingText="Completing..."
+                leftIcon={<Check className="h-5 w-5" aria-hidden="true" />}
+                onClick={() => void handleComplete()}
+              >
+                Complete Sale
+              </Button>
+              <Button
+                type="button"
+                variant="outlined"
+                disabled={saving}
+                leftIcon={<FileText className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setPreviewOpen(true)}
+                className="shrink-0"
+              >
+                Preview bill
+              </Button>
+            </div>
           </div>
         }
       >
@@ -285,7 +355,7 @@ function OrderCollectPaymentSheetInner({
             type="button"
             disabled={saving}
             onClick={() => setPickerOpen(true)}
-            className="flex min-h-touch-min w-full items-center justify-between gap-sm rounded-card border border-outline bg-surface px-md py-sm text-left hover:bg-surface-container"
+            className="flex min-h-touch-min w-full items-center justify-between gap-sm rounded-card border border-hairline-soft bg-surface px-md py-sm text-left shadow-sm transition-colors duration-state-change hover:bg-surface-container-low"
           >
             <span className="flex min-w-0 items-center gap-sm">
               <User className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
@@ -305,8 +375,8 @@ function OrderCollectPaymentSheetInner({
           </button>
 
           {/* Items summary */}
-          <div className="rounded-card border border-outline-variant bg-surface-container-low p-sm">
-            <ul className="divide-y divide-outline-variant text-body-md">
+          <div className="rounded-card border border-hairline-soft bg-surface-container-low p-sm">
+            <ul className="divide-y divide-hairline-soft text-body-md">
               {order.items.map((item) => {
                 const effQty =
                   item.pricingBasis === "live_weight"
@@ -383,9 +453,9 @@ function OrderCollectPaymentSheetInner({
                       setSubmitError(null);
                     }}
                     className={cn(
-                      "flex min-h-touch-min items-center justify-center gap-xs rounded-button border px-md py-sm text-label-lg transition-colors",
+                      "flex min-h-touch-min items-center justify-center gap-xs rounded-button border px-md py-sm text-label-lg transition-colors duration-state-change",
                       selected
-                        ? "border-primary bg-primary text-on-primary"
+                        ? "border-2 border-primary bg-primary-container text-on-primary-container"
                         : "border-outline bg-surface text-on-surface hover:bg-surface-container",
                     )}
                   >
@@ -441,6 +511,13 @@ function OrderCollectPaymentSheetInner({
           setSelectedCustomer(newCustomer);
           setPickerOpen(false);
         }}
+      />
+
+      <InvoicePreviewSheet
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        invoice={previewInvoice}
+        title={`Bill preview • ${order.tokenNumber}`}
       />
     </>
   );

@@ -146,17 +146,17 @@ export function AppShellSkeleton({
         data-testid="loading-bottom-nav"
         aria-hidden="true"
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-30 mx-auto w-full border-t border-outline-variant bg-surface shadow-upward pb-safe",
+          "fixed bottom-0 left-0 right-0 z-30 mx-auto w-full border-t border-hairline-soft bg-surface shadow-upward pb-safe",
           APP_SHELL_CONTAINER_WIDTH,
         )}
       >
-        <div className="grid grid-cols-5 items-center gap-0 px-0.5 py-xs">
+        <div className="grid grid-cols-5 items-center gap-0 px-0.5 py-1">
           {BOTTOM_NAV_SLOTS.map((slot) => (
             <div
               key={slot}
-              className="flex min-h-touch-min flex-col items-center justify-center gap-1 px-0.5 py-xs"
+              className="flex min-h-[54px] flex-col items-center justify-center gap-1 px-0.5 py-1"
             >
-              <Skeleton className="h-5 w-7 rounded-chip" />
+              <Skeleton className="h-7 w-11 rounded-full" />
               <Skeleton className="h-2.5 w-8" />
             </div>
           ))}

@@ -178,7 +178,7 @@ export function PaymentPendingClient({
             return (
               <article
                 key={order.id}
-                className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md"
+                className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm transition-shadow duration-state-change hover:shadow-card-float"
               >
                 <div className="flex flex-wrap items-center justify-between gap-xs">
                   <div className="flex items-center gap-sm">
@@ -238,7 +238,7 @@ export function PaymentPendingClient({
                       href={readyWaUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button border border-success bg-surface px-md py-sm text-label-lg text-success hover:bg-success-container"
+                      className="inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button border border-success bg-surface px-md py-sm text-label-lg text-success transition-colors duration-state-change hover:bg-success-container"
                     >
                       <MessageCircle className="h-4 w-4" aria-hidden="true" />
                       <span>Order ready</span>
@@ -248,7 +248,7 @@ export function PaymentPendingClient({
                   {order.status === "completed" && order.saleId && (
                     <Link
                       href={`/reports/sales/${order.saleId}`}
-                      className="inline-flex min-h-touch-min flex-1 items-center justify-center gap-xs rounded-button border border-outline bg-surface px-md py-sm text-label-lg text-on-surface hover:bg-surface-container"
+                      className="inline-flex min-h-touch-min flex-1 items-center justify-center gap-xs rounded-button border border-outline bg-surface px-md py-sm text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container"
                     >
                       <span>Bill {order.billNumber}</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -257,7 +257,7 @@ export function PaymentPendingClient({
 
                   <Link
                     href={`/orders/${order.id}`}
-                    className="inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button border border-outline bg-surface px-md py-sm text-label-lg text-on-surface hover:bg-surface-container"
+                    className="inline-flex min-h-touch-min items-center justify-center gap-xs rounded-button border border-outline bg-surface px-md py-sm text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container"
                   >
                     <span>Details</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -274,6 +274,13 @@ export function PaymentPendingClient({
         order={collectOrder}
         customers={customers}
         canDiscount={canDiscount}
+        storeBranding={{
+          storeName: settings.storeName,
+          storeAddress: settings.storeAddress,
+          storePhone: settings.storePhone,
+          billHeader: settings.billHeader,
+          billFooter: settings.billFooter,
+        }}
         onClose={() => setCollectOrder(null)}
         onOrderConflict={() => startTransition(() => router.refresh())}
       />

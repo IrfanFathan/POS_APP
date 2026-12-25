@@ -219,7 +219,7 @@ function CustomerFormFields({
             disabled={saving}
             aria-invalid={fieldErrors.notes ? true : undefined}
             aria-describedby={fieldErrors.notes ? notesErrorId : undefined}
-            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant focus:border-primary disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
+            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text placeholder:text-on-surface-variant transition-colors duration-state-change focus:border-on-surface disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
           />
           {fieldErrors.notes && (
             <p

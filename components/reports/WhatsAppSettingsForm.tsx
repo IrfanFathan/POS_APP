@@ -126,112 +126,128 @@ function WhatsAppSettingsFormInner({ initialData }: Props) {
       {error && <Alert variant="danger">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}
 
-      <div className="flex flex-col gap-xs">
-        <label htmlFor={thanksId} className="text-label-lg text-on-surface">
-          Thank-you message template
-        </label>
-        <textarea
-          id={thanksId}
-          aria-describedby={thanksHintId}
-          rows={3}
-          maxLength={500}
-          value={thanksTpl}
+      <section
+        aria-label="Message templates"
+        className="flex flex-col gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm"
+      >
+        <h2 className="text-title-md text-on-surface">Message templates</h2>
+
+        <div className="flex flex-col gap-xs">
+          <label htmlFor={thanksId} className="text-label-lg text-on-surface">
+            Thank-you message template
+          </label>
+          <textarea
+            id={thanksId}
+            aria-describedby={thanksHintId}
+            rows={3}
+            maxLength={500}
+            value={thanksTpl}
+            disabled={saving}
+            onChange={(e) => {
+              setThanksTpl(e.target.value);
+              setSuccess(null);
+            }}
+            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text transition-colors duration-state-change focus:border-on-surface disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
+          />
+          <span
+            id={thanksHintId}
+            className="text-label-sm text-on-surface-variant"
+          >
+            Placeholders: {"{customer}"}, {"{store}"}, {"{total}"}
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-xs">
+          <label htmlFor={remindId} className="text-label-lg text-on-surface">
+            Payment reminder template
+          </label>
+          <textarea
+            id={remindId}
+            aria-describedby={remindHintId}
+            rows={3}
+            maxLength={500}
+            value={remindTpl}
+            disabled={saving}
+            onChange={(e) => {
+              setRemindTpl(e.target.value);
+              setSuccess(null);
+            }}
+            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text transition-colors duration-state-change focus:border-on-surface disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
+          />
+          <span
+            id={remindHintId}
+            className="text-label-sm text-on-surface-variant"
+          >
+            Placeholders: {"{customer}"}, {"{store}"}, {"{due}"}
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-xs">
+          <label htmlFor={readyId} className="text-label-lg text-on-surface">
+            Order ready message template
+          </label>
+          <textarea
+            id={readyId}
+            aria-describedby={readyHintId}
+            rows={3}
+            maxLength={500}
+            value={readyTpl}
+            disabled={saving}
+            onChange={(e) => {
+              setReadyTpl(e.target.value);
+              setSuccess(null);
+            }}
+            className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text transition-colors duration-state-change focus:border-on-surface disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
+          />
+          <span
+            id={readyHintId}
+            className="text-label-sm text-on-surface-variant"
+          >
+            Placeholders: {"{customer}"}, {"{token}"}, {"{store}"}, {"{total}"}
+          </span>
+        </div>
+      </section>
+
+      <section
+        aria-label="Bill footer and sending"
+        className="flex flex-col gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm"
+      >
+        <h2 className="text-title-md text-on-surface">
+          Bill footer &amp; sending
+        </h2>
+
+        <TextField
+          id={footerId}
+          label="Bill footer note"
+          value={billFooter}
+          maxLength={160}
           disabled={saving}
           onChange={(e) => {
-            setThanksTpl(e.target.value);
+            setBillFooter(e.target.value);
             setSuccess(null);
           }}
-          className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text focus:border-primary disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
+          placeholder="e.g. Thank you for visiting!"
+          hint="Shown at the bottom of printed and WhatsApp bills."
         />
-        <span
-          id={thanksHintId}
-          className="text-label-sm text-on-surface-variant"
-        >
-          Placeholders: {"{customer}"}, {"{store}"}, {"{total}"}
-        </span>
-      </div>
 
-      <div className="flex flex-col gap-xs">
-        <label htmlFor={remindId} className="text-label-lg text-on-surface">
-          Payment reminder template
-        </label>
-        <textarea
-          id={remindId}
-          aria-describedby={remindHintId}
-          rows={3}
-          maxLength={500}
-          value={remindTpl}
-          disabled={saving}
-          onChange={(e) => {
-            setRemindTpl(e.target.value);
-            setSuccess(null);
-          }}
-          className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text focus:border-primary disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
-        />
-        <span
-          id={remindHintId}
-          className="text-label-sm text-on-surface-variant"
-        >
-          Placeholders: {"{customer}"}, {"{store}"}, {"{due}"}
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-xs">
-        <label htmlFor={readyId} className="text-label-lg text-on-surface">
-          Order ready message template
-        </label>
-        <textarea
-          id={readyId}
-          aria-describedby={readyHintId}
-          rows={3}
-          maxLength={500}
-          value={readyTpl}
-          disabled={saving}
-          onChange={(e) => {
-            setReadyTpl(e.target.value);
-            setSuccess(null);
-          }}
-          className="w-full rounded-button border border-outline bg-surface px-md py-sm text-body-md text-on-surface malayalam-text focus:border-primary disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant"
-        />
-        <span
-          id={readyHintId}
-          className="text-label-sm text-on-surface-variant"
-        >
-          Placeholders: {"{customer}"}, {"{token}"}, {"{store}"}, {"{total}"}
-        </span>
-      </div>
-
-      <TextField
-        id={footerId}
-        label="Bill footer note"
-        value={billFooter}
-        maxLength={160}
-        disabled={saving}
-        onChange={(e) => {
-          setBillFooter(e.target.value);
-          setSuccess(null);
-        }}
-        placeholder="e.g. Thank you for visiting!"
-        hint="Shown at the bottom of printed and WhatsApp bills."
-      />
-
-      <div className="flex min-h-[64px] items-center rounded-card border border-outline-variant bg-surface px-lg py-md">
-        <Switch
-          checked={askBeforeSend}
-          disabled={saving}
-          label="Ask before sending"
-          description="Confirm message before opening WhatsApp"
-          onCheckedChange={(next) => {
-            setAskBeforeSend(next);
-            setSuccess(null);
-          }}
-        />
-      </div>
+        <div className="border-t border-hairline-soft pt-sm">
+          <Switch
+            checked={askBeforeSend}
+            disabled={saving}
+            label="Ask before sending"
+            description="Confirm message before opening WhatsApp"
+            onCheckedChange={(next) => {
+              setAskBeforeSend(next);
+              setSuccess(null);
+            }}
+          />
+        </div>
+      </section>
 
       {/* Live Preview Cards */}
       <section
         aria-label="Live message previews"
-        className="flex flex-col gap-sm rounded-card border border-success bg-success-container p-md text-on-success-container"
+        className="flex flex-col gap-sm rounded-card border border-success/40 bg-success-container p-md text-on-success-container shadow-sm"
       >
         <div className="flex items-center gap-xs">
           <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />

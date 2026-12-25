@@ -135,17 +135,22 @@ export function CustomersListClient({
         <div
           aria-live="polite"
           className={cn(
-            "flex items-center gap-md rounded-card border px-lg py-md",
+            "flex items-center gap-md rounded-card border px-md py-md shadow-sm",
             hasAnyDue
-              ? "border-danger bg-danger-container text-on-danger-container"
-              : "border-success bg-success-container text-on-success-container",
+              ? "border-danger/30 bg-danger-container text-on-danger-container"
+              : "border-success/30 bg-success-container text-on-success-container",
           )}
         >
-          {hasAnyDue ? (
-            <Wallet className="h-6 w-6 shrink-0" aria-hidden="true" />
-          ) : (
-            <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
-          )}
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface/80"
+          >
+            {hasAnyDue ? (
+              <Wallet className="h-5 w-5" />
+            ) : (
+              <CheckCircle2 className="h-5 w-5" />
+            )}
+          </span>
           <p className="text-title-md tabular-nums">
             {hasAnyDue
               ? `Total due ${formatPaise(totalDuePaise)} from ${dueCustomerCount} ${dueCustomerCount === 1 ? "customer" : "customers"}`
@@ -204,9 +209,9 @@ export function CustomersListClient({
               <li key={customer.id}>
                 <Link
                   href={`/customers/${customer.id}`}
-                  className="flex min-h-16 flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md shadow-sm transition-all duration-state-change hover:border-outline hover:shadow-card-float active:scale-[0.99]"
+                  className="flex min-h-16 flex-wrap items-center justify-between gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm transition-[border-color,box-shadow,transform] duration-state-change hover:border-outline hover:shadow-card-float active:scale-[0.99]"
                 >
-                  <div className="flex min-w-[10.5rem] flex-1 items-center gap-md">
+                  <div className="flex min-w-[10rem] flex-1 items-center gap-md">
                     <div
                       aria-hidden="true"
                       className={cn(
@@ -228,10 +233,10 @@ export function CustomersListClient({
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-xs pl-[3.5rem] sm:pl-0">
+                  <div className="flex shrink-0 items-center gap-xs pl-[3.75rem] min-[380px]:pl-0">
                     {hasDue ? (
-                      <span className="inline-flex items-center gap-xs text-title-md text-danger tabular-nums">
-                        <Wallet className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-xs rounded-chip bg-danger-container px-sm py-xs text-label-md font-semibold text-on-danger-container tabular-nums">
+                        <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>Due {formatPaise(customer.balancePaise)}</span>
                       </span>
                     ) : hasAdvance ? (
@@ -239,7 +244,7 @@ export function CustomersListClient({
                         Advance {formatPaise(Math.abs(customer.balancePaise))}
                       </span>
                     ) : (
-                      <span className="text-label-lg text-on-surface-variant">
+                      <span className="inline-flex items-center rounded-chip bg-surface-container px-sm py-xs text-label-md text-on-surface-variant">
                         Paid up
                       </span>
                     )}

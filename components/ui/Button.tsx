@@ -75,7 +75,7 @@ export function Button({
       aria-busy={isLoading || undefined}
       aria-describedby={describedBy}
       className={cn(
-        "inline-flex items-center justify-center gap-sm rounded-button font-semibold transition-all duration-state-change ease-state-change active:scale-[0.98]",
+        "inline-flex items-center justify-center gap-sm rounded-button font-semibold malayalam-text transition-[color,background-color,border-color,box-shadow,transform] duration-state-change ease-state-change active:scale-[0.98]",
         SIZE_CLASSES[size],
         isDisabled
           ? "bg-surface-container-high text-on-surface-variant border border-transparent cursor-not-allowed active:scale-100"
