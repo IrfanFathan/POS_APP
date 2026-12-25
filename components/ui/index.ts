@@ -1,6 +1,7 @@
 export { Alert } from "./Alert";
 export type { AlertVariant } from "./Alert";
 export { BottomSheet } from "./BottomSheet";
+export { BrandMark } from "./BrandMark";
 export { Button } from "./Button";
 export type { ButtonSize, ButtonVariant } from "./Button";
 export { Chip } from "./Chip";
