@@ -10,6 +10,8 @@ const config: Config = {
     extend: {
       colors: {
         primary: "var(--color-primary)",
+        "primary-active": "var(--color-primary-active)",
+        "primary-disabled": "var(--color-primary-disabled)",
         "on-primary": "var(--color-on-primary)",
         "primary-container": "var(--color-primary-container)",
         "on-primary-container": "var(--color-on-primary-container)",
@@ -27,11 +29,15 @@ const config: Config = {
         "surface-container-high": "var(--color-surface-container-high)",
         outline: "var(--color-outline)",
         "outline-variant": "var(--color-outline-variant)",
+        "hairline-soft": "var(--color-hairline-soft)",
+        body: "var(--color-body)",
+        "muted-soft": "var(--color-muted-soft)",
         success: "var(--color-success)",
         "on-success": "var(--color-on-success)",
         "success-container": "var(--color-success-container)",
         "on-success-container": "var(--color-on-success-container)",
         danger: "var(--color-danger)",
+        "danger-hover": "var(--color-danger-hover)",
         "on-danger": "var(--color-on-danger)",
         "danger-container": "var(--color-danger-container)",
         "on-danger-container": "var(--color-on-danger-container)",
@@ -50,24 +56,24 @@ const config: Config = {
       },
       fontSize: {
         "display-lg": [
-          "32px",
-          { lineHeight: "38px", letterSpacing: "-0.5px", fontWeight: "700" },
+          "28px",
+          { lineHeight: "34px", letterSpacing: "-0.44px", fontWeight: "700" },
         ],
         "headline-lg": [
-          "24px",
-          { lineHeight: "30px", letterSpacing: "-0.25px", fontWeight: "700" },
+          "22px",
+          { lineHeight: "26px", letterSpacing: "-0.44px", fontWeight: "600" },
         ],
         "headline-md": [
           "20px",
-          { lineHeight: "26px", letterSpacing: "0px", fontWeight: "600" },
+          { lineHeight: "24px", letterSpacing: "-0.18px", fontWeight: "600" },
         ],
         "title-lg": [
           "18px",
-          { lineHeight: "24px", letterSpacing: "0px", fontWeight: "600" },
+          { lineHeight: "22px", letterSpacing: "0px", fontWeight: "600" },
         ],
         "title-md": [
           "16px",
-          { lineHeight: "22px", letterSpacing: "0px", fontWeight: "600" },
+          { lineHeight: "20px", letterSpacing: "0px", fontWeight: "600" },
         ],
         "body-lg": [
           "16px",
@@ -79,15 +85,15 @@ const config: Config = {
         ],
         "label-lg": [
           "14px",
-          { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "600" },
+          { lineHeight: "18px", letterSpacing: "0px", fontWeight: "500" },
         ],
         "label-md": [
           "12px",
-          { lineHeight: "16px", letterSpacing: "0.2px", fontWeight: "600" },
+          { lineHeight: "16px", letterSpacing: "0.1px", fontWeight: "600" },
         ],
         "label-sm": [
           "12px",
-          { lineHeight: "14px", letterSpacing: "0.3px", fontWeight: "600" },
+          { lineHeight: "14px", letterSpacing: "0.2px", fontWeight: "500" },
         ],
       },
       spacing: {
@@ -111,6 +117,7 @@ const config: Config = {
         full: "var(--radius-full)",
       },
       boxShadow: {
+        "card-float": "var(--shadow-card-float)",
         upward: "var(--shadow-upward)",
       },
       transitionDuration: {

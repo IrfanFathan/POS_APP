@@ -68,7 +68,7 @@ export function Dialog({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative z-10 flex max-h-[85dvh] w-full max-w-sm flex-col rounded-card bg-surface p-lg shadow-upward transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
+          "relative z-10 flex max-h-[85dvh] w-full max-w-sm flex-col rounded-lg bg-surface p-lg shadow-card-float transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
           className,
         )}
       >
@@ -93,7 +93,7 @@ export function Dialog({
             type="button"
             aria-label={closeLabel}
             onClick={onClose}
-            className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface text-on-surface hover:bg-surface-container"
+            className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface transition-colors duration-state-change hover:bg-surface-container"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

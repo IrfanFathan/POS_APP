@@ -248,7 +248,7 @@ export function CustomerPickerSheet({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search name / phone"
-                className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-9 pr-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
+                className="min-h-touch-min w-full rounded-full border border-outline-variant bg-surface py-sm pl-9 pr-sm text-body-md text-on-surface shadow-sm transition-shadow placeholder:text-on-surface-variant focus:border-on-surface focus:shadow-card-float"
               />
             </div>
             <Button

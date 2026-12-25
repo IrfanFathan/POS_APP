@@ -31,10 +31,10 @@ export function NumberPad({
   className,
 }: Props) {
   const keyBaseClass = cn(
-    "inline-flex min-h-[64px] items-center justify-center rounded-button border text-headline-md tabular-nums transition-colors duration-state-change ease-state-change active:scale-[0.98]",
+    "inline-flex min-h-[64px] items-center justify-center rounded-card border text-headline-md tabular-nums transition-all duration-state-change ease-state-change active:scale-[0.98]",
     disabled
       ? "border-outline-variant bg-surface-container-high text-on-surface-variant cursor-not-allowed active:scale-100"
-      : "border-outline bg-surface text-on-surface hover:bg-surface-container active:bg-surface-container-high",
+      : "border-outline bg-surface text-on-surface shadow-sm hover:bg-surface-container hover:shadow-card-float active:bg-surface-container-high",
   );
 
   return (

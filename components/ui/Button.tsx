@@ -28,14 +28,14 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   commit: "bg-success text-on-success hover:brightness-95",
-  primary: "bg-primary text-on-primary hover:brightness-95",
+  primary: "bg-primary text-on-primary hover:bg-primary-active active:bg-primary-active",
   outlined:
     "bg-surface text-on-surface border border-outline hover:bg-surface-container",
   "outlined-primary":
-    "bg-surface text-primary border border-primary hover:bg-primary-container/30",
+    "bg-surface text-primary border border-primary hover:bg-primary-container/50",
   "outlined-danger":
-    "bg-surface text-danger border border-danger hover:bg-danger-container/30",
-  danger: "bg-danger text-on-danger hover:brightness-95",
+    "bg-surface text-danger border border-danger hover:bg-danger-container/40",
+  danger: "bg-danger text-on-danger hover:bg-danger-hover",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

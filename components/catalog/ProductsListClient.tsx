@@ -171,7 +171,7 @@ export function ProductsListClient({
         {canEditPrice && (
           <Link
             href="/products/new"
-            className="inline-flex min-h-touch-min items-center gap-xs rounded-button bg-primary px-lg py-sm text-label-lg text-on-primary hover:brightness-95"
+            className="inline-flex min-h-touch-min items-center gap-xs rounded-button bg-primary px-lg py-sm text-label-lg text-on-primary transition-colors hover:bg-primary-active"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
             <span>Add product</span>
@@ -213,7 +213,7 @@ export function ProductsListClient({
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder="Search product name"
-          className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-10 pr-lg text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
+          className="min-h-touch-min w-full rounded-full border border-outline-variant bg-surface py-sm pl-10 pr-lg text-body-md text-on-surface shadow-sm transition-shadow placeholder:text-on-surface-variant focus:border-on-surface focus:shadow-card-float"
         />
       </div>
 
@@ -298,10 +298,10 @@ export function ProductsListClient({
                     <li
                       key={product.id}
                       className={cn(
-                        "flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant p-md",
+                        "flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant p-md shadow-sm transition-shadow hover:shadow-card-float",
                         product.isActive
                           ? "bg-surface"
-                          : "bg-surface-container/60",
+                          : "bg-surface-container/80",
                       )}
                     >
                       <Link

@@ -305,7 +305,7 @@ export function ButcherQueueClient({
               <article
                 key={order.id}
                 aria-label={`Order ${order.tokenNumber}`}
-                className="flex flex-col justify-between gap-md rounded-card border border-outline-variant bg-surface p-md"
+                className="flex flex-col justify-between gap-md rounded-card border border-outline-variant bg-surface p-md shadow-sm transition-shadow hover:shadow-card-float"
               >
                 <div className="flex flex-col gap-sm">
                   <div className="flex flex-wrap items-center justify-between gap-xs">

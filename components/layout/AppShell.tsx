@@ -1,6 +1,7 @@
 import { ArrowLeft, UserCircle2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getBottomNavItems, type ActiveStaff } from "@/lib/auth/permissions";
 import { cn } from "@/lib/cn";
@@ -37,21 +38,30 @@ export function AppShell({
         APP_SHELL_CONTAINER_WIDTH,
       )}
     >
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-sm bg-primary px-lg text-on-primary shadow-sm safe-top-header [&_a:focus-visible]:outline-on-primary [&_button:focus-visible]:outline-on-primary">
+      <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-sm border-b border-hairline-soft bg-surface px-lg text-on-surface safe-top-header">
         <div className="flex min-w-0 items-center gap-sm">
-          {backHref && (
+          {backHref ? (
             <Link
               href={backHref}
               aria-label={backLabel}
-              className="-ml-2 inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button hover:opacity-90"
+              className="-ml-1 inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-full bg-surface-container-high text-on-surface transition-colors duration-state-change hover:bg-outline-variant/60"
             >
-              <ArrowLeft className="h-6 w-6" aria-hidden="true" />
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          ) : (
+            <Link
+              href="/sell"
+              aria-hidden="true"
+              tabIndex={-1}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-button bg-primary-container/70"
+            >
+              <BrandMark variant="color" className="h-6 w-6" />
             </Link>
           )}
           <div className="flex min-w-0 flex-col">
             <h1 className="truncate text-headline-md malayalam-text">{title}</h1>
             {subtitle && (
-              <p className="truncate text-label-sm malayalam-text opacity-90">
+              <p className="truncate text-label-sm text-on-surface-variant malayalam-text">
                 {subtitle}
               </p>
             )}
@@ -62,11 +72,11 @@ export function AppShell({
           {headerRight}
           <Link
             href="/profile"
-            className="inline-flex min-h-touch-min min-w-touch-min max-w-[7rem] items-center justify-center gap-xs rounded-button px-xs hover:opacity-90 sm:max-w-[11rem]"
+            className="inline-flex min-h-touch-min min-w-touch-min max-w-[7.5rem] items-center justify-center gap-xs rounded-chip border border-outline-variant bg-surface px-sm text-on-surface shadow-sm transition-shadow duration-state-change hover:shadow-card-float sm:max-w-[11rem]"
           >
             <span className="sr-only">Profile (</span>
-            <UserCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span className="truncate rounded-chip bg-on-primary/20 px-sm py-0.5 text-label-sm font-semibold text-on-primary malayalam-text sm:bg-transparent sm:px-0 sm:py-0 sm:text-label-md">
+            <UserCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate text-label-md font-medium text-on-surface malayalam-text">
               {staff.name}
             </span>
             <span className="sr-only">)</span>
@@ -90,7 +100,7 @@ type AppShellSkeletonProps = {
   children: ReactNode;
 };
 
-/** Route-transition skeleton matching AppShell width, red header, and bottom dock. */
+/** Route-transition skeleton matching AppShell width, white top header, and bottom dock. */
 export function AppShellSkeleton({
   label,
   headerTitleWidth = "w-32",
@@ -107,16 +117,16 @@ export function AppShellSkeleton({
     >
       <header
         aria-hidden="true"
-        className="sticky top-0 z-20 flex items-center justify-between gap-sm bg-primary px-lg text-on-primary shadow-sm safe-top-header"
+        className="sticky top-0 z-20 flex items-center justify-between gap-sm border-b border-outline-variant bg-surface px-lg text-on-surface safe-top-header"
       >
         <div className="flex min-h-touch-min min-w-0 items-center gap-sm">
           {showBackButton && (
-            <Skeleton className="h-6 w-6 shrink-0 rounded-button bg-on-primary/25" />
+            <Skeleton className="h-6 w-6 shrink-0 rounded-full bg-surface-container-high" />
           )}
-          <Skeleton className={cn("h-7 bg-on-primary/25", headerTitleWidth)} />
+          <Skeleton className={cn("h-7 bg-surface-container-high", headerTitleWidth)} />
         </div>
         <div className="flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center">
-          <Skeleton className="h-6 w-6 rounded-full bg-on-primary/20" />
+          <Skeleton className="h-8 w-20 rounded-chip bg-surface-container-high" />
         </div>
       </header>
 

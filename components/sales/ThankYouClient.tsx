@@ -41,32 +41,34 @@ export function ThankYouClient({ receipt }: Props) {
   const timeLabel = formatIstTime(receipt.createdAt);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-background md:max-w-3xl lg:max-w-5xl">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-surface-container-low md:max-w-3xl lg:max-w-5xl">
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-lg px-lg py-xl pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-center md:max-w-lg">
-        <span
-          aria-hidden="true"
-          className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-success-container text-success"
-        >
-          <CheckCircle2 className="h-12 w-12" />
-        </span>
+        <div className="flex w-full flex-col items-center gap-md rounded-lg border border-outline-variant bg-surface p-xl shadow-card-float">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-success-container text-success"
+          >
+            <CheckCircle2 className="h-12 w-12" />
+          </span>
 
-        <div className="flex flex-col items-center gap-xs">
-          <h1 className="text-headline-lg text-on-surface">Sale complete</h1>
-          <p className="text-title-lg text-on-surface-variant malayalam-text">
-            {receipt.customerName}
-          </p>
-          <p className="mt-xs text-display-lg text-on-surface tabular-nums">
-            {formatPaise(receipt.totalPaise)}
-          </p>
+          <div className="flex flex-col items-center gap-xs">
+            <h1 className="text-headline-lg text-on-surface">Sale complete</h1>
+            <p className="text-title-lg text-on-surface-variant malayalam-text">
+              {receipt.customerName}
+            </p>
+            <p className="mt-xs text-display-lg text-on-surface tabular-nums">
+              {formatPaise(receipt.totalPaise)}
+            </p>
 
-          <div className="mt-xs flex flex-wrap items-center justify-center gap-sm">
-            <span className="rounded-chip bg-primary-container px-md py-xs text-label-md text-on-primary-container">
-              {formatPaymentMode(receipt.paymentMode)}
-            </span>
-            <span className="text-body-md text-on-surface-variant tabular-nums">
-              Bill {receipt.billNumber}
-              {timeLabel ? ` • ${timeLabel}` : ""}
-            </span>
+            <div className="mt-sm flex flex-wrap items-center justify-center gap-sm border-t border-hairline-soft pt-sm">
+              <span className="rounded-chip bg-primary-container px-md py-xs text-label-md text-on-primary-container">
+                {formatPaymentMode(receipt.paymentMode)}
+              </span>
+              <span className="text-body-md text-on-surface-variant tabular-nums">
+                Bill {receipt.billNumber}
+                {timeLabel ? ` • ${timeLabel}` : ""}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -138,7 +140,7 @@ export function ThankYouClient({ receipt }: Props) {
         <div className="mx-auto w-full max-w-md md:max-w-lg">
           <Link
             href="/sell"
-            className="inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button bg-primary px-xl py-md text-title-md font-semibold text-on-primary hover:brightness-95"
+            className="inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button bg-primary px-xl py-md text-title-md font-semibold text-on-primary hover:bg-primary-active"
           >
             <ShoppingCart className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>New Sale</span>

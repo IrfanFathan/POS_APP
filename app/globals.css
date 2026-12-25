@@ -3,37 +3,43 @@
 @tailwind utilities;
 
 :root {
-  /* Colors (design.md YAML) */
-  --color-primary: #b71c1c;
+  /* Colors (DESIGN.md — Airbnb Rausch & pure white canvas) */
+  --color-primary: #ff385c;
+  --color-primary-active: #e00b41;
+  --color-primary-disabled: #ffd1da;
   --color-on-primary: #ffffff;
-  --color-primary-container: #ffdad6;
-  --color-on-primary-container: #410002;
-  --color-accent: #f57c00;
-  --color-on-accent: #311300;
-  --color-accent-container: #ffede4;
-  --color-on-accent-container: #502400;
-  --color-background: #fff8f5;
-  --color-on-background: #212121;
+  --color-primary-container: #fff0f3;
+  --color-on-primary-container: #92174d;
+  --color-accent: #92174d;
+  --color-on-accent: #ffffff;
+  --color-accent-container: #f7f7f7;
+  --color-on-accent-container: #222222;
+  --color-background: #ffffff;
+  --color-on-background: #222222;
   --color-surface: #ffffff;
-  --color-on-surface: #212121;
-  --color-on-surface-variant: #616161;
-  --color-surface-container-low: #fff8f5;
-  --color-surface-container: #f2f0f0;
-  --color-surface-container-high: #e4e2e2;
-  --color-outline: #755754;
-  --color-outline-variant: #e4e2e2;
+  --color-on-surface: #222222;
+  --color-on-surface-variant: #6a6a6a;
+  --color-surface-container-low: #f7f7f7;
+  --color-surface-container: #f7f7f7;
+  --color-surface-container-high: #f2f2f2;
+  --color-outline: #c1c1c1;
+  --color-outline-variant: #dddddd;
+  --color-hairline-soft: #ebebeb;
+  --color-body: #3f3f3f;
+  --color-muted-soft: #929292;
   --color-success: #2e7d32;
   --color-on-success: #ffffff;
-  --color-success-container: #c8ffbf;
-  --color-on-success-container: #003909;
-  --color-danger: #c62828;
+  --color-success-container: #e8f5e9;
+  --color-on-success-container: #1b5e20;
+  --color-danger: #c13515;
+  --color-danger-hover: #b32505;
   --color-on-danger: #ffffff;
-  --color-danger-container: #ffdad6;
-  --color-on-danger-container: #410003;
-  --color-text: #212121;
-  --color-text-secondary: #616161;
+  --color-danger-container: #fff0ed;
+  --color-on-danger-container: #8e240c;
+  --color-text: #222222;
+  --color-text-secondary: #6a6a6a;
 
-  /* Spacing (design.md YAML) */
+  /* Spacing (DESIGN.md 4px/8px scale) */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 12px;
@@ -42,27 +48,28 @@
   --space-2xl: 32px;
   --touch-min: 48px;
 
-  /* Radii (design.md YAML) */
+  /* Radii (DESIGN.md soft shape language) */
   --radius-sm: 8px;
-  --radius-default: 12px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-card: 16px;
-  --radius-button: 12px;
+  --radius-default: 14px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 32px;
+  --radius-card: 14px;
+  --radius-button: 8px;
   --radius-chip: 9999px;
   --radius-full: 9999px;
 
-  /* Motion (design.md YAML) */
-  --motion-state-duration: 100ms;
+  /* Motion */
+  --motion-state-duration: 120ms;
   --motion-state-easing: ease-out;
   --motion-enter-duration: 220ms;
   --motion-enter-easing: cubic-bezier(0.2, 0, 0, 1);
   --motion-exit-duration: 150ms;
   --motion-exit-easing: cubic-bezier(0.3, 0, 1, 1);
 
-  /* Elevation (design.md) */
-  --shadow-upward: 0 -2px 10px rgba(33, 33, 33, 0.08);
+  /* Elevation (DESIGN.md single shadow tier) */
+  --shadow-card-float: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0;
+  --shadow-upward: 0 -1px 0 #ebebeb, 0 -4px 12px rgba(0, 0, 0, 0.06);
 }
 
 @layer base {

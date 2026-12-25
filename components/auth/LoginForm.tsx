@@ -32,7 +32,7 @@ function PinIndicator({
   errorMessage?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-0.5 sm:gap-xs">
+    <div className="flex flex-col items-center gap-xs rounded-card border border-hairline-soft bg-surface-container-low px-md py-xs">
       <span className="text-label-md text-on-surface-variant">
         Enter 4-digit PIN
       </span>
@@ -177,96 +177,98 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between gap-xs bg-background px-lg pt-sm safe-bottom-bar sm:gap-0 sm:py-lg">
-      <header className="flex flex-col items-center gap-0.5 text-center sm:gap-xs sm:pt-sm">
-        <div
-          className="flex h-16 w-16 items-center justify-center rounded-card bg-primary text-on-primary shadow-sm"
-          aria-hidden="true"
-        >
-          <BrandMark variant="mono" className="h-10 w-10" />
-        </div>
-        <h1 className="text-headline-md text-on-surface">Chicken Shop POS</h1>
-        <p className="text-body-md text-on-surface-variant">
-          Sign in with your phone and 4-digit PIN
-        </p>
-      </header>
-
-      <main className="my-0 flex flex-col gap-sm sm:my-md sm:gap-md">
-        {errorState.kind === "network" && (
-          <ErrorRetry
-            message={errorState.message}
-            onRetry={() => void submitLogin()}
-            isRetrying={isSubmitting}
-          />
-        )}
-
-        {errorState.kind === "inactive" && (
-          <Alert variant="danger" title="Account turned off">
-            {errorState.message}
-          </Alert>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-sm sm:gap-md">
-          <TextField
-            name="phone"
-            label="Phone number"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel-national"
-            placeholder="10-digit mobile number"
-            leftAdornment={<span className="text-title-md">+91</span>}
-            value={phone}
-            disabled={isSubmitting}
-            error={phoneError}
-            onChange={(event) => {
-              setPhone(event.target.value);
-              if (phoneError) setPhoneError(undefined);
-              if (errorState.kind !== "none") setErrorState({ kind: "none" });
-            }}
-          />
-
-          <PinIndicator
-            length={pin.length}
-            errorMessage={
-              errorState.kind === "wrong-pin" ? errorState.message : undefined
-            }
-          />
-
-          <NumberPad
-            label="PIN keypad"
-            leftKey="clear"
-            compact
-            disabled={isSubmitting}
-            onDigit={handleDigit}
-            onClear={handleClear}
-            onBackspace={handleBackspace}
-            className="[@media(max-height:700px)]:[&_button]:min-h-[52px]"
-          />
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            fullWidth
-            isLoading={isSubmitting}
-            loadingText="Signing in..."
+    <div className="min-h-dvh w-full bg-surface sm:bg-surface-container-low">
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between gap-xs px-lg pt-sm safe-bottom-bar sm:justify-center sm:gap-lg sm:py-xl">
+        <header className="flex flex-col items-center gap-xs text-center">
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-card bg-primary text-on-primary shadow-card-float"
+            aria-hidden="true"
           >
-            Login
-          </Button>
-        </form>
-      </main>
+            <BrandMark variant="mono" className="h-9 w-9" />
+          </div>
+          <h1 className="text-headline-lg text-on-surface">Chicken Shop POS</h1>
+          <p className="text-body-md text-on-surface-variant">
+            Sign in with your phone and 4-digit PIN
+          </p>
+        </header>
 
-      <footer className="flex flex-col items-center gap-0 text-center sm:gap-xs sm:pb-xs">
-        <p className="text-label-md text-on-surface-variant">
-          Forgot PIN? Ask the owner
-        </p>
-        <Link
-          href="/signup"
-          className="inline-flex min-h-touch-min items-center px-md text-body-md text-on-surface-variant underline hover:text-on-surface"
-        >
-          New store? Set up owner account
-        </Link>
-      </footer>
+        <main className="my-0 flex flex-col gap-sm rounded-lg sm:border sm:border-outline-variant sm:bg-surface sm:p-lg sm:shadow-card-float">
+          {errorState.kind === "network" && (
+            <ErrorRetry
+              message={errorState.message}
+              onRetry={() => void submitLogin()}
+              isRetrying={isSubmitting}
+            />
+          )}
+
+          {errorState.kind === "inactive" && (
+            <Alert variant="danger" title="Account turned off">
+              {errorState.message}
+            </Alert>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-sm sm:gap-md">
+            <TextField
+              name="phone"
+              label="Phone number"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              placeholder="10-digit mobile number"
+              leftAdornment={<span className="text-title-md">+91</span>}
+              value={phone}
+              disabled={isSubmitting}
+              error={phoneError}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                if (phoneError) setPhoneError(undefined);
+                if (errorState.kind !== "none") setErrorState({ kind: "none" });
+              }}
+            />
+
+            <PinIndicator
+              length={pin.length}
+              errorMessage={
+                errorState.kind === "wrong-pin" ? errorState.message : undefined
+              }
+            />
+
+            <NumberPad
+              label="PIN keypad"
+              leftKey="clear"
+              compact
+              disabled={isSubmitting}
+              onDigit={handleDigit}
+              onClear={handleClear}
+              onBackspace={handleBackspace}
+              className="[@media(max-height:700px)]:[&_button]:min-h-[52px]"
+            />
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              isLoading={isSubmitting}
+              loadingText="Signing in..."
+            >
+              Login
+            </Button>
+          </form>
+        </main>
+
+        <footer className="flex flex-col items-center gap-0 text-center sm:gap-xs">
+          <p className="text-label-md text-on-surface-variant">
+            Forgot PIN? Ask the owner
+          </p>
+          <Link
+            href="/signup"
+            className="inline-flex min-h-touch-min items-center px-md text-body-md font-medium text-primary-active underline hover:text-primary"
+          >
+            New store? Set up owner account
+          </Link>
+        </footer>
+      </div>
     </div>
   );
 }

@@ -310,23 +310,55 @@ export function SellClient({
         </Alert>
       )}
 
-      {/* Open Orders Strip */}
+      {/* Airbnb-inspired Search & Action Pill Bar + Open Orders Strip */}
       <section
         aria-label="Open orders"
-        className="flex flex-col gap-xs rounded-card border border-outline-variant bg-surface px-sm py-xs"
+        className="flex flex-col gap-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-xs">
-          <div className="flex items-center gap-xs">
+        <div className="flex flex-wrap items-center justify-between gap-xs rounded-full border border-outline-variant bg-surface p-1.5 shadow-card-float">
+          <button
+            ref={customerBtnRef}
+            type="button"
+            onClick={() => setCustomerPickerOpen(true)}
+            className="inline-flex min-h-touch-min min-w-0 flex-1 items-center gap-sm rounded-full px-sm text-left text-label-md text-on-surface transition-colors hover:bg-surface-container"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary"
+            >
+              <User className="h-4 w-4" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[11px] font-medium text-on-surface-variant">
+                Customer
+              </span>
+              <span className="truncate text-label-lg font-semibold text-on-surface malayalam-text">
+                {selectedCustomer ? selectedCustomer.name : "Walk-in"}
+              </span>
+            </span>
+            {selectedCustomer && selectedCustomer.balancePaise > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-xs rounded-chip bg-danger-container px-xs py-0.5 text-label-sm text-on-danger-container tabular-nums">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{formatPaise(selectedCustomer.balancePaise)} due</span>
+              </span>
+            )}
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-on-surface-variant"
+              aria-hidden="true"
+            />
+          </button>
+
+          <div className="flex shrink-0 items-center gap-xs pr-0.5">
             <Link
               href="/orders/queue"
-              className="inline-flex min-h-touch-min items-center gap-xs rounded-chip border border-outline bg-surface px-sm py-xs text-label-md text-on-surface hover:bg-surface-container"
+              className="inline-flex min-h-touch-min items-center gap-xs rounded-full border border-outline-variant bg-surface-container-low px-md py-xs text-label-md text-on-surface transition-colors hover:bg-surface-container"
             >
               <ChefHat className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>Queue ({initialOpenOrders.length})</span>
             </Link>
             <Link
               href="/orders/pending"
-              className="inline-flex min-h-touch-min items-center gap-xs rounded-chip border border-outline bg-surface px-sm py-xs text-label-md text-on-surface hover:bg-surface-container"
+              className="inline-flex min-h-touch-min items-center gap-xs rounded-full border border-outline-variant bg-surface-container-low px-md py-xs text-label-md text-on-surface transition-colors hover:bg-surface-container"
             >
               <Banknote className="h-4 w-4 text-success" aria-hidden="true" />
               <span>
@@ -334,20 +366,15 @@ export function SellClient({
               </span>
             </Link>
           </div>
-          {initialOpenOrders.length === 0 && (
-            <span className="text-label-sm text-on-surface-variant">
-              No open orders
-            </span>
-          )}
         </div>
 
         {initialOpenOrders.length > 0 && (
-          <div className="flex flex-nowrap items-center gap-xs overflow-x-auto py-0.5">
+          <div className="flex flex-nowrap items-center gap-xs overflow-x-auto rounded-card border border-hairline-soft bg-surface-container-low px-sm py-xs">
             {initialOpenOrders.map((ord) => (
               <Link
                 key={ord.id}
                 href={`/orders/${ord.id}`}
-                className="inline-flex min-h-touch-min shrink-0 items-center gap-xs rounded-chip border border-outline-variant bg-surface-container-low px-sm py-xs text-label-md hover:border-primary"
+                className="inline-flex min-h-touch-min shrink-0 items-center gap-xs rounded-chip border border-outline-variant bg-surface px-sm py-xs text-label-md shadow-sm transition-shadow hover:border-primary hover:shadow-card-float"
               >
                 <span className="font-bold text-primary tabular-nums">
                   {ord.tokenNumber}
@@ -369,32 +396,8 @@ export function SellClient({
         )}
       </section>
 
-      {/* Walk-in / Customer selector strip + Category filter chips */}
-      <div className="flex flex-col gap-xs sm:gap-sm">
-        <div className="flex flex-wrap items-center justify-between gap-xs">
-          <button
-            ref={customerBtnRef}
-            type="button"
-            onClick={() => setCustomerPickerOpen(true)}
-            className="inline-flex min-h-touch-min max-w-full items-center gap-xs rounded-chip border border-outline bg-surface px-md py-xs text-label-md text-on-surface hover:bg-surface-container"
-          >
-            <User className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate malayalam-text">
-              {selectedCustomer ? selectedCustomer.name : "Walk-in"}
-            </span>
-            {selectedCustomer && selectedCustomer.balancePaise > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-xs rounded-chip bg-danger-container px-xs py-0.5 text-label-sm text-on-danger-container tabular-nums">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{formatPaise(selectedCustomer.balancePaise)} due</span>
-              </span>
-            )}
-            <ChevronDown
-              className="h-4 w-4 shrink-0 text-on-surface-variant"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-
+      {/* Category strip */}
+      <div className="flex flex-col gap-xs border-b border-hairline-soft pb-sm">
         <div
           role="group"
           aria-label="Product categories"
@@ -425,7 +428,7 @@ export function SellClient({
         {filteredProducts.length === 1 ? "product" : "products"} shown
       </p>
 
-      {/* Responsive Product Grid (2-col phone, 3-col tablet, 4-col landscape) */}
+      {/* Responsive Photo-First Product Grid (Airbnb property-card style) */}
       {filteredProducts.length === 0 ? (
         <EmptyState
           icon={<Package className="h-6 w-6" aria-hidden="true" />}
@@ -446,14 +449,14 @@ export function SellClient({
                 key={product.id}
                 type="button"
                 onClick={() => openWeightSheet(product, null)}
-                className="flex h-full min-w-0 flex-col overflow-hidden rounded-card border border-outline-variant bg-surface text-left transition-colors duration-state-change hover:border-primary active:scale-[0.98]"
+                className="group flex h-full min-w-0 flex-col overflow-hidden rounded-card border border-hairline-soft bg-surface text-left transition-all duration-state-change hover:-translate-y-0.5 hover:border-outline hover:shadow-card-float active:scale-[0.98]"
               >
-                <div className="h-28 w-full shrink-0 overflow-hidden bg-surface-container">
+                <div className="relative h-32 w-full shrink-0 overflow-hidden bg-surface-container sm:h-36">
                   <img
                     src={imgSrc}
                     alt=""
-                    width={200}
-                    height={112}
+                    width={240}
+                    height={144}
                     loading="lazy"
                     onError={() => {
                       if (product.imageUrl) {
@@ -464,16 +467,19 @@ export function SellClient({
                       }
                     }}
                     className={cn(
-                      "h-full w-full",
+                      "h-full w-full transition-transform duration-200 group-hover:scale-[1.02]",
                       hasValidImg ? "object-cover" : "object-contain p-sm",
                     )}
                   />
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-surface/95 px-2.5 py-0.5 text-[11px] font-semibold text-on-surface shadow-card-float">
+                    per {product.unit}
+                  </span>
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-xs p-md">
                   <span className="text-title-md text-on-surface malayalam-text">
                     {product.name}
                   </span>
-                  <span className="text-label-lg text-primary tabular-nums">
+                  <span className="text-label-lg font-semibold text-primary-active tabular-nums">
                     {formatRate(product.pricePaise, product.unit)}
                   </span>
                 </div>

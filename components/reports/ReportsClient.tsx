@@ -261,7 +261,7 @@ export function ReportsClient({
       {/* Total Sales Card */}
       <section
         aria-label="Total sales summary"
-        className="flex flex-col gap-xs rounded-card border border-outline-variant bg-surface p-lg"
+        className="flex flex-col gap-xs rounded-card border border-outline-variant bg-surface p-lg shadow-card-float"
       >
         <div className="flex flex-wrap items-center justify-between gap-xs">
           <span className="text-label-lg text-on-surface-variant">

@@ -99,7 +99,7 @@ export function CustomersListClient({
               placeholder="Search name or phone"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-10 pr-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
+              className="min-h-touch-min w-full rounded-full border border-outline-variant bg-surface py-sm pl-10 pr-md text-body-md text-on-surface shadow-sm transition-shadow placeholder:text-on-surface-variant focus:border-on-surface focus:shadow-card-float"
             />
           </div>
           <Button
@@ -204,7 +204,7 @@ export function CustomersListClient({
               <li key={customer.id}>
                 <Link
                   href={`/customers/${customer.id}`}
-                  className="flex min-h-16 flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md transition-colors duration-state-change hover:bg-surface-container active:scale-[0.99]"
+                  className="flex min-h-16 flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md shadow-sm transition-all duration-state-change hover:border-outline hover:shadow-card-float active:scale-[0.99]"
                 >
                   <div className="flex min-w-[10.5rem] flex-1 items-center gap-md">
                     <div

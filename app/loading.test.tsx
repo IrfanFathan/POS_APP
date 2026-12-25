@@ -43,7 +43,7 @@ const APP_SHELL_LOADINGS = [
 
 describe("Route loading boundaries (F-07)", () => {
   it.each(APP_SHELL_LOADINGS)(
-    "%s keeps AppShell widths, red top header, bottom nav dock, and sr-only status inside main",
+    "%s keeps AppShell widths, white top header, bottom nav dock, and sr-only status inside main",
     (_route, LoadingComponent, expectsBackButton) => {
       const { container } = render(<LoadingComponent />);
 
@@ -58,7 +58,7 @@ describe("Route loading boundaries (F-07)", () => {
       expect(status.closest("main")).not.toBeNull();
       expect(status.querySelector("header, main")).toBeNull();
 
-      const header = container.querySelector("header.bg-primary");
+      const header = container.querySelector("header.bg-surface.border-b");
       expect(header).not.toBeNull();
       expect(header).toHaveAttribute("aria-hidden", "true");
       expect(header?.className).toContain("safe-top-header");

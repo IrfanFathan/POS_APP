@@ -90,7 +90,7 @@ export function BottomSheet({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "relative z-10 mx-auto flex max-h-[90dvh] w-full flex-col rounded-t-card bg-surface shadow-upward transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
+          "relative z-10 mx-auto flex max-h-[90dvh] w-full flex-col rounded-t-lg bg-surface shadow-card-float transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
           size === "lg" ? "max-w-md md:max-w-2xl" : "max-w-md",
           className,
         )}
@@ -139,7 +139,7 @@ export function BottomSheet({
               aria-label={closeLabel}
               disabled={disableClose}
               onClick={onClose}
-              className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface text-on-surface hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface transition-colors duration-state-change hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>

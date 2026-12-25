@@ -62,7 +62,10 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("flex w-full flex-wrap gap-sm", className)}
+      className={cn(
+        "flex w-full flex-wrap gap-xs rounded-card border border-outline-variant bg-surface-container-low p-1",
+        className,
+      )}
     >
       {options.map((option, index) => {
         const isSelected = option.value === value;
@@ -87,12 +90,12 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "flex min-h-touch-min min-w-touch-min flex-auto items-center justify-center gap-xs rounded-button px-md py-sm text-label-lg transition-colors duration-state-change ease-state-change",
+              "flex min-h-touch-min min-w-touch-min flex-auto items-center justify-center gap-xs rounded-button px-md py-sm text-label-lg transition-all duration-state-change ease-state-change",
               isDisabled
-                ? "bg-surface-container-high text-on-surface-variant border border-outline-variant cursor-not-allowed"
+                ? "bg-surface-container-high text-on-surface-variant border border-transparent cursor-not-allowed"
                 : isSelected
-                  ? "bg-primary text-on-primary border border-primary"
-                  : "bg-surface text-on-surface border border-outline hover:bg-surface-container",
+                  ? "bg-primary text-on-primary border border-primary shadow-sm"
+                  : "bg-transparent text-on-surface border border-transparent hover:bg-surface hover:shadow-sm",
             )}
           >
             {isSelected && (

@@ -90,7 +90,7 @@ export function BottomNav({ items }: Props) {
     <nav
       ref={navRef}
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-outline-variant bg-surface shadow-upward pb-safe md:max-w-3xl lg:max-w-5xl"
+      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-hairline-soft bg-surface shadow-upward pb-safe md:max-w-3xl lg:max-w-5xl"
     >
       <div
         className={cn(
@@ -111,14 +111,20 @@ export function BottomNav({ items }: Props) {
                 "relative flex min-h-touch-min min-w-0 flex-col items-center justify-center gap-0.5 rounded-button py-xs transition-colors duration-state-change ease-state-change",
                 isDenseTabs ? "px-0.5" : "px-xs",
                 isActive
-                  ? "text-primary"
+                  ? "text-primary font-semibold"
                   : "text-on-surface-variant hover:text-on-surface",
               )}
             >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 h-0.5 w-8 rounded-full bg-primary"
+                />
+              )}
               <span
                 className={cn(
-                  "inline-flex max-w-full items-center justify-center gap-0.5 rounded-chip px-sm py-0.5",
-                  isActive && "bg-primary-container text-on-primary-container",
+                  "inline-flex max-w-full items-center justify-center gap-0.5 rounded-chip px-sm py-0.5 transition-colors",
+                  isActive && "bg-primary-container/80 text-primary",
                 )}
               >
                 <NavIcon itemKey={item.key} />
