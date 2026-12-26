@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(26);
 
 -- Test setup: Reuse Store A, Store B (created below), Manager without edit_price, Cashier, Owner
 do $$
@@ -13,7 +13,13 @@ declare
   v_cat_b constant uuid := 'cccccccc-cccc-4ccc-8ccc-ccccccccccc9';
   v_prod_b constant uuid := 'dddddddd-dddd-4ddd-8ddd-ddddddddddd9';
   v_prod_expensive constant uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddd11';
+  v_prod_piece uuid;
 begin
+  select id into v_prod_piece
+  from public.products
+  where store_id = v_store_a and unit = 'piece'
+  limit 1;
+  perform set_config('test.piece_prod', v_prod_piece::text, true);
   insert into auth.users (
     id, instance_id, aud, role, email, encrypted_password,
     email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
@@ -219,26 +225,76 @@ select throws_ok(
     'cash',
     0,
     0,
-    '[{"product_id":"dddddddddd-dddd-4ddd-8ddd-dddddddddd11","entry_mode":"amount","amount_paise":100,"quantity":1,"options":{}}]'::jsonb
-  )$$,
-  null,
-  null,
-  'amount yielding < 1 g is rejected cleanly'
-);
-
--- Note: test valid 100p -> 1g boundary on valid product UUID (dddddddd-dddd-4ddd-8ddd-dddddddddd11)
-select throws_ok(
-  $$select * from public.create_sale(
-    null,
-    'cash',
-    0,
-    0,
     '[{"product_id":"dddddddd-dddd-4ddd-8ddd-dddddddddd11","entry_mode":"amount","amount_paise":100,"quantity":1,"options":{}}]'::jsonb
   )$$,
   '22023',
   null,
   'create_sale rejects amount too small to buy 1 g with SQLSTATE 22023'
 );
+
+-- 10b. Large amount on cheap kg price rejects > 500000 g with 22023 instead of 22003 integer overflow
+select throws_ok(
+  $$select public.derive_grams_from_amount_paise(100000000, 10)$$,
+  '22023',
+  null,
+  'derive_grams_from_amount_paise raises 22023 instead of int4 overflow when derived > 500000 g'
+);
+
+-- 10c. Amount mode rejects non-kg products
+select throws_ok(
+  format(
+    'select * from public.create_sale(null, ''cash'', 0, 0, %L::jsonb)',
+    jsonb_build_array(
+      jsonb_build_object(
+        'product_id', current_setting('test.piece_prod'),
+        'entry_mode', 'amount',
+        'amount_paise', 10000,
+        'quantity', 10,
+        'options', '{}'::jsonb
+      )
+    )::text
+  ),
+  '22023',
+  null,
+  'create_sale rejects amount mode on piece products'
+);
+
+-- 10d. Tampered client quantity is ignored in amount mode and recomputed server-side
+select set_config(
+  'test.tampered_qty_sale_id',
+  (
+    select sale_id::text
+    from public.create_sale(
+      null,
+      'cash',
+      0,
+      0,
+      '[{"product_id":"dddddddd-dddd-4ddd-8ddd-ddddddddddd1","entry_mode":"amount","amount_paise":20000,"quantity":50000,"options":{"actual_weight_g":999}}]'::jsonb
+    )
+  ),
+  true
+);
+
+select results_eq(
+  $$select si.quantity, si.line_total_paise, (si.options ? 'actual_weight_g')
+    from public.sale_items si
+    where si.sale_id = current_setting('test.tampered_qty_sale_id')::uuid$$,
+  $$values (909, 20000, false)$$,
+  'create_sale overrides client quantity and strips client actual_weight_g on direct quick checkout'
+);
+
+-- 10e. products_quick_defaults_consistency rejects non-null list when use_store_quick_defaults = true
+reset role;
+select throws_ok(
+  $$update public.products
+    set use_store_quick_defaults = true, quick_weights_g = array[250, 500]
+    where id = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd1'$$,
+  '23514',
+  null,
+  'products_quick_defaults_consistency rejects custom array while use_store_quick_defaults = true'
+);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1","role":"authenticated"}', true);
 
 -- 11. Boundary: exact 1 g amount succeeds (e.g. 250p at 250000p/kg -> round(250 * 1000 / 250000) = 1 g)
 select set_config(
@@ -354,9 +410,56 @@ select lives_ok(
     if v_si.entry_mode <> 'amount' or v_si.line_total_paise <> 20000 or v_si.actual_w <> '950' then
       raise exception 'Expected sale_items to retain amount=20000 and actual_weight_g=950, got %', v_si;
     end if;
+
+    -- Update order items in amount mode keeps entry_mode='amount'
+    declare
+      v_new_ord record;
+      v_new_item_id uuid;
+    begin
+      select * into v_new_ord
+      from public.create_order(
+        null,
+        'Initial weight line',
+        0,
+        '[{"product_id":"dddddddd-dddd-4ddd-8ddd-ddddddddddd1","quantity":500,"options":{}}]'::jsonb
+      );
+      perform * from public.update_order_items(
+        v_new_ord.order_id,
+        1,
+        null,
+        'Switched to amount',
+        0,
+        '[{"product_id":"dddddddd-dddd-4ddd-8ddd-ddddddddddd1","entry_mode":"amount","amount_paise":15000,"options":{}}]'::jsonb
+      );
+      select id into v_new_item_id from public.order_items where order_id = v_new_ord.order_id;
+      if (select entry_mode = 'amount' and planned_quantity = 682 and line_total_paise = 15000 from public.order_items where id = v_new_item_id) is distinct from true then
+        raise exception 'update_order_items did not persist amount entry cleanly';
+      end if;
+    end;
   end
   $ord$ $$,
   'open orders preserve amount line total across butcher weight entry and completion'
+);
+
+-- 14b. get_sales_report marks has_derived_quantity=true when amount-mode sales exist
+select is(
+  (
+    select bool_or((elem->>'has_derived_quantity')::boolean)
+    from public.get_sales_report(now() - interval '1 day', now() + interval '1 day', null) r,
+         jsonb_array_elements(r.top_items) elem
+    where elem->>'product_id' = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd1'
+  ),
+  true,
+  'get_sales_report sets has_derived_quantity=true for products sold by amount'
+);
+
+-- 14c. guard_order_items_invariants blocks mutating amount line total directly
+reset role;
+select throws_ok(
+  $$update public.order_items set line_total_paise = 25000 where entry_mode = 'amount'$$,
+  '42501',
+  null,
+  'guard_order_items_invariants blocks direct mutation of amount line_total_paise'
 );
 
 -- 15. Backfill check: seeded historical sale_items default to weight
