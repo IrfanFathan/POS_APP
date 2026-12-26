@@ -44,13 +44,18 @@ const APP_SHELL_LOADINGS = [
 describe("Route loading boundaries (F-07)", () => {
   it.each(APP_SHELL_LOADINGS)(
     "%s keeps AppShell widths, white top header, bottom nav dock, and sr-only status inside main",
-    (_route, LoadingComponent, expectsBackButton) => {
+    (route, LoadingComponent, expectsBackButton) => {
       const { container } = render(<LoadingComponent />);
 
       const shell = screen.getByTestId("loading-shell");
       expect(shell.className).toContain("max-w-md");
-      expect(shell.className).toContain("md:max-w-3xl");
-      expect(shell.className).toContain("lg:max-w-5xl");
+      if (route === "/reports") {
+        expect(shell.className).toContain("md:max-w-4xl");
+        expect(shell.className).toContain("lg:max-w-[1360px]");
+      } else {
+        expect(shell.className).toContain("md:max-w-3xl");
+        expect(shell.className).toContain("lg:max-w-5xl");
+      }
 
       const status = screen.getByRole("status");
       expect(status).toHaveAttribute("aria-busy", "true");

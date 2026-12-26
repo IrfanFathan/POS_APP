@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { BottomNav } from "./BottomNav";
 
 export const APP_SHELL_CONTAINER_WIDTH = "max-w-md md:max-w-3xl lg:max-w-5xl";
+export const APP_SHELL_DASHBOARD_WIDTH = "max-w-md md:max-w-4xl lg:max-w-[1360px]";
 const BOTTOM_NAV_SLOTS = [0, 1, 2, 3, 4] as const;
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
   backHref?: string;
   backLabel?: string;
   headerRight?: ReactNode;
+  containerClassName?: string;
   children: ReactNode;
 };
 
@@ -27,6 +29,7 @@ export function AppShell({
   backHref,
   backLabel = "Back",
   headerRight,
+  containerClassName = APP_SHELL_CONTAINER_WIDTH,
   children,
 }: Props) {
   const navItems = getBottomNavItems(staff);
@@ -35,7 +38,7 @@ export function AppShell({
     <div
       className={cn(
         "mx-auto flex min-h-dvh w-full flex-col bg-background",
-        APP_SHELL_CONTAINER_WIDTH,
+        containerClassName,
       )}
     >
       <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-sm border-b border-hairline-soft bg-surface px-lg text-on-surface safe-top-header">
@@ -97,6 +100,7 @@ type AppShellSkeletonProps = {
   label: string;
   headerTitleWidth?: string;
   showBackButton?: boolean;
+  containerClassName?: string;
   children: ReactNode;
 };
 
@@ -105,6 +109,7 @@ export function AppShellSkeleton({
   label,
   headerTitleWidth = "w-32",
   showBackButton = false,
+  containerClassName = APP_SHELL_CONTAINER_WIDTH,
   children,
 }: AppShellSkeletonProps) {
   return (
@@ -112,7 +117,7 @@ export function AppShellSkeleton({
       data-testid="loading-shell"
       className={cn(
         "mx-auto flex min-h-dvh w-full flex-col bg-background",
-        APP_SHELL_CONTAINER_WIDTH,
+        containerClassName,
       )}
     >
       <header

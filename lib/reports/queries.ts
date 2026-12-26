@@ -6,7 +6,12 @@ import {
 } from "@/lib/format";
 import type { PaymentMode } from "@/lib/sales/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { CsvSaleRow } from "./validation";
+import {
+  buildSalesTrendBuckets,
+  type CsvSaleRow,
+  type ReportRangeKey,
+  type ReportTrendBucket,
+} from "./validation";
 
 const SALES_LOG_LIMIT = 200;
 const CSV_PAGE_SIZE = 1000;
@@ -318,6 +323,48 @@ export async function getSalesReportData(params: {
     ordersReport,
     error: null,
   };
+}
+
+export async function getSalesTrendData(params: {
+  storeId: string;
+  range: ReportRangeKey;
+  startDate: string;
+  endDate: string;
+  startAtIso: string;
+  endAtIso: string;
+  staffId: string | null;
+}): Promise<ReportTrendBucket[]> {
+  const supabase = await createServerSupabaseClient();
+  let query = supabase
+    .from("sales")
+    .select("created_at, total_paise")
+    .eq("store_id", params.storeId)
+    .is("voided_at", null)
+    .gte("created_at", params.startAtIso)
+    .lt("created_at", params.endAtIso)
+    .order("created_at", { ascending: true })
+    .limit(5000);
+
+  if (params.staffId) {
+    query = query.eq("staff_id", params.staffId);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  const rows = (data as Array<{ created_at: string; total_paise: number }>).map(
+    (r) => ({
+      createdAt: r.created_at,
+      totalPaise: Number(r.total_paise ?? 0),
+    }),
+  );
+
+  return buildSalesTrendBuckets({
+    rows,
+    range: params.range,
+    startDate: params.startDate,
+    endDate: params.endDate,
+  });
 }
 
 export async function getSalesLogData(params: {
