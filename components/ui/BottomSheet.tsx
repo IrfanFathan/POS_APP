@@ -158,7 +158,7 @@ export function BottomSheet({
         <div
           className={cn(
             "flex-1 min-h-0 overflow-y-auto overscroll-contain px-lg",
-            compact ? "py-0.5" : "py-md",
+            compact ? "py-1" : "py-md",
             !footer && "safe-bottom-bar",
           )}
         >

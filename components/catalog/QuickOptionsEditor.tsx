@@ -358,7 +358,10 @@ export function QuickOptionListEditor({
           <span className="text-label-sm text-on-surface-variant">
             POS chip preview
           </span>
-          <ul aria-label="POS chip preview" className="flex flex-wrap gap-xs">
+          <ul
+            aria-label={`${title} POS chip preview`}
+            className="flex flex-wrap gap-xs"
+          >
             {values.map((val) => (
               <li
                 key={val}

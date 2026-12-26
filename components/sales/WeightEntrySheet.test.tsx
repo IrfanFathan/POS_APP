@@ -275,7 +275,17 @@ describe("WeightEntrySheet", () => {
     expect(
       screen.getByText("Set a price per kg to bill by amount"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Entry mode" })).toHaveAttribute(
+      "aria-describedby",
+    );
     expect(screen.getByRole("radio", { name: "Amount (₹)" })).toBeDisabled();
+    expect(
+      screen.getByTestId("quantity-display").parentElement,
+    ).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByTestId("line-total").parentElement).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
     expect(
       screen.queryByRole("button", { name: /Last: ₹200/i }),
     ).not.toBeInTheDocument();

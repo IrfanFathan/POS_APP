@@ -136,7 +136,7 @@ test("Quick options & Amount entry mode end-to-end (settings, override confirmat
 
   // Verify no phantom interactive buttons exist in POS chip preview
   const storePreviewButtons = await page
-    .getByRole("list", { name: "POS chip preview" })
+    .getByRole("list", { name: /POS chip preview/i })
     .first()
     .locator("button")
     .count();

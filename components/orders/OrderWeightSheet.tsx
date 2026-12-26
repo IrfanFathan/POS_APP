@@ -186,6 +186,7 @@ function OrderWeightSheetInner({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
+      compact
       title={item.productName}
       subtitle={`Snapshot ${formatRate(item.unitPricePaise, item.unit)} • Planned ${
         item.unit === "kg"

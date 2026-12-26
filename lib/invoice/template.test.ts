@@ -120,13 +120,16 @@ describe("Unified Invoice Template Engine", () => {
           quantity: 909,
           lineTotalPaise: 20000,
           variants: ["Curry cut"],
+          actualWeightG: 950,
         },
       ],
     });
 
-    // Even though 909g * ₹220/kg = ₹199.98 (19998p), amount mode line stays exact ₹200 (20000p)
+    // Even though 909g * ₹220/kg = ₹199.98 (19998p), and actualWeightG is 950g,
+    // amount-mode line keeps exact ₹200 (20000p) and preserves weighed grams
     expect(invoice.subtotalPaise).toBe(20000);
     expect(invoice.totalPaise).toBe(20000);
+    expect(invoice.items[0]?.actualWeightG).toBe(950);
     const text = buildWhatsAppInvoiceText(invoice);
     expect(text).toContain(
       "Broiler Chicken [Curry cut] ₹200 (about 909 g at ₹220/kg)",

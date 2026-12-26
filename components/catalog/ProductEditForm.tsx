@@ -620,14 +620,13 @@ export function ProductEditForm({
               return;
             }
             const hasSavedCustom =
-              initialProduct?.useStoreQuickDefaults === false ||
-              (unit === "kg"
+              unit === "kg"
                 ? quickWeightsG.join(",") !==
                     effectiveStoreDefaults.quickWeightsG.join(",") ||
                   quickAmountsPaise.join(",") !==
                     effectiveStoreDefaults.quickAmountsPaise.join(",")
                 : quickCounts.join(",") !==
-                  effectiveStoreDefaults.quickCounts.join(","));
+                  effectiveStoreDefaults.quickCounts.join(",");
             if (hasSavedCustom) {
               setConfirmClearQuickOpen(true);
             } else {

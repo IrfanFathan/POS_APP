@@ -16,6 +16,7 @@ type Props<T extends string> = {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  ariaDescribedBy?: string;
   className?: string;
 };
 
@@ -24,6 +25,7 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  ariaDescribedBy,
   className,
 }: Props<T>) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -62,6 +64,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
+      aria-describedby={ariaDescribedBy}
       className={cn(
         "flex w-full flex-wrap gap-xs rounded-card border border-outline-variant bg-surface-container-low p-1",
         className,

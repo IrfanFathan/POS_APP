@@ -439,6 +439,7 @@ function WeightEntrySheetInner({
                 label="Entry mode"
                 value={entryMode}
                 onChange={handleEntryModeSwitch}
+                ariaDescribedBy={!canUseAmountMode ? amountDisabledHintId : undefined}
                 options={[
                   { value: "weight", label: "Weight" },
                   {
@@ -461,7 +462,11 @@ function WeightEntrySheetInner({
 
           <div className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface-container-low px-md py-0.5">
             <div className="flex min-w-0 flex-col">
-              <div className="flex items-baseline gap-xs tabular-nums">
+              <div
+                className="flex items-baseline gap-xs tabular-nums"
+                aria-live={!isAmountMode ? "polite" : undefined}
+                aria-atomic={!isAmountMode ? "true" : undefined}
+              >
                 {isAmountMode ? (
                   <>
                     <span className="text-title-md text-on-surface-variant">₹</span>
@@ -555,7 +560,11 @@ function WeightEntrySheetInner({
               <span>Minimum {formatPaise(MIN_AMOUNT_ENTRY_PAISE)}</span>
             </p>
           ) : (
-            <div className="flex items-center justify-between gap-sm text-label-lg">
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="flex items-center justify-between gap-sm text-label-lg"
+            >
               <span className="inline-flex items-center gap-xs text-on-surface-variant">
                 <span>Line total</span>
                 {isEmpty && (

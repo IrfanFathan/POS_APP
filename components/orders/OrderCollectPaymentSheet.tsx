@@ -25,7 +25,11 @@ import {
 } from "@/components/ui";
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
 import { cn } from "@/lib/cn";
-import { formatGrams, formatPaise } from "@/lib/format";
+import {
+  formatDerivedWeightLabel,
+  formatGrams,
+  formatPaise,
+} from "@/lib/format";
 import { buildInvoicePreviewData } from "@/lib/invoice/template";
 import type { OrderSummaryView } from "@/lib/orders/queries";
 import type { SellCustomer } from "@/lib/sales/queries";
@@ -203,11 +207,21 @@ function OrderCollectPaymentSheetInner({
           productName: item.productName,
           unit: item.unit,
           unitPricePaise: item.unitPricePaise,
+          entryMode: item.entryMode,
           quantity:
-            item.pricingBasis === "live_weight"
+            item.entryMode === "amount"
               ? item.plannedQuantity
-              : (item.finalQuantity ?? item.plannedQuantity),
+              : item.pricingBasis === "live_weight"
+                ? item.plannedQuantity
+                : (item.finalQuantity ?? item.plannedQuantity),
+          lineTotalPaise:
+            item.entryMode === "amount" ? item.lineTotalPaise : undefined,
           variants: item.variants,
+          actualWeightG:
+            item.entryMode === "amount" && item.finalQuantity != null
+              ? item.finalQuantity
+              : null,
+        })),
         })),
       }),
     [
@@ -389,9 +403,18 @@ function OrderCollectPaymentSheetInner({
                   >
                     <span className="min-w-0 truncate text-on-surface malayalam-text">
                       {item.productName} (
-                      {item.unit === "kg"
-                        ? formatGrams(effQty)
-                        : `${effQty} ${item.unit}`}
+                      {item.entryMode === "amount" ? (
+                        <>
+                          about {formatDerivedWeightLabel(item.plannedQuantity)}
+                          {item.finalQuantity != null
+                            ? ` • weighed ${formatGrams(item.finalQuantity)}`
+                            : ""}
+                        </>
+                      ) : item.unit === "kg" ? (
+                        formatGrams(effQty)
+                      ) : (
+                        `${effQty} ${item.unit}`
+                      )}
                       )
                     </span>
                     <span className="shrink-0 font-semibold tabular-nums">

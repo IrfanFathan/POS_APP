@@ -136,6 +136,7 @@ export function buildInvoicePreviewData(input: {
     quantity: number;
     lineTotalPaise?: number;
     variants?: string[];
+    actualWeightG?: number | null;
   }>;
 }): InvoiceData {
   const normalizedItems: InvoiceLineItem[] = input.items.map((item) => {
@@ -156,6 +157,7 @@ export function buildInvoicePreviewData(input: {
               item.unit,
             ),
       variants: item.variants,
+      actualWeightG: item.actualWeightG ?? null,
     };
   });
 
