@@ -415,7 +415,7 @@ function WeightEntrySheetInner({
           ? ` • In cart: ${existingInCartLabel}`
           : ""
       }`}
-      subtitleClassName="text-primary"
+      subtitleClassName="text-primary-active"
       headerExtra={
         <img
           src={imgSrc}
