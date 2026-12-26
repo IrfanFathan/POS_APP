@@ -251,3 +251,126 @@ export function buildSalesCsv(rows: CsvSaleRow[]): string {
   // Prefix UTF-8 BOM so Excel renders Malayalam text and rupee symbols accurately
   return `\uFEFF${[header, ...lines].join("\r\n")}\r\n`;
 }
+
+export type ReportTrendBucket = {
+  key: string;
+  label: string;
+  billsCount: number;
+  totalPaise: number;
+};
+
+const IST_HOUR_FMT = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  hour12: false,
+  timeZone: "Asia/Kolkata",
+});
+
+const IST_SHORT_DAY_FMT = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Kolkata",
+});
+
+const TODAY_TIME_SLOTS = [
+  { key: "early", label: "<9 AM", minHour: 0, maxHour: 8 },
+  { key: "morning", label: "9-12p", minHour: 9, maxHour: 11 },
+  { key: "midday", label: "12-3p", minHour: 12, maxHour: 14 },
+  { key: "afternoon", label: "3-6p", minHour: 15, maxHour: 17 },
+  { key: "evening", label: "6-9p", minHour: 18, maxHour: 20 },
+  { key: "night", label: "9p+", minHour: 21, maxHour: 23 },
+] as const;
+
+/**
+ * Aggregates real non-voided sales rows into time-of-day buckets (for Today)
+ * or IST daily/multi-day buckets (for 7d, 30d, Custom) with zero fabricated values.
+ */
+export function buildSalesTrendBuckets(params: {
+  rows: Array<{ createdAt: string; totalPaise: number }>;
+  range: ReportRangeKey;
+  startDate: string;
+  endDate: string;
+}): ReportTrendBucket[] {
+  if (params.rows.length === 0) return [];
+
+  if (params.range === "today") {
+    const counts = new Array<number>(TODAY_TIME_SLOTS.length).fill(0);
+    const totals = new Array<number>(TODAY_TIME_SLOTS.length).fill(0);
+
+    for (const row of params.rows) {
+      const dt = new Date(row.createdAt);
+      if (Number.isNaN(dt.getTime())) continue;
+      const hourRaw = Number.parseInt(IST_HOUR_FMT.format(dt), 10);
+      const hour = Number.isFinite(hourRaw) ? hourRaw % 24 : 0;
+      const slotIndex = TODAY_TIME_SLOTS.findIndex(
+        (s) => hour >= s.minHour && hour <= s.maxHour,
+      );
+      if (slotIndex >= 0) {
+        counts[slotIndex] = (counts[slotIndex] ?? 0) + 1;
+        totals[slotIndex] = (totals[slotIndex] ?? 0) + row.totalPaise;
+      }
+    }
+
+    return TODAY_TIME_SLOTS.map((slot, idx) => ({
+      key: slot.key,
+      label: slot.label,
+      billsCount: counts[idx] ?? 0,
+      totalPaise: totals[idx] ?? 0,
+    }));
+  }
+
+  const startMs = new Date(`${params.startDate}T00:00:00+05:30`).getTime();
+  const endMs = new Date(`${params.endDate}T00:00:00+05:30`).getTime();
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+    return [];
+  }
+
+  const totalDays = Math.round((endMs - startMs) / 86_400_000) + 1;
+  if (totalDays > 35) {
+    const byMonth = new Map<string, ReportTrendBucket>();
+    for (const row of params.rows) {
+      const dt = new Date(row.createdAt);
+      if (Number.isNaN(dt.getTime())) continue;
+      const monthKey = IST_DAY_KEY.format(dt).slice(0, 7);
+      const existing = byMonth.get(monthKey);
+      if (existing) {
+        existing.billsCount += 1;
+        existing.totalPaise += row.totalPaise;
+      } else {
+        byMonth.set(monthKey, {
+          key: monthKey,
+          label: monthKey,
+          billsCount: 1,
+          totalPaise: row.totalPaise,
+        });
+      }
+    }
+    return Array.from(byMonth.values()).sort((a, b) =>
+      a.key.localeCompare(b.key),
+    );
+  }
+
+  const buckets = new Map<string, ReportTrendBucket>();
+  for (let ms = startMs; ms <= endMs; ms += 86_400_000) {
+    const dt = new Date(ms);
+    const key = IST_DAY_KEY.format(dt);
+    buckets.set(key, {
+      key,
+      label: IST_SHORT_DAY_FMT.format(dt),
+      billsCount: 0,
+      totalPaise: 0,
+    });
+  }
+
+  for (const row of params.rows) {
+    const dt = new Date(row.createdAt);
+    if (Number.isNaN(dt.getTime())) continue;
+    const key = IST_DAY_KEY.format(dt);
+    const bucket = buckets.get(key);
+    if (bucket) {
+      bucket.billsCount += 1;
+      bucket.totalPaise += row.totalPaise;
+    }
+  }
+
+  return Array.from(buckets.values());
+}

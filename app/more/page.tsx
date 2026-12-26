@@ -42,7 +42,7 @@ export default async function MorePage() {
       <div className="flex flex-col gap-md">
         <Link
           href="/profile"
-          className="flex flex-wrap items-center justify-between gap-md rounded-card border border-outline-variant bg-surface p-md hover:bg-surface-container"
+          className="flex flex-wrap items-center justify-between gap-md rounded-card border border-outline-variant bg-surface p-md shadow-sm transition-shadow hover:shadow-card-float"
         >
           <div className="flex min-w-0 items-center gap-md">
             <div
@@ -65,7 +65,7 @@ export default async function MorePage() {
 
         <section
           aria-label="Store and account settings"
-          className="divide-y divide-outline-variant rounded-card border border-outline-variant bg-surface"
+          className="divide-y divide-hairline-soft rounded-card border border-outline-variant bg-surface shadow-sm"
         >
           <Link
             href="/profile"

@@ -6,7 +6,12 @@ import {
 } from "@/lib/format";
 import type { PaymentMode } from "@/lib/sales/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { CsvSaleRow } from "./validation";
+import {
+  buildSalesTrendBuckets,
+  type CsvSaleRow,
+  type ReportRangeKey,
+  type ReportTrendBucket,
+} from "./validation";
 
 const SALES_LOG_LIMIT = 200;
 const CSV_PAGE_SIZE = 1000;
@@ -18,6 +23,7 @@ export type ReportTopItem = {
   unit: ProductUnit;
   qtySum: number;
   revenuePaise: number;
+  hasDerivedQuantity?: boolean;
 };
 
 export type ReportStaffSummary = {
@@ -106,9 +112,17 @@ export type SaleDetailData = {
     billNo: number;
     billNumber: string;
     createdAt: string;
+    storeName?: string;
+    storeAddress?: string;
+    storePhone?: string;
+    billHeader?: string;
+    billFooter?: string;
+    whatsappTemplate?: string;
     staffName: string;
     customerId: string | null;
     customerName: string;
+    customerPhone?: string | null;
+    customerBalancePaise?: number | null;
     paymentMode: PaymentMode;
     subtotalPaise: number;
     discountPaise: number;
@@ -123,9 +137,11 @@ export type SaleDetailData = {
       productName: string;
       unit: ProductUnit;
       unitPricePaise: number;
+      entryMode?: "weight" | "amount";
       quantity: number;
       lineTotalPaise: number;
       variants: string[];
+      actualWeightG?: number | null;
     }>;
   } | null;
   notFound: boolean;
@@ -258,6 +274,7 @@ export async function getSalesReportData(params: {
         obj.unit === "piece" || obj.unit === "pack" ? obj.unit : "kg",
       qtySum: Number(obj.qty_sum ?? 0),
       revenuePaise: Number(obj.revenue_paise ?? 0),
+      hasDerivedQuantity: Boolean(obj.has_derived_quantity),
     };
   });
 
@@ -310,6 +327,48 @@ export async function getSalesReportData(params: {
     ordersReport,
     error: null,
   };
+}
+
+export async function getSalesTrendData(params: {
+  storeId: string;
+  range: ReportRangeKey;
+  startDate: string;
+  endDate: string;
+  startAtIso: string;
+  endAtIso: string;
+  staffId: string | null;
+}): Promise<ReportTrendBucket[]> {
+  const supabase = await createServerSupabaseClient();
+  let query = supabase
+    .from("sales")
+    .select("created_at, total_paise")
+    .eq("store_id", params.storeId)
+    .is("voided_at", null)
+    .gte("created_at", params.startAtIso)
+    .lt("created_at", params.endAtIso)
+    .order("created_at", { ascending: true })
+    .limit(5000);
+
+  if (params.staffId) {
+    query = query.eq("staff_id", params.staffId);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  const rows = (data as Array<{ created_at: string; total_paise: number }>).map(
+    (r) => ({
+      createdAt: r.created_at,
+      totalPaise: Number(r.total_paise ?? 0),
+    }),
+  );
+
+  return buildSalesTrendBuckets({
+    rows,
+    range: params.range,
+    startDate: params.startDate,
+    endDate: params.endDate,
+  });
 }
 
 export async function getSalesLogData(params: {
@@ -452,7 +511,7 @@ export async function getSaleDetailData(
   const { data: saleData, error: saleErr } = await supabase
     .from("sales")
     .select(
-      "id, bill_no, created_at, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, voided_by, void_reason, staff!sales_store_staff_fkey(name), customers(name)",
+      "id, bill_no, created_at, customer_id, payment_mode, subtotal_paise, discount_paise, total_paise, paid_paise, due_paise, voided_at, voided_by, void_reason, staff!sales_store_staff_fkey(name), customers(name, phone)",
     )
     .eq("store_id", storeId)
     .eq("id", saleId)
@@ -485,7 +544,10 @@ export async function getSaleDetailData(
     voided_by: string | null;
     void_reason: string | null;
     staff: { name: string } | Array<{ name: string }> | null;
-    customers: { name: string } | Array<{ name: string }> | null;
+    customers:
+      | { name: string; phone: string | null }
+      | Array<{ name: string; phone: string | null }>
+      | null;
   };
 
   type DetailItemRow = {
@@ -493,17 +555,18 @@ export async function getSaleDetailData(
     product_name: string;
     unit: ProductUnit;
     unit_price_paise: number;
+    entry_mode?: "weight" | "amount";
     quantity: number;
     line_total_paise: number;
     options: unknown;
   };
 
   const sale = saleData as DetailSaleRow;
-  const [itemsRes, voidedByRes] = await Promise.all([
+  const [itemsRes, voidedByRes, storeRes, balanceRes] = await Promise.all([
     supabase
       .from("sale_items")
       .select(
-        "id, product_name, unit, unit_price_paise, quantity, line_total_paise, options",
+        "id, product_name, unit, unit_price_paise, entry_mode, quantity, line_total_paise, options",
       )
       .eq("store_id", storeId)
       .eq("sale_id", saleId)
@@ -516,9 +579,19 @@ export async function getSaleDetailData(
           .eq("id", sale.voided_by)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("stores")
+      .select("name, address, phone, bill_header, bill_footer, whatsapp_template")
+      .eq("id", storeId)
+      .maybeSingle(),
+    sale.customer_id
+      ? supabase.rpc("get_customer_balance", {
+          p_customer_id: sale.customer_id,
+        })
+      : Promise.resolve({ data: 0, error: null }),
   ]);
 
-  if (itemsRes.error || voidedByRes.error) {
+  if (itemsRes.error || voidedByRes.error || storeRes.error) {
     return {
       sale: null,
       notFound: false,
@@ -531,6 +604,18 @@ export async function getSaleDetailData(
     ? sale.customers[0]
     : sale.customers;
   const voidedByObj = voidedByRes.data as { name: string } | null;
+  const storeObj = storeRes.data as {
+    name: string;
+    address: string;
+    phone: string;
+    bill_header: string;
+    bill_footer: string;
+    whatsapp_template: string;
+  } | null;
+  const customerBalancePaise =
+    !balanceRes.error && typeof balanceRes.data === "number"
+      ? balanceRes.data
+      : null;
 
   return {
     sale: {
@@ -538,9 +623,17 @@ export async function getSaleDetailData(
       billNo: sale.bill_no,
       billNumber: formatBillNumber(sale.bill_no),
       createdAt: sale.created_at,
+      storeName: storeObj?.name ?? "Chicken Shop POS",
+      storeAddress: storeObj?.address ?? "",
+      storePhone: storeObj?.phone ?? "",
+      billHeader: storeObj?.bill_header ?? "",
+      billFooter: storeObj?.bill_footer ?? "",
+      whatsappTemplate: storeObj?.whatsapp_template ?? "",
       staffName: staffObj?.name ?? "Staff",
       customerId: sale.customer_id,
       customerName: custObj?.name ?? "Walk-in",
+      customerPhone: custObj?.phone ?? null,
+      customerBalancePaise,
       paymentMode: sale.payment_mode,
       subtotalPaise: sale.subtotal_paise,
       discountPaise: sale.discount_paise,
@@ -553,18 +646,25 @@ export async function getSaleDetailData(
       items: ((itemsRes.data ?? []) as DetailItemRow[]).map((item) => {
         const opt =
           item.options && typeof item.options === "object"
-            ? (item.options as { variants?: unknown })
+            ? (item.options as { variants?: unknown; actual_weight_g?: unknown })
             : {};
         return {
           id: item.id,
           productName: item.product_name,
           unit: item.unit,
           unitPricePaise: item.unit_price_paise,
+          entryMode: item.entry_mode === "amount" ? "amount" : "weight",
           quantity: item.quantity,
           lineTotalPaise: item.line_total_paise,
           variants: Array.isArray(opt.variants)
             ? opt.variants.filter((v): v is string => typeof v === "string")
             : [],
+          actualWeightG:
+            typeof opt.actual_weight_g === "number" &&
+            Number.isSafeInteger(opt.actual_weight_g) &&
+            opt.actual_weight_g > 0
+              ? opt.actual_weight_g
+              : null,
         };
       }),
     },

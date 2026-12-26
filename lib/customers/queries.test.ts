@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: createServerSupabaseClientMock,
 }));
 
-import { getCustomerDetail } from "./queries";
+import { getCustomerDetail, getRepeatOrderForSell } from "./queries";
 
 describe("getCustomerDetail", () => {
   beforeEach(() => {
@@ -366,6 +366,127 @@ describe("getCustomerDetail", () => {
       saleId: "sale-1",
       runningBalancePaise: 158950,
     });
+  });
+
+  test("getRepeatOrderForSell preserves amount mode cleanly and skips Rs 0 or out-of-range amount items", async () => {
+    const storeId = "11111111-1111-4111-8111-111111111111";
+    const customerId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1";
+    const saleId = "99000000-0000-4000-8000-000000000009";
+
+    createServerSupabaseClientMock.mockResolvedValue({
+      from: (table: string) => {
+        if (table === "sales") {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    is: () => ({
+                      maybeSingle: async () => ({
+                        data: { id: saleId, customer_id: customerId, voided_at: null },
+                        error: null,
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "sale_items") {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  order: async () => ({
+                    data: [
+                      {
+                        product_id: "prod-ok",
+                        product_name: "Broiler Chicken",
+                        unit: "kg",
+                        unit_price_paise: 20000,
+                        entry_mode: "amount",
+                        quantity: 1000,
+                        line_total_paise: 20000,
+                        options: {},
+                      },
+                      {
+                        product_id: "prod-zero",
+                        product_name: "Free Meat",
+                        unit: "kg",
+                        unit_price_paise: 20000,
+                        entry_mode: "amount",
+                        quantity: 1000,
+                        line_total_paise: 20000,
+                        options: {},
+                      },
+                      {
+                        product_id: "prod-heavy",
+                        product_name: "Heavy Lot",
+                        unit: "kg",
+                        unit_price_paise: 20000,
+                        entry_mode: "amount",
+                        quantity: 100000,
+                        line_total_paise: 10000000,
+                        options: {},
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    });
+
+    const repeat = await getRepeatOrderForSell(
+      storeId,
+      saleId,
+      customerId,
+      [
+        {
+          id: "prod-ok",
+          name: "Broiler Chicken",
+          unit: "kg",
+          pricePaise: 22000,
+          variants: [],
+          imageUrl: null,
+        },
+        {
+          id: "prod-zero",
+          name: "Free Meat",
+          unit: "kg",
+          pricePaise: 0,
+          variants: [],
+          imageUrl: null,
+        },
+        {
+          id: "prod-heavy",
+          name: "Heavy Lot",
+          unit: "kg",
+          pricePaise: 100,
+          variants: [],
+          imageUrl: null,
+        },
+      ],
+      new Set([customerId]),
+    );
+
+    expect(repeat).not.toBeNull();
+    expect(repeat!.items).toHaveLength(1);
+    expect(repeat!.items[0]).toMatchObject({
+      productId: "prod-ok",
+      entryMode: "amount",
+      amountPaise: 20000,
+      quantity: 909,
+    });
+    expect(repeat!.skippedItems).toEqual([
+      { productName: "Free Meat", reason: "inactive" },
+      { productName: "Heavy Lot", reason: "inactive" },
+    ]);
   });
 });
 

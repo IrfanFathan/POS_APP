@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui";
 import { hasPermission } from "@/lib/auth/permissions";
 import { checkRouteAccess } from "@/lib/auth/session";
 import { getStoreCategories } from "@/lib/catalog/queries";
+import { getStoreDetails } from "@/lib/store/queries";
 
 export default async function NewProductPage() {
   const { staff, authorized } = await checkRouteAccess("products");
@@ -26,7 +27,21 @@ export default async function NewProductPage() {
     );
   }
 
-  const { categories, error } = await getStoreCategories(staff.storeId);
+  const [{ categories, error }, storeRes] = await Promise.all([
+    getStoreCategories(staff.storeId),
+    getStoreDetails(staff.storeId),
+  ]);
+  const storeQuickDefaults =
+    storeRes.store &&
+    storeRes.store.quickWeightsG &&
+    storeRes.store.quickAmountsPaise &&
+    storeRes.store.quickCounts
+      ? {
+          quickWeightsG: storeRes.store.quickWeightsG,
+          quickAmountsPaise: storeRes.store.quickAmountsPaise,
+          quickCounts: storeRes.store.quickCounts,
+        }
+      : undefined;
 
   return (
     <AppShell
@@ -56,6 +71,7 @@ export default async function NewProductPage() {
         <ProductEditForm
           mode="create"
           categories={categories}
+          storeQuickDefaults={storeQuickDefaults}
           canEditPrice={canEditPrice}
         />
       )}

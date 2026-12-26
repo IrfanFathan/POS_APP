@@ -2,30 +2,45 @@ import { z } from "zod";
 import { normalizeIndianPhone } from "@/lib/auth/phone";
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
 import {
-  formatGrams,
-  formatPaise,
   type PaymentMode,
   type ProductUnit,
 } from "@/lib/format";
-import { renderTemplatePreview } from "@/lib/reports/validation";
+import { buildWhatsAppInvoiceUrl } from "@/lib/invoice/template";
 
 export type { PaymentMode };
 export type DiscountMode = "inr" | "pct";
 
-export const saleItemInputSchema = z.object({
-  productId: z.uuid("Invalid product."),
-  quantity: z
-    .number()
-    .int("Quantity must be a whole number.")
-    .min(1, "Quantity must be greater than zero.")
-    .max(500_000, "Quantity is too large."),
-  options: z
-    .object({
-      variants: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
-    })
-    .optional()
-    .default({}),
-});
+export const saleItemInputSchema = z
+  .object({
+    productId: z.uuid("Invalid product."),
+    entryMode: z.enum(["weight", "amount"]).optional().default("weight"),
+    amountPaise: z
+      .number()
+      .int("Amount must be a whole number of paise.")
+      .min(1000, "Minimum ₹10.")
+      .max(100_000_000, "Amount is too large.")
+      .optional(),
+    quantity: z
+      .number()
+      .int("Quantity must be a whole number.")
+      .min(1, "Quantity must be greater than zero.")
+      .max(500_000, "Quantity is too large."),
+    options: z
+      .object({
+        variants: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+      })
+      .optional()
+      .default({}),
+  })
+  .refine(
+    (item) =>
+      item.entryMode !== "amount" ||
+      (item.amountPaise !== undefined && item.amountPaise >= 1000),
+    {
+      message: "Enter at least ₹10 for amount mode.",
+      path: ["amountPaise"],
+    },
+  );
 
 export const createSaleSchema = z.object({
   customerId: z.uuid("Invalid customer.").nullable().default(null),
@@ -84,68 +99,72 @@ export function computeDiscountPaise(
 export type WhatsAppBillInput = {
   phone: string | null;
   storeName: string;
+  storeAddress?: string;
+  storePhone?: string;
+  billHeader?: string;
   billNumber: string;
+  createdAt?: string;
+  staffName?: string;
   customerName: string;
+  paymentMode?: PaymentMode;
+  subtotalPaise?: number;
+  discountPaise?: number;
   totalPaise: number;
   paidPaise: number;
   duePaise: number;
   newBalancePaise: number | null;
   items: Array<{
+    id?: string;
     productName: string;
     unit: ProductUnit;
+    unitPricePaise?: number;
+    entryMode?: "weight" | "amount";
     quantity: number;
     lineTotalPaise: number;
+    variants?: string[];
   }>;
   whatsappTemplate?: string;
   billFooter: string;
 };
 
 export function buildWhatsAppBillUrl(input: WhatsAppBillInput): string | null {
-  if (!input.phone) return null;
-  const normalized = normalizeIndianPhone(input.phone);
-  if (!normalized) return null;
-
-  const lines: string[] = [
-    `*${input.storeName}*`,
-    `Bill ${input.billNumber} • ${input.customerName}`,
-    "---",
-  ];
-
-  for (const item of input.items) {
-    const qtyLabel =
-      item.unit === "kg"
-        ? formatGrams(item.quantity)
-        : `${item.quantity} ${item.unit}`;
-    lines.push(`${item.productName} (${qtyLabel}) — ${formatPaise(item.lineTotalPaise)}`);
-  }
-
-  lines.push("---");
-  lines.push(`*Total: ${formatPaise(input.totalPaise)}*`);
-  if (input.duePaise > 0) {
-    lines.push(`Paid: ${formatPaise(input.paidPaise)}`);
-    lines.push(`Due this bill: ${formatPaise(input.duePaise)}`);
-    if (input.newBalancePaise !== null) {
-      lines.push(`Balance due: ${formatPaise(input.newBalancePaise)}`);
-    }
-  }
-  const customNote = input.whatsappTemplate?.trim()
-    ? renderTemplatePreview(input.whatsappTemplate, {
-        customer: input.customerName.trim() || "Customer",
-        store: input.storeName.trim() || "our shop",
-        total: formatPaise(input.totalPaise),
-        due: formatPaise(input.duePaise),
-      })
-    : "";
-  if (customNote) {
-    lines.push("");
-    lines.push(customNote);
-  }
-  if (input.billFooter.trim()) {
-    lines.push("");
-    lines.push(input.billFooter.trim());
-  }
-
-  const encoded = encodeURIComponent(lines.join("\n"));
-  return `https://wa.me/91${normalized}?text=${encoded}`;
+  return buildWhatsAppInvoiceUrl({
+    billNumber: input.billNumber,
+    createdAt: input.createdAt ?? "",
+    storeName: input.storeName,
+    storeAddress: input.storeAddress,
+    storePhone: input.storePhone,
+    billHeader: input.billHeader,
+    billFooter: input.billFooter,
+    staffName: input.staffName ?? "Staff",
+    customerName: input.customerName,
+    customerPhone: input.phone,
+    customerBalancePaise: input.newBalancePaise,
+    paymentMode:
+      input.paymentMode ?? (input.duePaise > 0 ? "credit" : "cash"),
+    subtotalPaise: input.subtotalPaise ?? input.totalPaise,
+    discountPaise: input.discountPaise ?? 0,
+    totalPaise: input.totalPaise,
+    paidPaise: input.paidPaise,
+    duePaise: input.duePaise,
+    whatsappTemplate: input.whatsappTemplate,
+    items: input.items.map((item, index) => ({
+      id: item.id ?? String(index),
+      productName: item.productName,
+      unit: item.unit,
+      entryMode: item.entryMode,
+      unitPricePaise:
+        item.unitPricePaise ??
+        (item.quantity > 0
+          ? Math.round(
+              (item.lineTotalPaise * (item.unit === "kg" ? 1000 : 1)) /
+                item.quantity,
+            )
+          : item.lineTotalPaise),
+      quantity: item.quantity,
+      lineTotalPaise: item.lineTotalPaise,
+      variants: item.variants,
+    })),
+  });
 }
 

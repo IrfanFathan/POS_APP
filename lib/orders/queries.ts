@@ -10,6 +10,10 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type StoreOrderSettings = {
   storeName: string;
+  storeAddress?: string;
+  storePhone?: string;
+  billHeader?: string;
+  billFooter?: string;
   timezone: string;
   defaultPricingBasis: PricingBasis;
   warnMinutes: number;
@@ -24,6 +28,7 @@ export type OrderItemView = {
   unit: ProductUnit;
   unitPricePaise: number;
   pricingBasis: PricingBasis;
+  entryMode?: "weight" | "amount";
   plannedQuantity: number;
   finalQuantity: number | null;
   lineTotalPaise: number;
@@ -90,6 +95,10 @@ export type OrderStripItem = {
 
 type StoreSettingsDbRow = {
   name: string;
+  address: string;
+  phone: string;
+  bill_header: string;
+  bill_footer: string;
   timezone: string;
   default_pricing_basis: PricingBasis;
   order_warn_minutes: number;
@@ -132,6 +141,7 @@ type OrderDbRow = {
     unit: ProductUnit;
     unit_price_paise: number;
     pricing_basis: PricingBasis;
+    entry_mode?: "weight" | "amount";
     planned_quantity: number;
     final_quantity: number | null;
     line_total_paise: number;
@@ -171,6 +181,7 @@ const ORDER_SELECT = `
     unit,
     unit_price_paise,
     pricing_basis,
+    entry_mode,
     planned_quantity,
     final_quantity,
     line_total_paise,
@@ -237,6 +248,7 @@ function mapOrderRow(row: OrderDbRow): OrderSummaryView {
       unit: item.unit,
       unitPricePaise: item.unit_price_paise,
       pricingBasis: item.pricing_basis ?? "final_weight",
+      entryMode: item.entry_mode === "amount" ? "amount" : "weight",
       plannedQuantity: item.planned_quantity,
       finalQuantity: item.final_quantity,
       lineTotalPaise: item.line_total_paise,
@@ -252,7 +264,7 @@ export async function getStoreOrderSettings(
   const { data } = await supabase
     .from("stores")
     .select(
-      "name, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes, whatsapp_ready_template",
+      "name, address, phone, bill_header, bill_footer, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes, whatsapp_ready_template",
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -260,6 +272,10 @@ export async function getStoreOrderSettings(
   const row = data as StoreSettingsDbRow | null;
   return {
     storeName: row?.name ?? "Chicken Shop POS",
+    storeAddress: row?.address ?? "",
+    storePhone: row?.phone ?? "",
+    billHeader: row?.bill_header ?? "",
+    billFooter: row?.bill_footer ?? "",
     timezone: row?.timezone ?? "Asia/Kolkata",
     defaultPricingBasis: row?.default_pricing_basis ?? "final_weight",
     warnMinutes: row?.order_warn_minutes ?? 10,

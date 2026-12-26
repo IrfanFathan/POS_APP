@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSalesCsv,
+  buildSalesTrendBuckets,
   escapeCsvCell,
   renderTemplatePreview,
   resolveIstDateRange,
@@ -103,6 +104,34 @@ describe("reports validation and helpers", () => {
     expect(csv).toContain("'=Arun");
     expect(csv).toContain("CREDIT");
     expect(csv).toContain("₹850");
+  });
+
+  it("aggregates real sales rows into IST time slots and daily buckets", () => {
+    const todayBuckets = buildSalesTrendBuckets({
+      rows: [
+        { createdAt: "2026-12-20T05:00:00Z", totalPaise: 50000 }, // 10:30 AM IST -> 9-12p
+        { createdAt: "2026-12-20T13:30:00Z", totalPaise: 70000 }, // 7:00 PM IST -> 6-9p
+      ],
+      range: "today",
+      startDate: "2026-12-20",
+      endDate: "2026-12-20",
+    });
+    expect(todayBuckets).toHaveLength(6);
+    expect(todayBuckets.find((b) => b.key === "morning")?.totalPaise).toBe(50000);
+    expect(todayBuckets.find((b) => b.key === "evening")?.totalPaise).toBe(70000);
+
+    const weekBuckets = buildSalesTrendBuckets({
+      rows: [
+        { createdAt: "2026-12-19T06:00:00Z", totalPaise: 120000 },
+        { createdAt: "2026-12-20T06:00:00Z", totalPaise: 240000 },
+      ],
+      range: "7d",
+      startDate: "2026-12-14",
+      endDate: "2026-12-20",
+    });
+    expect(weekBuckets).toHaveLength(7);
+    expect(weekBuckets[5]?.totalPaise).toBe(120000);
+    expect(weekBuckets[6]?.totalPaise).toBe(240000);
   });
 });
 

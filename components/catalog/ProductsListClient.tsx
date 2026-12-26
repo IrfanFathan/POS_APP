@@ -162,7 +162,7 @@ export function ProductsListClient({
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <Link
           href="/products/categories"
-          className="inline-flex min-h-touch-min items-center gap-xs rounded-button border border-outline bg-surface px-md py-sm text-label-lg text-on-surface hover:bg-surface-container"
+          className="inline-flex min-h-touch-min items-center gap-xs rounded-full border border-outline-variant bg-surface px-lg py-sm text-label-lg text-on-surface shadow-sm transition-[background-color,box-shadow] hover:bg-surface-container hover:shadow-card-float"
         >
           <Pencil className="h-4 w-4 text-primary" aria-hidden="true" />
           <span>Edit categories</span>
@@ -171,7 +171,7 @@ export function ProductsListClient({
         {canEditPrice && (
           <Link
             href="/products/new"
-            className="inline-flex min-h-touch-min items-center gap-xs rounded-button bg-primary px-lg py-sm text-label-lg text-on-primary hover:brightness-95"
+            className="inline-flex min-h-touch-min items-center gap-xs rounded-button bg-primary px-lg py-sm text-label-lg font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-active"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
             <span>Add product</span>
@@ -203,7 +203,7 @@ export function ProductsListClient({
           Search product name
         </label>
         <Search
-          className="pointer-events-none absolute left-3 h-5 w-5 text-on-surface-variant"
+          className="pointer-events-none absolute left-3.5 h-5 w-5 text-on-surface-variant"
           aria-hidden="true"
         />
         <input
@@ -213,18 +213,19 @@ export function ProductsListClient({
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder="Search product name"
-          className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-10 pr-lg text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
+          className="min-h-touch-min w-full rounded-full border border-outline-variant bg-surface py-sm pl-11 pr-lg text-body-md text-on-surface shadow-sm transition-[border-color,box-shadow] placeholder:text-on-surface-variant focus:border-on-surface focus:shadow-card-float"
         />
       </div>
 
       <div
         role="group"
         aria-label="Filter products by category"
-        className="flex flex-wrap items-center gap-sm"
+        className="-mx-lg flex flex-nowrap items-center gap-xs overflow-x-auto border-b border-hairline-soft px-lg pb-sm sm:mx-0 sm:flex-wrap sm:gap-sm sm:overflow-visible sm:px-0"
       >
         <Chip
           selected={selectedCategory === "all"}
           onClick={() => setSelectedCategory("all")}
+          className="shrink-0 whitespace-nowrap"
         >
           All
         </Chip>
@@ -233,6 +234,7 @@ export function ProductsListClient({
             key={category.id}
             selected={selectedCategory === category.id}
             onClick={() => setSelectedCategory(category.id)}
+            className="shrink-0 whitespace-nowrap"
           >
             {category.name}
           </Chip>
@@ -278,12 +280,18 @@ export function ProductsListClient({
           }
         />
       ) : (
-        <div className="flex flex-col gap-lg">
+        <div className="flex flex-col gap-xl">
           {groupedProducts.map((group) => (
             <section key={group.categoryId} className="flex flex-col gap-sm">
-              <h2 className="px-xs text-label-lg uppercase tracking-wide text-on-surface-variant malayalam-text">
-                {group.categoryName}
-              </h2>
+              <div className="flex items-center justify-between gap-sm border-b border-hairline-soft pb-xs">
+                <h2 className="text-title-lg font-semibold text-on-surface malayalam-text">
+                  {group.categoryName}
+                </h2>
+                <span className="rounded-full bg-surface-container px-sm py-0.5 text-label-sm text-on-surface-variant tabular-nums">
+                  {group.items.length}{" "}
+                  {group.items.length === 1 ? "item" : "items"}
+                </span>
+              </div>
 
               <ul className="grid grid-cols-1 gap-sm md:grid-cols-2">
                 {group.items.map((product) => {
@@ -298,21 +306,21 @@ export function ProductsListClient({
                     <li
                       key={product.id}
                       className={cn(
-                        "flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant p-md",
+                        "flex h-full min-h-[88px] items-center justify-between gap-sm rounded-card border border-outline-variant p-md shadow-sm transition-[border-color,box-shadow] hover:border-outline hover:shadow-card-float",
                         product.isActive
                           ? "bg-surface"
-                          : "bg-surface-container/60",
+                          : "bg-surface-container-low/90",
                       )}
                     >
                       <Link
                         href={`/products/${product.id}`}
-                        className="flex min-h-touch-min min-w-[10.5rem] flex-1 items-center gap-md rounded-button"
+                        className="flex min-h-touch-min min-w-0 flex-1 items-center gap-md rounded-button"
                       >
                         <img
                           src={imgSrc}
                           alt=""
-                          width={48}
-                          height={48}
+                          width={64}
+                          height={64}
                           loading="lazy"
                           onError={() => {
                             if (product.imageUrl) {
@@ -322,16 +330,25 @@ export function ProductsListClient({
                               }));
                             }
                           }}
-                          className="h-12 w-12 shrink-0 rounded-button bg-surface-container object-cover"
+                          className={cn(
+                            "h-16 w-16 shrink-0 rounded-card border border-hairline-soft bg-surface-container object-cover transition-opacity",
+                            !product.isActive && "opacity-60",
+                          )}
                         />
-                        <div className="flex min-w-0 flex-col">
-                          <span className="text-title-md text-on-surface malayalam-text">
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="line-clamp-2 break-words text-title-md font-semibold text-on-surface malayalam-text">
                             {product.name}
                           </span>
-                          <span className="text-body-md text-on-surface-variant tabular-nums">
-                            {formatRate(product.pricePaise, product.unit)}
-                            {!product.isActive ? " • Hidden" : ""}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-xs">
+                            <span className="text-label-lg font-bold text-primary-active tabular-nums">
+                              {formatRate(product.pricePaise, product.unit)}
+                            </span>
+                            {!product.isActive && (
+                              <span className="rounded-chip bg-surface-container-high px-xs py-0.5 text-label-sm text-on-surface-variant">
+                                Hidden
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </Link>
 

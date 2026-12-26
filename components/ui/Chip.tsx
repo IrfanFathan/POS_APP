@@ -23,12 +23,12 @@ export function Chip({
       disabled={disabled}
       aria-pressed={selected}
       className={cn(
-        "inline-flex min-h-touch-min max-w-full items-center justify-center gap-xs rounded-chip px-lg py-sm text-left text-label-md malayalam-text whitespace-normal transition-colors duration-state-change ease-state-change",
+        "inline-flex min-h-touch-min max-w-full items-center justify-center gap-xs rounded-chip px-lg py-sm text-left text-label-md malayalam-text whitespace-normal transition-[color,background-color,border-color,box-shadow] duration-state-change ease-state-change",
         disabled
           ? "bg-surface-container-high text-on-surface-variant border border-outline-variant cursor-not-allowed"
           : selected
-            ? "bg-primary text-on-primary border border-primary"
-            : "bg-surface text-on-surface border border-outline hover:bg-surface-container",
+            ? "bg-primary text-on-primary border border-primary shadow-sm"
+            : "bg-surface text-on-surface border border-outline hover:bg-surface-container hover:shadow-sm",
         className,
       )}
       {...rest}

@@ -113,9 +113,14 @@ export function computeOrderItemLineTotalPaise(params: {
   unit: ProductUnit;
   unitPricePaise: number;
   pricingBasis: PricingBasis;
+  entryMode?: "weight" | "amount";
+  lineTotalPaise?: number;
   plannedQuantity: number;
   finalQuantity: number | null;
 }): number {
+  if (params.entryMode === "amount" && params.lineTotalPaise !== undefined) {
+    return params.lineTotalPaise;
+  }
   const billableQty = getBillableOrderItemQuantity(params);
   return computeLineTotalPaise(billableQty, params.unitPricePaise, params.unit);
 }
@@ -198,11 +203,22 @@ export function buildWhatsAppOrderReadyUrl(input: {
 export function formatOrderItemQuantitiesSummary(item: {
   unit: ProductUnit;
   pricingBasis: PricingBasis;
+  entryMode?: "weight" | "amount";
+  lineTotalPaise?: number;
   plannedQuantity: number;
   finalQuantity: number | null;
 }): string {
   const fmt = (qty: number) =>
     item.unit === "kg" ? formatGrams(qty) : `${qty} ${item.unit}`;
+
+  if (item.entryMode === "amount") {
+    const amountLabel =
+      item.lineTotalPaise !== undefined ? `${formatPaise(item.lineTotalPaise)} • ` : "";
+    if (item.finalQuantity === null) {
+      return `${amountLabel}target ~${fmt(item.plannedQuantity)}`;
+    }
+    return `${amountLabel}weighed ${fmt(item.finalQuantity)} (target ~${fmt(item.plannedQuantity)})`;
+  }
 
   if (item.finalQuantity === null) {
     return `${fmt(item.plannedQuantity)} planned`;

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { AppShell } from "@/components/layout/AppShell";
+import {
+  APP_SHELL_DASHBOARD_WIDTH,
+  AppShell,
+} from "@/components/layout/AppShell";
 import { NoPermission } from "@/components/layout/NoPermission";
 import { ReportsClient } from "@/components/reports/ReportsClient";
 import { checkRouteAccess } from "@/lib/auth/session";
 import { uuidParamSchema } from "@/lib/customers/validation";
-import { getSalesReportData } from "@/lib/reports/queries";
+import { getSalesReportData, getSalesTrendData } from "@/lib/reports/queries";
 import { resolveIstDateRange } from "@/lib/reports/validation";
 
 export const metadata: Metadata = {
@@ -24,7 +27,12 @@ export default async function ReportsPage({ searchParams }: Props) {
   const { staff, authorized } = await checkRouteAccess("reports");
   if (!authorized) {
     return (
-      <AppShell staff={staff} title="Reports" subtitle={staff.storeName}>
+      <AppShell
+        staff={staff}
+        title="Reports"
+        subtitle={staff.storeName}
+        containerClassName={APP_SHELL_DASHBOARD_WIDTH}
+      >
         <NoPermission message="Ask the shop owner for report viewing permission." />
       </AppShell>
     );
@@ -42,17 +50,34 @@ export default async function ReportsPage({ searchParams }: Props) {
       ? params.staffId
       : null;
 
-  const report = await getSalesReportData({
-    storeId: staff.storeId,
-    startAtIso: resolved.startAtIso,
-    endAtIso: resolved.endAtIso,
-    staffId: validStaffId,
-  });
+  const [report, salesTrend] = await Promise.all([
+    getSalesReportData({
+      storeId: staff.storeId,
+      startAtIso: resolved.startAtIso,
+      endAtIso: resolved.endAtIso,
+      staffId: validStaffId,
+    }),
+    getSalesTrendData({
+      storeId: staff.storeId,
+      range: resolved.range,
+      startDate: resolved.startDate,
+      endDate: resolved.endDate,
+      startAtIso: resolved.startAtIso,
+      endAtIso: resolved.endAtIso,
+      staffId: validStaffId,
+    }),
+  ]);
 
   return (
-    <AppShell staff={staff} title="Reports" subtitle={staff.storeName}>
+    <AppShell
+      staff={staff}
+      title="Reports"
+      subtitle={staff.storeName}
+      containerClassName={APP_SHELL_DASHBOARD_WIDTH}
+    >
       <ReportsClient
         initialReport={report}
+        salesTrend={salesTrend}
         range={resolved.range}
         rangeLabel={resolved.label}
         startDate={resolved.startDate}

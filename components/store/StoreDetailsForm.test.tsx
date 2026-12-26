@@ -145,5 +145,34 @@ describe("StoreDetailsForm", () => {
     expect(mockRefresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
+
+  it("renders default quick options section and submits updated quick amounts", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          store: {
+            ...initialStore,
+            quickAmountsPaise: [10000, 15000, 20000, 50000],
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    render(<StoreDetailsForm initialStore={initialStore} />);
+    const amountInput = screen.getByLabelText("Add quick amount (₹)");
+    await user.type(amountInput, "150");
+    await user.click(screen.getByRole("button", { name: "Add amount" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0]?.[1] as { body: string }).body,
+    ) as { quickAmountsPaise?: number[] };
+    expect(body.quickAmountsPaise).toEqual([10000, 15000, 20000, 50000]);
+  });
 });
 

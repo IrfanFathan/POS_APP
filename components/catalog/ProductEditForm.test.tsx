@@ -159,5 +159,100 @@ describe("ProductEditForm", () => {
       screen.getByRole("button", { name: "Curry Cut" }),
     ).toHaveAttribute("aria-pressed", "false");
   });
+
+  it("prompts confirmation when toggling Use store defaults ON clears custom quick options, and allows manager without edit_price to customize", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ product: { id: "prod-1", pricePaise: 22000 } }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const customProduct: ProductSummary = {
+      ...existingProduct,
+      useStoreQuickDefaults: false,
+      quickWeightsG: [250, 500],
+      quickAmountsPaise: [15000],
+      quickCounts: null,
+    };
+
+    render(
+      <ProductEditForm
+        mode="edit"
+        categories={categories}
+        initialProduct={customProduct}
+        storeQuickDefaults={{
+          quickWeightsG: [100, 200, 250, 500, 1000, 2000],
+          quickAmountsPaise: [10000, 20000, 50000],
+          quickCounts: [1, 6, 12, 30],
+        }}
+        canEditPrice={false}
+      />,
+    );
+
+    const defaultsSwitch = screen.getByRole("switch", {
+      name: /Use store defaults/i,
+    });
+    expect(defaultsSwitch).toHaveAttribute("aria-checked", "false");
+
+    await user.click(defaultsSwitch);
+    const confirmDialog = screen.getByRole("dialog", {
+      name: /Clear custom quick options/i,
+    });
+    await user.click(
+      withinConfirmOrDoc(confirmDialog, "Clear & use store defaults"),
+    );
+    expect(defaultsSwitch).toHaveAttribute("aria-checked", "true");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0]?.[1] as { body: string }).body,
+    ) as Record<string, unknown>;
+    expect(body.useStoreQuickDefaults).toBe(true);
+    expect(body.quickWeightsG).toBeNull();
+    expect(body.quickAmountsPaise).toBeNull();
+  });
+
+  it("skips clear confirmation when toggling Use store defaults OFF then ON with zero edits", async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductEditForm
+        mode="edit"
+        categories={categories}
+        initialProduct={{
+          ...existingProduct,
+          useStoreQuickDefaults: true,
+        }}
+        storeQuickDefaults={{
+          quickWeightsG: [100, 200, 250, 500, 1000, 2000],
+          quickAmountsPaise: [10000, 20000, 50000],
+          quickCounts: [1, 6, 12, 30],
+        }}
+        canEditPrice
+      />,
+    );
+
+    const defaultsSwitch = screen.getByRole("switch", {
+      name: /Use store defaults/i,
+    });
+    await user.click(defaultsSwitch);
+    expect(defaultsSwitch).toHaveAttribute("aria-checked", "false");
+    await user.click(defaultsSwitch);
+    expect(
+      screen.queryByRole("dialog", { name: /Clear custom quick options/i }),
+    ).not.toBeInTheDocument();
+    expect(defaultsSwitch).toHaveAttribute("aria-checked", "true");
+  });
 });
+
+function withinConfirmOrDoc(container: HTMLElement, name: string) {
+  const btns = Array.from(container.querySelectorAll("button"));
+  const found = btns.find((b) => b.textContent?.includes(name));
+  if (!found) throw new Error(`Button "${name}" not found`);
+  return found;
+}
 

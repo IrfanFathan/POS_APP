@@ -121,7 +121,67 @@ describe("POST /api/sales", () => {
       p_discount_paise: 0,
       p_paid_paise: 0,
       p_idempotency_key: null,
-      p_items: [{ product_id: prodId, quantity: 1250, options: { variants: ["Skinless"] } }],
+      p_items: [
+        {
+          product_id: prodId,
+          entry_mode: "weight",
+          quantity: 1250,
+          options: { variants: ["Skinless"] },
+        },
+      ],
+    });
+  });
+
+  it("forwards entry_mode='amount' and amount_paise cleanly to create_sale RPC", async () => {
+    mockGetActiveStaffContext.mockResolvedValueOnce(cashierNoDiscount);
+    mockRpc.mockResolvedValueOnce({
+      data: [
+        {
+          sale_id: "f0000000-0000-4000-8000-000000000002",
+          bill_no: 43,
+          subtotal_paise: 20000,
+          discount_paise: 0,
+          total_paise: 20000,
+          paid_paise: 20000,
+          due_paise: 0,
+          created_at: "2026-12-20T12:00:00.000Z",
+          customer_balance_paise: 0,
+        },
+      ],
+      error: null,
+    });
+
+    const res = await POST(
+      makeRequest({
+        customerId: null,
+        paymentMode: "cash",
+        items: [
+          {
+            productId: prodId,
+            entryMode: "amount",
+            amountPaise: 20000,
+            quantity: 909,
+          },
+        ],
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mockRpc).toHaveBeenCalledWith("create_sale", {
+      p_customer_id: null,
+      p_payment_mode: "cash",
+      p_discount_paise: 0,
+      p_paid_paise: 0,
+      p_idempotency_key: null,
+      p_items: [
+        {
+          product_id: prodId,
+          entry_mode: "amount",
+          amount_paise: 20000,
+          quantity: 909,
+          options: {},
+        },
+      ],
     });
   });
 });

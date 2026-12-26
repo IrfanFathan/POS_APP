@@ -339,7 +339,7 @@ export function StaffDetailClient({ initialMember }: Props) {
   return (
     <div className="flex flex-col gap-md">
       {/* Staff Profile Card */}
-      <section className="flex flex-col gap-md rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-md">
           <div className="flex min-w-0 items-center gap-md">
             <span
@@ -413,7 +413,7 @@ export function StaffDetailClient({ initialMember }: Props) {
         ))}
 
       {/* Role + Permission Switches */}
-      <section className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-xs">
           <h3 className="text-title-md text-on-surface">
             Role &amp; permissions
@@ -448,7 +448,7 @@ export function StaffDetailClient({ initialMember }: Props) {
           </div>
         )}
 
-        <div className="divide-y divide-outline-variant">
+        <div className="divide-y divide-hairline-soft">
           <Switch
             label="Edit prices"
             description={
@@ -599,7 +599,7 @@ export function StaffDetailClient({ initialMember }: Props) {
 
       {/* Sales Totals */}
       <section className="grid grid-cols-1 gap-sm min-[360px]:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface p-md">
+        <div className="flex min-w-0 flex-col gap-xs rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
           <span className="text-label-md text-on-surface-variant">
             Today&apos;s sales
           </span>
@@ -607,7 +607,7 @@ export function StaffDetailClient({ initialMember }: Props) {
             {formatPaise(member.todaySalesPaise)}
           </span>
         </div>
-        <div className="flex min-w-0 flex-col gap-xs rounded-card border border-outline-variant bg-surface p-md">
+        <div className="flex min-w-0 flex-col gap-xs rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
           <span className="text-label-md text-on-surface-variant">
             Last 7 days
           </span>

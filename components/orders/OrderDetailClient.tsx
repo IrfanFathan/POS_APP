@@ -285,7 +285,7 @@ export function OrderDetailClient({
       )}
 
       {/* Header Summary Card */}
-      <section className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-sm">
           <div className="flex items-center gap-sm">
             <span className="text-display-lg text-primary tabular-nums">
@@ -347,7 +347,7 @@ export function OrderDetailClient({
       </section>
 
       {/* Items & Weights Card */}
-      <section className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div className="flex items-center justify-between">
           <h2 className="text-title-md text-on-surface">Items &amp; weights</h2>
           <span className="text-label-sm text-on-surface-variant">
@@ -355,7 +355,7 @@ export function OrderDetailClient({
           </span>
         </div>
 
-        <ul className="divide-y divide-outline-variant">
+        <ul className="divide-y divide-hairline-soft">
           {order.items.map((item) => (
             <li key={item.id} className="flex flex-col gap-xs py-sm">
               <div className="flex items-start justify-between gap-sm">
@@ -364,7 +364,7 @@ export function OrderDetailClient({
                     {item.productName}
                   </span>
                   {item.variants.length > 0 && (
-                    <span className="text-label-md text-on-surface-variant">
+                    <span className="text-label-md text-on-surface-variant malayalam-text">
                       {item.variants.join(" • ")}
                     </span>
                   )}
@@ -514,9 +514,9 @@ export function OrderDetailClient({
       )}
 
       {/* Audit Timeline */}
-      <section className="flex flex-col gap-xs rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-xs rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <h2 className="text-title-md text-on-surface">Order history</h2>
-        <ul className="divide-y divide-outline-variant text-body-md">
+        <ul className="divide-y divide-hairline-soft text-body-md">
           {initialEvents.map((ev) => (
             <li
               key={ev.id}
@@ -569,6 +569,13 @@ export function OrderDetailClient({
         order={order}
         customers={customers}
         canDiscount={canDiscount}
+        storeBranding={{
+          storeName: settings.storeName,
+          storeAddress: settings.storeAddress,
+          storePhone: settings.storePhone,
+          billHeader: settings.billHeader,
+          billFooter: settings.billFooter,
+        }}
         onClose={() => setCollectOpen(false)}
         onOrderConflict={() => startTransition(() => router.refresh())}
       />

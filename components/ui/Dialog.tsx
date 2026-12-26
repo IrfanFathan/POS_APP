@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useDialogFocus } from "@/lib/use-dialog-focus";
@@ -39,6 +39,15 @@ export function Dialog({
     containerRef: dialogRef,
   });
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
   if (!isOpen) {
     return null;
   }
@@ -51,12 +60,12 @@ export function Dialog({
           tabIndex={-1}
           aria-hidden="true"
           onClick={onClose}
-          className="fixed inset-0 bg-on-surface/50 cursor-default"
+          className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-[4px] animate-backdrop-in"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="fixed inset-0 bg-on-surface/50"
+          className="fixed inset-0 bg-black/40 backdrop-blur-[4px] animate-backdrop-in"
         />
       )}
 
@@ -68,7 +77,7 @@ export function Dialog({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative z-10 flex max-h-[85dvh] w-full max-w-sm flex-col rounded-card bg-surface p-lg shadow-upward transition-transform duration-surface-enter ease-surface-enter focus:outline-none",
+          "relative z-10 flex max-h-[85dvh] w-full max-w-[min(24rem,calc(100vw-2rem))] flex-col rounded-lg border border-outline-variant/60 bg-surface p-lg shadow-modal animate-dialog-in focus:outline-none",
           className,
         )}
       >
@@ -83,7 +92,7 @@ export function Dialog({
             {description && (
               <p
                 id={descriptionId}
-                className="text-body-md text-on-surface-variant"
+                className="text-body-md text-on-surface-variant malayalam-text"
               >
                 {description}
               </p>
@@ -93,18 +102,20 @@ export function Dialog({
             type="button"
             aria-label={closeLabel}
             onClick={onClose}
-            className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface text-on-surface hover:bg-surface-container"
+            className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface transition-colors duration-state-change hover:bg-surface-container"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {children && (
-          <div className="mt-md flex-1 min-h-0 overflow-y-auto">{children}</div>
+          <div className="mt-md flex-1 min-h-0 overflow-y-auto overscroll-contain">
+            {children}
+          </div>
         )}
 
         {footer && (
-          <div className="mt-lg flex flex-wrap items-center justify-end gap-sm">
+          <div className="mt-lg flex flex-wrap items-center justify-end gap-sm border-t border-hairline-soft pt-md">
             {footer}
           </div>
         )}

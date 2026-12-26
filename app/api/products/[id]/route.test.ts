@@ -164,5 +164,77 @@ describe("PATCH /api/products/[id]", () => {
     expect(res.status).toBe(200);
     expect(mockUpdate).toHaveBeenCalledWith({ is_active: false });
   });
+
+  it("allows managers without edit_price to customize quick options and rejects conflicting default flags with 400", async () => {
+    mockGetActiveStaffContext.mockResolvedValueOnce(limitedManager);
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: {
+        id: productId,
+        category_id: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+        name: "Broiler Chicken",
+        unit: "kg",
+        price_paise: 22000,
+        variants: [],
+        image_path: null,
+        is_active: true,
+        use_store_quick_defaults: true,
+      },
+      error: null,
+    });
+
+    const badRes = await PATCH(makeRequest({ quickWeightsG: [250, 500] }), {
+      params: Promise.resolve({ id: productId }),
+    });
+    expect(badRes.status).toBe(400);
+    expect(mockUpdate).not.toHaveBeenCalled();
+
+    mockGetActiveStaffContext.mockResolvedValueOnce(limitedManager);
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: {
+        id: productId,
+        category_id: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+        name: "Broiler Chicken",
+        unit: "kg",
+        price_paise: 22000,
+        variants: [],
+        image_path: null,
+        is_active: true,
+        use_store_quick_defaults: true,
+      },
+      error: null,
+    });
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        id: productId,
+        category_id: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+        name: "Broiler Chicken",
+        unit: "kg",
+        price_paise: 22000,
+        variants: [],
+        image_path: null,
+        is_active: true,
+        use_store_quick_defaults: false,
+        quick_weights_g: [250, 500],
+        quick_amounts_paise: [],
+        quick_counts: null,
+      },
+      error: null,
+    });
+
+    const okRes = await PATCH(
+      makeRequest({
+        useStoreQuickDefaults: false,
+        quickWeightsG: [250, 500],
+        quickAmountsPaise: [],
+      }),
+      { params: Promise.resolve({ id: productId }) },
+    );
+    expect(okRes.status).toBe(200);
+    expect(mockUpdate).toHaveBeenCalledWith({
+      use_store_quick_defaults: false,
+      quick_weights_g: [250, 500],
+      quick_amounts_paise: [],
+    });
+  });
 });
 

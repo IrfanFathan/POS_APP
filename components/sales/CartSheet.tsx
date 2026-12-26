@@ -6,6 +6,7 @@ import {
   Check,
   ChefHat,
   ChevronDown,
+  FileText,
   Pencil,
   QrCode,
   ReceiptText,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { InvoicePreviewSheet } from "@/components/invoice/InvoicePreviewSheet";
 import {
   Alert,
   BottomSheet,
@@ -29,18 +31,24 @@ import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
 import { cn } from "@/lib/cn";
 import {
-  computeLineTotalPaise,
   formatGrams,
   formatPaise,
   formatRate,
 } from "@/lib/format";
+import {
+  buildInvoicePreviewData,
+  formatDerivedWeightLabel,
+} from "@/lib/invoice/template";
 import type { SellCustomer } from "@/lib/sales/queries";
 import {
   computeDiscountPaise,
   type DiscountMode,
   type PaymentMode,
 } from "@/lib/sales/validation";
-import type { CartItemDraft } from "./WeightEntrySheet";
+import {
+  getCartItemLineTotalPaise,
+  type CartItemDraft,
+} from "./WeightEntrySheet";
 
 type Props = {
   isOpen: boolean;
@@ -48,6 +56,14 @@ type Props = {
   selectedCustomer: SellCustomer | null;
   canDiscount: boolean;
   canCreateOrder?: boolean;
+  storeBranding?: {
+    storeName: string;
+    storeAddress?: string;
+    storePhone?: string;
+    billHeader?: string;
+    billFooter?: string;
+    staffName?: string;
+  };
   onClose: () => void;
   onOpenCustomerPicker: () => void;
   onEditItem: (item: CartItemDraft) => void;
@@ -95,6 +111,7 @@ export function CartSheet({
   selectedCustomer,
   canDiscount,
   canCreateOrder = false,
+  storeBranding,
   onClose,
   onOpenCustomerPicker,
   onEditItem,
@@ -127,6 +144,7 @@ export function CartSheet({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [canRetry, setCanRetry] = useState(false);
   const [failedUrls, setFailedUrls] = useState<Record<string, string>>({});
+  const [previewOpen, setPreviewOpen] = useState(false);
   const orderIdempotencyKeyRef = useRef<{ sig: string; key: string } | null>(
     null,
   );
@@ -134,9 +152,7 @@ export function CartSheet({
   const subtotalPaise = useMemo(
     () =>
       items.reduce(
-        (sum, item) =>
-          sum +
-          computeLineTotalPaise(item.quantity, item.unitPricePaise, item.unit),
+        (sum, item) => sum + getCartItemLineTotalPaise(item),
         0,
       ),
     [items],
@@ -198,7 +214,13 @@ export function CartSheet({
       paymentMode,
       discountPaise,
       paymentMode === "split" ? paidPaise : 0,
-      items.map((item) => [item.productId, item.quantity, item.variants]),
+      items.map((item) => [
+        item.productId,
+        item.entryMode ?? "weight",
+        item.amountPaise ?? null,
+        item.quantity,
+        item.variants,
+      ]),
     ]);
     if (idempotencyKeyRef.current?.sig === payloadSig) {
       return idempotencyKeyRef.current.key;
@@ -210,12 +232,54 @@ export function CartSheet({
 
   const isBusy = saving || savingOrder;
 
+  const previewInvoice = useMemo(
+    () =>
+      buildInvoicePreviewData({
+        storeName: storeBranding?.storeName ?? "Chicken Shop POS",
+        storeAddress: storeBranding?.storeAddress,
+        storePhone: storeBranding?.storePhone,
+        billHeader: storeBranding?.billHeader,
+        billFooter: storeBranding?.billFooter,
+        staffName: storeBranding?.staffName ?? "Counter",
+        customerName: selectedCustomer?.name ?? "Walk-in",
+        customerPhone: selectedCustomer?.phone ?? null,
+        customerBalancePaise: selectedCustomer?.balancePaise ?? null,
+        paymentMode,
+        discountPaise,
+        paidPaise,
+        items: items.map((item) => ({
+          id: item.id,
+          productName: item.productName,
+          unit: item.unit,
+          unitPricePaise: item.unitPricePaise,
+          entryMode: item.entryMode,
+          quantity: item.quantity,
+          lineTotalPaise: getCartItemLineTotalPaise(item),
+          variants: item.variants,
+        })),
+      }),
+    [
+      storeBranding,
+      selectedCustomer,
+      paymentMode,
+      discountPaise,
+      paidPaise,
+      items,
+    ],
+  );
+
   function getOrCreateOrderIdempotencyKey(): string {
     const payloadSig = JSON.stringify([
       selectedCustomer?.id ?? null,
       orderNotes.trim(),
       discountPaise,
-      items.map((item) => [item.productId, item.quantity, item.variants]),
+      items.map((item) => [
+        item.productId,
+        item.entryMode ?? "weight",
+        item.amountPaise ?? null,
+        item.quantity,
+        item.variants,
+      ]),
     ]);
     if (orderIdempotencyKeyRef.current?.sig === payloadSig) {
       return orderIdempotencyKeyRef.current.key;
@@ -254,6 +318,10 @@ export function CartSheet({
           idempotencyKey,
           items: items.map((item) => ({
             productId: item.productId,
+            entryMode: item.entryMode ?? "weight",
+            ...(item.entryMode === "amount" && item.amountPaise !== undefined
+              ? { amountPaise: item.amountPaise }
+              : {}),
             quantity: item.quantity,
             options:
               item.variants.length > 0 ? { variants: item.variants } : {},
@@ -327,6 +395,10 @@ export function CartSheet({
           idempotencyKey,
           items: items.map((item) => ({
             productId: item.productId,
+            entryMode: item.entryMode ?? "weight",
+            ...(item.entryMode === "amount" && item.amountPaise !== undefined
+              ? { amountPaise: item.amountPaise }
+              : {}),
             quantity: item.quantity,
             options:
               item.variants.length > 0 ? { variants: item.variants } : {},
@@ -369,8 +441,9 @@ export function CartSheet({
   }
 
   return (
+    <>
     <BottomSheet
-      isOpen={isOpen}
+      isOpen={isOpen && !previewOpen}
       onClose={() => {
         if (!isBusy) onClose();
       }}
@@ -394,20 +467,33 @@ export function CartSheet({
             >
               Complete sale • {formatPaise(totalPaise)}
             </Button>
-            {canCreateOrder && onOrderCreated && (
+            <div className="flex flex-col gap-xs min-[420px]:flex-row">
+              {canCreateOrder && onOrderCreated && (
+                <Button
+                  type="button"
+                  variant="outlined-primary"
+                  fullWidth
+                  disabled={saving || discountInvalid}
+                  isLoading={savingOrder}
+                  loadingText="Creating order..."
+                  leftIcon={<ChefHat className="h-5 w-5" aria-hidden="true" />}
+                  onClick={() => void handleSaveAsOrder()}
+                >
+                  Save as open order (Pay later)
+                </Button>
+              )}
               <Button
                 type="button"
-                variant="primary"
-                fullWidth
-                disabled={saving || discountInvalid}
-                isLoading={savingOrder}
-                loadingText="Creating order..."
-                leftIcon={<ChefHat className="h-5 w-5" aria-hidden="true" />}
-                onClick={() => void handleSaveAsOrder()}
+                variant="outlined"
+                fullWidth={!canCreateOrder || !onOrderCreated}
+                disabled={isBusy}
+                leftIcon={<FileText className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => setPreviewOpen(true)}
+                className="shrink-0"
               >
-                Save as open order (Pay later)
+                Preview bill
               </Button>
-            )}
+            </div>
           </div>
         ) : undefined
       }
@@ -448,7 +534,7 @@ export function CartSheet({
               setSaveError(null);
               onOpenCustomerPicker();
             }}
-            className="flex min-h-touch-min w-full items-center justify-between gap-sm rounded-card border border-outline bg-surface px-md py-sm text-left hover:bg-surface-container"
+            className="flex min-h-touch-min w-full items-center justify-between gap-sm rounded-card border border-hairline-soft bg-surface px-md py-sm text-left shadow-sm transition-colors duration-state-change hover:bg-surface-container-low"
           >
             <span className="flex min-w-0 items-center gap-sm">
               <User
@@ -478,11 +564,8 @@ export function CartSheet({
           {/* Items list */}
           <ul aria-label="Cart items" className="flex flex-col gap-sm">
             {items.map((item) => {
-              const lineTotal = computeLineTotalPaise(
-                item.quantity,
-                item.unitPricePaise,
-                item.unit,
-              );
+              const lineTotal = getCartItemLineTotalPaise(item);
+              const isAmountMode = item.entryMode === "amount";
               const qtyLabel =
                 item.unit === "kg"
                   ? formatGrams(item.quantity)
@@ -496,7 +579,7 @@ export function CartSheet({
               return (
                 <li
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md"
+                  className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-md">
                     <img
@@ -519,7 +602,9 @@ export function CartSheet({
                         {item.productName}
                       </p>
                       <p className="text-body-md text-on-surface-variant malayalam-text tabular-nums">
-                        {qtyLabel} • {formatRate(item.unitPricePaise, item.unit)}
+                        {isAmountMode
+                          ? `${formatPaise(lineTotal)} (about ${formatDerivedWeightLabel(item.quantity)} at ${formatRate(item.unitPricePaise, item.unit)})`
+                          : `${qtyLabel} • ${formatRate(item.unitPricePaise, item.unit)}`}
                         {item.variants.length > 0
                           ? ` • ${item.variants.join(", ")}`
                           : ""}
@@ -564,7 +649,7 @@ export function CartSheet({
           {/* Order summary */}
           <section
             aria-label="Order summary"
-            className="flex flex-col gap-md rounded-card border border-outline-variant bg-surface-container-low p-md"
+            className="flex flex-col gap-md rounded-card border border-hairline-soft bg-surface-container-low p-md"
           >
             <div className="flex items-center justify-between gap-sm">
               <span className="text-body-lg text-on-surface-variant">
@@ -745,5 +830,13 @@ export function CartSheet({
         </div>
       )}
     </BottomSheet>
+
+    <InvoicePreviewSheet
+      isOpen={previewOpen}
+      onClose={() => setPreviewOpen(false)}
+      invoice={previewInvoice}
+      title="Bill preview"
+    />
+    </>
   );
 }

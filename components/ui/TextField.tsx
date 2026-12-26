@@ -43,20 +43,20 @@ export function TextField({
 
   return (
     <div className="flex flex-col gap-xs">
-      <label htmlFor={inputId} className="text-label-lg text-on-surface">
+      <label htmlFor={inputId} className="text-label-lg text-on-surface malayalam-text">
         {label}
       </label>
 
       <div
         className={cn(
-          "flex min-h-touch-min items-center gap-sm rounded-button border px-md transition-colors duration-state-change ease-state-change has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-primary has-[input:focus-visible]:outline-offset-2",
+          "flex min-h-touch-min items-center gap-sm rounded-button border px-md transition-colors duration-state-change ease-state-change has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-on-surface has-[input:focus-visible]:outline-offset-2",
           disabled
             ? "bg-surface-container-high border-outline-variant text-on-surface-variant"
             : readOnly
-              ? "bg-surface-container border-outline text-on-surface"
+              ? "bg-surface-container border-outline-variant text-on-surface"
               : error
                 ? "bg-surface border-danger text-on-surface"
-                : "bg-surface border-outline text-on-surface focus-within:border-primary",
+                : "bg-surface border-outline text-on-surface focus-within:border-on-surface focus-within:ring-1 focus-within:ring-on-surface",
         )}
       >
         {leftAdornment && (
@@ -75,7 +75,7 @@ export function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "w-full min-w-0 min-h-[46px] bg-transparent py-sm text-body-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:text-on-surface-variant",
+            "w-full min-w-0 min-h-[46px] bg-transparent py-sm text-body-lg text-on-surface malayalam-text placeholder:text-on-surface-variant focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:text-on-surface-variant",
             className,
           )}
           {...rest}

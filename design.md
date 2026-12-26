@@ -239,14 +239,14 @@ Also build: Switch, TextField, BottomSheet, BottomNav, SegmentedControl, Alert, 
 - One global focus-visible ring on all interactive elements (2px, primary or outline color, 2px offset).
 - Selected chips and tabs show a check icon or equal cue, not color alone. Unselected chip, input and switch borders use `outline`, not `outline-variant`.
 - Errors use role="alert" with plain words and a Retry. Live totals, due balances and the weight total use aria-live="polite".
-- Touch targets: 48px minimum, 64px for keypad keys, Checkout, Complete Sale and Add to cart.
+- Touch targets: 48px minimum, 64px for keypad keys, Checkout, Complete Sale and Add to cart (exception: compact keypad sheets below 700px viewport height such as 360x640 step down to 56px keypad keys and 56px Add to cart / primary CTA so all 4 keypad rows, header, live readout, and CTA remain unoccluded without scrolling).
 - Product photo alt is empty when the product name is next to it. Otherwise use the product name.
 - Layout must not break at 200% zoom.
 
 ## Mobile and platform rules
 - Viewport meta includes viewport-fit=cover. Fixed bars (CartBar, bottom nav, bottom sheets) add padding-bottom: env(safe-area-inset-bottom). Use dvh, not vh.
 - CartBar sits above the bottom nav. Scroll areas get bottom padding so nothing hides behind either bar.
-- Bottom sheets: max-height 90dvh. Header, line total and the primary button stay pinned, and the middle part scrolls. Weight entry must work on a 360x640 phone.
+- Bottom sheets: max-height 90dvh on viewports >= 700px tall (e.g. 360x800) with 64px keypad keys and 64px primary CTA; below 700px viewport height (e.g. 360x640), compact keypad sheets may expand up to max-height 96dvh and step down to 56px keypad keys / 56px primary CTA because adding the Weight/Amount mode toggle and derived-weight readout exceeds 576px (90dvh of 640px) if kept at 64px. Header, line total and the primary button stay pinned, and the middle part scrolls. Weight entry must work on both 360x640 and 360x800 phones.
 - Product photos: convert on upload to WebP, about 400px square, 100 KB or less. Serve with width and height set and lazy loading. Show a placeholder when there is no photo.
 - Malayalam: Noto Sans Malayalam fallback, line-height at least 1.5 for Malayalam text, names may wrap to 2 lines. Test with Malayalam product names, not only English.
 - Numbers: Intl en-IN formatting, tabular-nums, rupee symbol. Weights in g or kg.

@@ -1,4 +1,9 @@
 import type { PricingBasis } from "@/lib/format";
+import {
+  STORE_DEFAULT_QUICK_AMOUNTS_PAISE,
+  STORE_DEFAULT_QUICK_COUNTS,
+  STORE_DEFAULT_QUICK_WEIGHTS_G,
+} from "@/lib/store/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type StoreDetails = {
@@ -11,6 +16,9 @@ export type StoreDetails = {
   defaultPricingBasis: PricingBasis;
   orderWarnMinutes: number;
   orderUrgentMinutes: number;
+  quickWeightsG?: number[];
+  quickAmountsPaise?: number[];
+  quickCounts?: number[];
 };
 
 type StoreDbRow = {
@@ -23,6 +31,9 @@ type StoreDbRow = {
   default_pricing_basis: PricingBasis;
   order_warn_minutes: number;
   order_urgent_minutes: number;
+  quick_weights_g: number[] | null;
+  quick_amounts_paise: number[] | null;
+  quick_counts: number[] | null;
 };
 
 export async function getStoreDetails(storeId: string): Promise<{
@@ -33,7 +44,7 @@ export async function getStoreDetails(storeId: string): Promise<{
   const { data, error } = await supabase
     .from("stores")
     .select(
-      "id, name, address, phone, bill_footer, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes",
+      "id, name, address, phone, bill_footer, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes, quick_weights_g, quick_amounts_paise, quick_counts",
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -64,6 +75,15 @@ export async function getStoreDetails(storeId: string): Promise<{
       defaultPricingBasis: row.default_pricing_basis ?? "final_weight",
       orderWarnMinutes: row.order_warn_minutes ?? 10,
       orderUrgentMinutes: row.order_urgent_minutes ?? 20,
+      quickWeightsG: Array.isArray(row.quick_weights_g)
+        ? row.quick_weights_g
+        : [...STORE_DEFAULT_QUICK_WEIGHTS_G],
+      quickAmountsPaise: Array.isArray(row.quick_amounts_paise)
+        ? row.quick_amounts_paise
+        : [...STORE_DEFAULT_QUICK_AMOUNTS_PAISE],
+      quickCounts: Array.isArray(row.quick_counts)
+        ? row.quick_counts
+        : [...STORE_DEFAULT_QUICK_COUNTS],
     },
     error: null,
   };

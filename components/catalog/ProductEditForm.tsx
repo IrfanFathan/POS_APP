@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ProductImagePicker } from "@/components/catalog/ProductImagePicker";
+import { QuickOptionListEditor } from "@/components/catalog/QuickOptionsEditor";
 import {
   Alert,
   BottomSheet,
   Button,
   Chip,
+  Dialog,
   ErrorRetry,
   SegmentedControl,
   Switch,
@@ -20,8 +22,20 @@ import {
   normalizeVariants,
   paiseToRupeeInput,
   parseRupeesToPaise,
+  type StoreQuickDefaults,
 } from "@/lib/catalog/validation";
-import { formatRate, type PricingBasis, type ProductUnit } from "@/lib/format";
+import {
+  formatGrams,
+  formatPaise,
+  formatRate,
+  type PricingBasis,
+  type ProductUnit,
+} from "@/lib/format";
+import {
+  STORE_DEFAULT_QUICK_AMOUNTS_PAISE,
+  STORE_DEFAULT_QUICK_COUNTS,
+  STORE_DEFAULT_QUICK_WEIGHTS_G,
+} from "@/lib/store/validation";
 
 const PRESET_VARIANTS = [
   "Skin on",
@@ -67,6 +81,7 @@ type Props = {
   mode: "create" | "edit";
   categories: CategorySummary[];
   initialProduct?: ProductSummary;
+  storeQuickDefaults?: StoreQuickDefaults;
   canEditPrice: boolean;
 };
 
@@ -79,8 +94,20 @@ export function ProductEditForm({
   mode,
   categories,
   initialProduct,
+  storeQuickDefaults,
   canEditPrice,
 }: Props) {
+  const effectiveStoreDefaults: StoreQuickDefaults = {
+    quickWeightsG: storeQuickDefaults?.quickWeightsG ?? [
+      ...STORE_DEFAULT_QUICK_WEIGHTS_G,
+    ],
+    quickAmountsPaise: storeQuickDefaults?.quickAmountsPaise ?? [
+      ...STORE_DEFAULT_QUICK_AMOUNTS_PAISE,
+    ],
+    quickCounts: storeQuickDefaults?.quickCounts ?? [
+      ...STORE_DEFAULT_QUICK_COUNTS,
+    ],
+  };
   const router = useRouter();
   const categorySelectId = useId();
   const categoryErrorId = `${categorySelectId}-error`;
@@ -98,6 +125,22 @@ export function ProductEditForm({
     initialProduct?.categoryId ?? categories[0]?.id ?? "",
   );
   const [unit, setUnit] = useState<ProductUnit>(initialProduct?.unit ?? "kg");
+  const [useStoreQuickDefaults, setUseStoreQuickDefaults] = useState<boolean>(
+    initialProduct?.useStoreQuickDefaults ?? true,
+  );
+  const [quickWeightsG, setQuickWeightsG] = useState<number[]>(
+    () =>
+      initialProduct?.quickWeightsG ?? effectiveStoreDefaults.quickWeightsG,
+  );
+  const [quickAmountsPaise, setQuickAmountsPaise] = useState<number[]>(
+    () =>
+      initialProduct?.quickAmountsPaise ??
+      effectiveStoreDefaults.quickAmountsPaise,
+  );
+  const [quickCounts, setQuickCounts] = useState<number[]>(
+    () => initialProduct?.quickCounts ?? effectiveStoreDefaults.quickCounts,
+  );
+  const [confirmClearQuickOpen, setConfirmClearQuickOpen] = useState(false);
   const [priceInput, setPriceInput] = useState(
     initialProduct ? paiseToRupeeInput(initialProduct.pricePaise) : "",
   );
@@ -194,6 +237,13 @@ export function ProductEditForm({
         imagePath,
         pricingBasis: pricingBasis === "inherit" ? null : pricingBasis,
         isActive,
+        useStoreQuickDefaults,
+        quickWeightsG:
+          useStoreQuickDefaults || unit !== "kg" ? null : quickWeightsG,
+        quickAmountsPaise:
+          useStoreQuickDefaults || unit !== "kg" ? null : quickAmountsPaise,
+        quickCounts:
+          useStoreQuickDefaults || unit === "kg" ? null : quickCounts,
       };
 
       // Only include unit/pricePaise when caller has edit_price permission
@@ -342,7 +392,7 @@ export function ProductEditForm({
         onUploadingChange={setImageUploading}
       />
 
-      <section className="flex flex-col gap-md rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <TextField
           ref={nameInputRef}
           label="Product name"
@@ -378,7 +428,7 @@ export function ProductEditForm({
               if (saveError) setSaveError(null);
             }}
             disabled={saving || categories.length === 0}
-            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface malayalam-text focus:border-primary disabled:bg-surface-container-high disabled:text-on-surface-variant"
+            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface malayalam-text transition-colors duration-state-change focus:border-on-surface disabled:bg-surface-container-high disabled:text-on-surface-variant"
           >
             {categories.length === 0 && (
               <option value="">No categories available</option>
@@ -449,7 +499,7 @@ export function ProductEditForm({
       </section>
 
       {/* Price section — read-only lock state when !canEditPrice */}
-      <section className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div className="flex items-center justify-between gap-sm">
           <span className="text-label-lg text-on-surface">Selling price</span>
           <span className="text-label-md text-on-surface-variant">
@@ -497,7 +547,7 @@ export function ProductEditForm({
       </section>
 
       {/* Variants chips + custom variant adder */}
-      <section className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <span id={variantsLabelId} className="text-label-lg text-on-surface">
           Variants / cutting options
         </span>
@@ -550,8 +600,118 @@ export function ProductEditForm({
         </div>
       </section>
 
+      {/* Quick options override */}
+      <section className="flex flex-col gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title-md text-on-surface">Quick options</h2>
+          <p className="text-body-md text-on-surface-variant">
+            Customize one-tap weight, amount, or count chips on the Sale keypad.
+          </p>
+        </div>
+
+        <Switch
+          label="Use store defaults"
+          description="Turn off to set custom quick buttons or hide chips for this product"
+          checked={useStoreQuickDefaults}
+          disabled={saving}
+          onCheckedChange={(checked) => {
+            if (!checked) {
+              setUseStoreQuickDefaults(false);
+              return;
+            }
+            const hasSavedCustom =
+              unit === "kg"
+                ? quickWeightsG.join(",") !==
+                    effectiveStoreDefaults.quickWeightsG.join(",") ||
+                  quickAmountsPaise.join(",") !==
+                    effectiveStoreDefaults.quickAmountsPaise.join(",")
+                : quickCounts.join(",") !==
+                  effectiveStoreDefaults.quickCounts.join(",");
+            if (hasSavedCustom) {
+              setConfirmClearQuickOpen(true);
+            } else {
+              setUseStoreQuickDefaults(true);
+            }
+          }}
+        />
+
+        {useStoreQuickDefaults ? (
+          <div className="flex flex-col gap-xs rounded-card border border-outline-variant bg-surface-container-low p-md">
+            <span className="text-label-sm text-on-surface-variant">
+              Using shop defaults
+            </span>
+            {unit === "kg" ? (
+              <ul
+                aria-label="Shop default quick options"
+                className="flex flex-wrap gap-xs text-label-md text-on-surface tabular-nums"
+              >
+                {effectiveStoreDefaults.quickWeightsG.map((g) => (
+                  <li
+                    key={`def-w-${g}`}
+                    className="inline-flex min-h-[36px] items-center rounded-chip border border-outline-variant bg-surface px-md"
+                  >
+                    {formatGrams(g)}
+                  </li>
+                ))}
+                {effectiveStoreDefaults.quickAmountsPaise.map((p) => (
+                  <li
+                    key={`def-a-${p}`}
+                    className="inline-flex min-h-[36px] items-center rounded-chip border border-outline-variant bg-surface px-md"
+                  >
+                    {formatPaise(p)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul
+                aria-label="Shop default quick options"
+                className="flex flex-wrap gap-xs text-label-md text-on-surface tabular-nums"
+              >
+                {effectiveStoreDefaults.quickCounts.map((c) => (
+                  <li
+                    key={`def-c-${c}`}
+                    className="inline-flex min-h-[36px] items-center rounded-chip border border-outline-variant bg-surface px-md"
+                  >
+                    {`${c} ${unit}`}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : unit === "kg" ? (
+          <div className="flex flex-col gap-md">
+            <QuickOptionListEditor
+              kind="weight"
+              title="Custom quick weights"
+              values={quickWeightsG}
+              allowEmpty
+              disabled={saving}
+              onChange={setQuickWeightsG}
+            />
+            <QuickOptionListEditor
+              kind="amount"
+              title="Custom quick amounts"
+              values={quickAmountsPaise}
+              allowEmpty
+              disabled={saving}
+              onChange={setQuickAmountsPaise}
+            />
+          </div>
+        ) : (
+          <QuickOptionListEditor
+            kind="count"
+            title={`Custom quick counts (${unit})`}
+            values={quickCounts}
+            allowEmpty
+            unitSuffix={unit}
+            disabled={saving}
+            onChange={setQuickCounts}
+          />
+        )}
+      </section>
+
       {/* Active switch & Price history link */}
-      <section className="divide-y divide-outline-variant rounded-card border border-outline-variant bg-surface">
+      <section className="divide-y divide-hairline-soft rounded-card border border-hairline-soft bg-surface shadow-sm">
         <div className="p-md">
           <Switch
             label="Show on Sale screen"
@@ -565,7 +725,7 @@ export function ProductEditForm({
         {mode === "edit" && initialProduct && (
           <Link
             href={`/products/${initialProduct.id}/history`}
-            className="flex min-h-[60px] items-center justify-between px-md py-sm text-primary last:rounded-b-card hover:bg-surface-container"
+            className="flex min-h-[60px] items-center justify-between px-md py-sm text-primary transition-colors duration-state-change last:rounded-b-card hover:bg-surface-container-low"
           >
             <span className="flex items-center gap-sm text-title-md">
               <History className="h-5 w-5" aria-hidden="true" />
@@ -677,6 +837,37 @@ export function ProductEditForm({
           </div>
         </div>
       </BottomSheet>
+
+      <Dialog
+        isOpen={confirmClearQuickOpen}
+        onClose={() => setConfirmClearQuickOpen(false)}
+        title="Clear custom quick options?"
+        description="Turning 'Use store defaults' on will clear this product's custom quick options and revert to the shop's defaults."
+        footer={
+          <div className="flex w-full flex-col-reverse gap-sm sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outlined"
+              onClick={() => setConfirmClearQuickOpen(false)}
+            >
+              Keep custom
+            </Button>
+            <Button
+              type="button"
+              variant="commit"
+              onClick={() => {
+                setUseStoreQuickDefaults(true);
+                setQuickWeightsG(effectiveStoreDefaults.quickWeightsG);
+                setQuickAmountsPaise(effectiveStoreDefaults.quickAmountsPaise);
+                setQuickCounts(effectiveStoreDefaults.quickCounts);
+                setConfirmClearQuickOpen(false);
+              }}
+            >
+              Clear &amp; use store defaults
+            </Button>
+          </div>
+        }
+      />
     </form>
   );
 }

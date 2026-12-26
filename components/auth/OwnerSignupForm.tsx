@@ -165,20 +165,20 @@ export function OwnerSignupForm() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background">
-      <header className="sticky top-0 z-20 flex items-center gap-sm bg-primary px-lg py-xs text-on-primary shadow-sm">
+      <header className="sticky top-0 z-20 flex items-center gap-sm border-b border-outline-variant bg-surface px-lg py-xs text-on-surface">
         <Link
           href="/login"
           aria-label="Back to login"
-          className="-ml-2 inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button hover:opacity-90 focus-visible:outline-on-primary"
+          className="-ml-2 inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-full text-on-surface hover:bg-surface-container-high"
         >
-          <ArrowLeft className="h-6 w-6" aria-hidden="true" />
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
         <h1 className="text-headline-md leading-tight">Owner &amp; Store Setup</h1>
       </header>
 
       {step === 3 ? (
         <main className="flex flex-1 flex-col items-center justify-center px-lg py-xl safe-bottom-bar">
-          <div className="flex w-full flex-col items-center gap-md rounded-card border border-outline-variant bg-surface p-lg text-center shadow-sm">
+          <div className="flex w-full flex-col items-center gap-md rounded-lg border border-outline-variant bg-surface p-lg text-center shadow-card-float">
             <div
               className="flex h-16 w-16 items-center justify-center rounded-full bg-success-container text-success"
               aria-hidden="true"
@@ -197,7 +197,7 @@ export function OwnerSignupForm() {
             </p>
             <Link
               href="/staff"
-              className="inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button bg-primary px-xl py-md text-title-md font-semibold text-on-primary hover:brightness-95"
+              className="inline-flex min-h-[64px] w-full items-center justify-center gap-sm rounded-button bg-primary px-xl py-md text-title-md font-semibold text-on-primary hover:bg-primary-active"
             >
               <UserPlus className="h-5 w-5" aria-hidden="true" />
               <span>Invite your first staff member</span>

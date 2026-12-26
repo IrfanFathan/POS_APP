@@ -4,11 +4,18 @@ import { AlertCircle, Check, ChevronRight, MessageCircle, Store } from "lucide-r
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { QuickOptionListEditor } from "@/components/catalog/QuickOptionsEditor";
 import { Alert, Button, ErrorRetry, SegmentedControl, TextField } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { PricingBasis } from "@/lib/format";
 import type { StoreDetails } from "@/lib/store/queries";
-import { isValidStorePhone, STORE_TIMEZONES } from "@/lib/store/validation";
+import {
+  isValidStorePhone,
+  STORE_DEFAULT_QUICK_AMOUNTS_PAISE,
+  STORE_DEFAULT_QUICK_COUNTS,
+  STORE_DEFAULT_QUICK_WEIGHTS_G,
+  STORE_TIMEZONES,
+} from "@/lib/store/validation";
 
 type Props = {
   initialStore: StoreDetails;
@@ -18,6 +25,10 @@ type SaveStoreResponse = {
   store?: StoreDetails;
   error?: string;
 };
+
+function arraysEqual(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
 
 function getStoreSignature(store: StoreDetails): string {
   return JSON.stringify([
@@ -30,6 +41,9 @@ function getStoreSignature(store: StoreDetails): string {
     store.defaultPricingBasis,
     store.orderWarnMinutes,
     store.orderUrgentMinutes,
+    store.quickWeightsG,
+    store.quickAmountsPaise,
+    store.quickCounts,
   ]);
 }
 
@@ -72,6 +86,17 @@ export function StoreDetailsForm({ initialStore }: Props) {
   const [urgentMinutesInput, setUrgentMinutesInput] = useState(
     String(initialStore.orderUrgentMinutes),
   );
+  const [quickWeightsG, setQuickWeightsG] = useState<number[]>(
+    () =>
+      initialStore.quickWeightsG ?? [...STORE_DEFAULT_QUICK_WEIGHTS_G],
+  );
+  const [quickAmountsPaise, setQuickAmountsPaise] = useState<number[]>(
+    () =>
+      initialStore.quickAmountsPaise ?? [...STORE_DEFAULT_QUICK_AMOUNTS_PAISE],
+  );
+  const [quickCounts, setQuickCounts] = useState<number[]>(
+    () => initialStore.quickCounts ?? [...STORE_DEFAULT_QUICK_COUNTS],
+  );
 
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -94,7 +119,19 @@ export function StoreDetailsForm({ initialStore }: Props) {
     timezone !== store.timezone ||
     defaultPricingBasis !== store.defaultPricingBasis ||
     parsedWarn !== store.orderWarnMinutes ||
-    parsedUrgent !== store.orderUrgentMinutes;
+    parsedUrgent !== store.orderUrgentMinutes ||
+    !arraysEqual(
+      quickWeightsG,
+      store.quickWeightsG ?? [...STORE_DEFAULT_QUICK_WEIGHTS_G],
+    ) ||
+    !arraysEqual(
+      quickAmountsPaise,
+      store.quickAmountsPaise ?? [...STORE_DEFAULT_QUICK_AMOUNTS_PAISE],
+    ) ||
+    !arraysEqual(
+      quickCounts,
+      store.quickCounts ?? [...STORE_DEFAULT_QUICK_COUNTS],
+    );
 
   useEffect(() => {
     if (saveMessage) {
@@ -189,6 +226,9 @@ export function StoreDetailsForm({ initialStore }: Props) {
           defaultPricingBasis,
           orderWarnMinutes: parsedWarn,
           orderUrgentMinutes: parsedUrgent,
+          quickWeightsG,
+          quickAmountsPaise,
+          quickCounts,
         }),
       });
 
@@ -211,6 +251,15 @@ export function StoreDetailsForm({ initialStore }: Props) {
       setDefaultPricingBasis(body.store.defaultPricingBasis);
       setWarnMinutesInput(String(body.store.orderWarnMinutes));
       setUrgentMinutesInput(String(body.store.orderUrgentMinutes));
+      if (Array.isArray(body.store.quickWeightsG)) {
+        setQuickWeightsG(body.store.quickWeightsG);
+      }
+      if (Array.isArray(body.store.quickAmountsPaise)) {
+        setQuickAmountsPaise(body.store.quickAmountsPaise);
+      }
+      if (Array.isArray(body.store.quickCounts)) {
+        setQuickCounts(body.store.quickCounts);
+      }
       setSaveMessage("Store details saved.");
       router.refresh();
     } catch {
@@ -232,7 +281,7 @@ export function StoreDetailsForm({ initialStore }: Props) {
       className="mx-auto flex w-full max-w-2xl flex-col gap-md"
     >
       {/* Shop Logo placeholder — logo upload is planned for a future update */}
-      <section className="flex flex-wrap items-center gap-md rounded-card border border-outline-variant bg-surface p-md">
+      <section className="flex flex-wrap items-center gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div
           aria-hidden="true"
           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card bg-primary text-on-primary"
@@ -306,10 +355,10 @@ export function StoreDetailsForm({ initialStore }: Props) {
             disabled={saving}
             placeholder="Street, town, district"
             className={cn(
-              "min-h-[80px] w-full rounded-button border px-md py-sm text-body-lg text-on-surface placeholder:text-on-surface-variant disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant",
+              "min-h-[80px] w-full rounded-button border px-md py-sm text-body-lg text-on-surface malayalam-text placeholder:text-on-surface-variant transition-colors duration-state-change disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant",
               addressError
                 ? "border-danger bg-surface"
-                : "border-outline bg-surface focus:border-primary",
+                : "border-outline bg-surface focus:border-on-surface",
             )}
           />
           {addressError && (
@@ -376,7 +425,7 @@ export function StoreDetailsForm({ initialStore }: Props) {
               setTimezone(event.target.value);
               clearServerAndStatusMessages();
             }}
-            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface focus:border-primary"
+            className="min-h-touch-min w-full rounded-button border border-outline bg-surface px-md py-sm text-body-lg text-on-surface transition-colors duration-state-change focus:border-on-surface"
           >
             {STORE_TIMEZONES.map((tz) => (
               <option key={tz} value={tz}>
@@ -445,6 +494,54 @@ export function StoreDetailsForm({ initialStore }: Props) {
             {thresholdError}
           </p>
         )}
+      </section>
+
+      <section className="flex flex-col gap-md rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title-md text-on-surface">
+            Default quick options
+          </h2>
+          <p className="text-body-md text-on-surface-variant">
+            Shown on the Sale keypad for all products unless a product uses its
+            own custom list.
+          </p>
+        </div>
+
+        <QuickOptionListEditor
+          kind="weight"
+          title="Quick weights (kg products)"
+          values={quickWeightsG}
+          allowEmpty={false}
+          disabled={saving}
+          onChange={(next) => {
+            setQuickWeightsG(next);
+            clearServerAndStatusMessages();
+          }}
+        />
+
+        <QuickOptionListEditor
+          kind="amount"
+          title="Quick amounts (kg products)"
+          values={quickAmountsPaise}
+          allowEmpty={false}
+          disabled={saving}
+          onChange={(next) => {
+            setQuickAmountsPaise(next);
+            clearServerAndStatusMessages();
+          }}
+        />
+
+        <QuickOptionListEditor
+          kind="count"
+          title="Quick counts (piece & pack products)"
+          values={quickCounts}
+          allowEmpty={false}
+          disabled={saving}
+          onChange={(next) => {
+            setQuickCounts(next);
+            clearServerAndStatusMessages();
+          }}
+        />
       </section>
 
       <Link

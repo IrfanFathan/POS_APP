@@ -22,6 +22,10 @@ export type ProductSummary = {
   imageUrl: string | null;
   pricingBasis: PricingBasis | null;
   isActive: boolean;
+  useStoreQuickDefaults?: boolean;
+  quickWeightsG?: number[] | null;
+  quickAmountsPaise?: number[] | null;
+  quickCounts?: number[] | null;
 };
 
 export type PriceHistoryEntry = {
@@ -51,6 +55,10 @@ type ProductDbRow = {
   image_path: string | null;
   pricing_basis: PricingBasis | null;
   is_active: boolean;
+  use_store_quick_defaults?: boolean | null;
+  quick_weights_g?: number[] | null;
+  quick_amounts_paise?: number[] | null;
+  quick_counts?: number[] | null;
 };
 
 type PriceHistoryDbRow = {
@@ -131,7 +139,7 @@ export async function getStoreCatalog(storeId: string): Promise<{
     supabase
       .from("products")
       .select(
-        "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
+        "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active, use_store_quick_defaults, quick_weights_g, quick_amounts_paise, quick_counts",
       )
       .eq("store_id", storeId)
       .order("name", { ascending: true }),
@@ -187,6 +195,10 @@ export async function getStoreCatalog(storeId: string): Promise<{
     imageUrl: prod.image_path ? (signedUrls.get(prod.image_path) ?? null) : null,
     pricingBasis: prod.pricing_basis ?? null,
     isActive: prod.is_active,
+    useStoreQuickDefaults: prod.use_store_quick_defaults ?? true,
+    quickWeightsG: prod.quick_weights_g ?? null,
+    quickAmountsPaise: prod.quick_amounts_paise ?? null,
+    quickCounts: prod.quick_counts ?? null,
   }));
 
   return { categories, products, error: null };
@@ -213,7 +225,7 @@ export async function getStoreProductDetail(
     supabase
       .from("products")
       .select(
-        "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
+        "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active, use_store_quick_defaults, quick_weights_g, quick_amounts_paise, quick_counts",
       )
       .eq("store_id", storeId)
       .eq("id", productId)
@@ -262,6 +274,10 @@ export async function getStoreProductDetail(
       imageUrl: prod.image_path ? (signedUrls.get(prod.image_path) ?? null) : null,
       pricingBasis: prod.pricing_basis ?? null,
       isActive: prod.is_active,
+      useStoreQuickDefaults: prod.use_store_quick_defaults ?? true,
+      quickWeightsG: prod.quick_weights_g ?? null,
+      quickAmountsPaise: prod.quick_amounts_paise ?? null,
+      quickCounts: prod.quick_counts ?? null,
     },
     categories: catRows.map((cat) => ({
       id: cat.id,

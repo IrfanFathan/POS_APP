@@ -381,7 +381,7 @@ export function CategoryManagerClient({
             return (
               <li
                 key={category.id}
-                className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md"
+                className="flex flex-col gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-sm">
                   <div className="min-w-0 flex-1 basis-[140px]">
@@ -407,7 +407,7 @@ export function CategoryManagerClient({
                       onClick={() => {
                         if (!isFirst && !isRowBusy) void handleMove(index, -1);
                       }}
-                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button border border-outline-variant bg-surface text-on-surface hover:bg-surface-container aria-disabled:cursor-not-allowed aria-disabled:bg-surface-container-high aria-disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
+                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button border border-outline-variant bg-surface text-on-surface transition-colors duration-state-change hover:bg-surface-container aria-disabled:cursor-not-allowed aria-disabled:bg-surface-container-high aria-disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
                     >
                       <ArrowUp className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -422,7 +422,7 @@ export function CategoryManagerClient({
                       onClick={() => {
                         if (!isLast && !isRowBusy) void handleMove(index, 1);
                       }}
-                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button border border-outline-variant bg-surface text-on-surface hover:bg-surface-container aria-disabled:cursor-not-allowed aria-disabled:bg-surface-container-high aria-disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
+                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button border border-outline-variant bg-surface text-on-surface transition-colors duration-state-change hover:bg-surface-container aria-disabled:cursor-not-allowed aria-disabled:bg-surface-container-high aria-disabled:text-on-surface-variant disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
                     >
                       <ArrowDown className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -431,7 +431,7 @@ export function CategoryManagerClient({
                       aria-label={`Edit ${category.name}`}
                       disabled={isRowBusy}
                       onClick={() => openEditSheet(category)}
-                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button border border-outline-variant bg-surface text-primary hover:bg-surface-container disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
+                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button border border-outline-variant bg-surface text-primary transition-colors duration-state-change hover:bg-surface-container disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
                     >
                       <Pencil className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -447,7 +447,7 @@ export function CategoryManagerClient({
                           setDeleteTarget(category);
                         }
                       }}
-                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button border border-outline-variant bg-surface text-danger hover:bg-danger-container/30 disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
+                      className="inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-button border border-outline-variant bg-surface text-danger transition-colors duration-state-change hover:bg-danger-container/30 disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
                     >
                       <Trash2 className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -514,6 +514,7 @@ export function CategoryManagerClient({
               if (formError) setFormError(null);
             }}
             disabled={saving}
+            className="malayalam-text"
           />
           <Switch
             label="Active on Sale screen"

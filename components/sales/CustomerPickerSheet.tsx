@@ -248,7 +248,7 @@ export function CustomerPickerSheet({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search name / phone"
-                className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-9 pr-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
+                className="min-h-touch-min w-full rounded-full border border-outline-variant bg-surface py-sm pl-9 pr-sm text-body-md text-on-surface shadow-sm transition-shadow placeholder:text-on-surface-variant focus:border-on-surface focus:shadow-card-float"
               />
             </div>
             <Button
@@ -276,10 +276,10 @@ export function CustomerPickerSheet({
                   handleClose();
                 }}
                 className={cn(
-                  "flex min-h-[56px] w-full items-center justify-between gap-sm rounded-card border p-md text-left",
+                  "flex min-h-[56px] w-full items-center justify-between gap-sm rounded-card border p-md text-left shadow-sm transition-colors duration-state-change",
                   selectedCustomerId === null
                     ? "border-primary bg-primary-container/30 text-on-surface"
-                    : "border-outline-variant bg-surface text-on-surface hover:bg-surface-container",
+                    : "border-hairline-soft bg-surface text-on-surface hover:bg-surface-container-low",
                 )}
               >
                 <span className="flex items-center gap-sm text-title-md">
@@ -309,10 +309,10 @@ export function CustomerPickerSheet({
                         handleClose();
                       }}
                       className={cn(
-                        "flex min-h-[60px] w-full items-center justify-between gap-sm rounded-card border p-md text-left",
+                        "flex min-h-[60px] w-full items-center justify-between gap-sm rounded-card border p-md text-left shadow-sm transition-colors duration-state-change",
                         selected
                           ? "border-primary bg-primary-container/30 text-on-surface"
-                          : "border-outline-variant bg-surface text-on-surface hover:bg-surface-container",
+                          : "border-hairline-soft bg-surface text-on-surface hover:bg-surface-container-low",
                       )}
                     >
                       <div className="min-w-0 flex-1">
@@ -332,6 +332,11 @@ export function CustomerPickerSheet({
                               aria-hidden="true"
                             />
                             <span>{formatPaise(customer.balancePaise)} due</span>
+                          </span>
+                        )}
+                        {customer.balancePaise < 0 && (
+                          <span className="inline-flex items-center rounded-chip bg-success-container px-sm py-0.5 text-label-sm text-on-success-container tabular-nums">
+                            {formatPaise(Math.abs(customer.balancePaise))} adv
                           </span>
                         )}
                         {selected && (

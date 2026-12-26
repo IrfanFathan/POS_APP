@@ -1,11 +1,10 @@
 "use client";
 
 import {
-  BarChart3,
-  Check,
-  MoreHorizontal,
-  Package,
-  Store,
+  Boxes,
+  LayoutGrid,
+  ShoppingBag,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -40,18 +39,55 @@ function isNavItemActive(pathname: string, item: BottomNavItem): boolean {
   return matchesRoutePrefix(pathname, item.href);
 }
 
-function NavIcon({ itemKey }: { itemKey: BottomNavItem["key"] }) {
+function NavIcon({
+  itemKey,
+  active,
+}: {
+  itemKey: BottomNavItem["key"];
+  active: boolean;
+}) {
+  const strokeWidth = active ? 2.2 : 1.75;
   switch (itemKey) {
     case "sell":
-      return <Store className="h-5 w-5" aria-hidden="true" />;
+      return (
+        <ShoppingBag
+          className="h-5 w-5"
+          strokeWidth={strokeWidth}
+          aria-hidden="true"
+        />
+      );
     case "customers":
-      return <Users className="h-5 w-5" aria-hidden="true" />;
+      return (
+        <Users
+          className="h-5 w-5"
+          strokeWidth={strokeWidth}
+          aria-hidden="true"
+        />
+      );
     case "products":
-      return <Package className="h-5 w-5" aria-hidden="true" />;
+      return (
+        <Boxes
+          className="h-5 w-5"
+          strokeWidth={strokeWidth}
+          aria-hidden="true"
+        />
+      );
     case "reports":
-      return <BarChart3 className="h-5 w-5" aria-hidden="true" />;
+      return (
+        <TrendingUp
+          className="h-5 w-5"
+          strokeWidth={strokeWidth}
+          aria-hidden="true"
+        />
+      );
     case "more":
-      return <MoreHorizontal className="h-5 w-5" aria-hidden="true" />;
+      return (
+        <LayoutGrid
+          className="h-5 w-5"
+          strokeWidth={strokeWidth}
+          aria-hidden="true"
+        />
+      );
   }
 }
 
@@ -90,12 +126,12 @@ export function BottomNav({ items }: Props) {
     <nav
       ref={navRef}
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-outline-variant bg-surface shadow-upward pb-safe md:max-w-3xl lg:max-w-5xl"
+      className="fixed bottom-0 left-0 right-0 z-30 mx-auto w-full max-w-md border-t border-hairline-soft bg-surface shadow-upward pb-safe md:max-w-3xl lg:max-w-5xl print:hidden"
     >
       <div
         className={cn(
-          "grid items-center py-xs",
-          isDenseTabs ? "gap-0 px-0.5" : "gap-0.5 px-xs",
+          "grid items-center py-1",
+          isDenseTabs ? "gap-0 px-0.5" : "gap-1 px-xs",
           gridColsClass,
         )}
       >
@@ -108,27 +144,32 @@ export function BottomNav({ items }: Props) {
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "relative flex min-h-touch-min min-w-0 flex-col items-center justify-center gap-0.5 rounded-button py-xs transition-colors duration-state-change ease-state-change",
+                "group relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-card py-1 transition-colors duration-state-change ease-state-change",
                 isDenseTabs ? "px-0.5" : "px-xs",
                 isActive
-                  ? "text-primary"
-                  : "text-on-surface-variant hover:text-on-surface",
+                  ? "text-primary-active font-semibold"
+                  : "text-on-surface-variant font-medium hover:text-on-surface",
               )}
             >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 h-0.5 w-7 rounded-full bg-primary"
+                />
+              )}
               <span
                 className={cn(
-                  "inline-flex max-w-full items-center justify-center gap-0.5 rounded-chip px-sm py-0.5",
-                  isActive && "bg-primary-container text-on-primary-container",
+                  "inline-flex h-7 w-11 max-w-full items-center justify-center rounded-full transition-colors duration-state-change",
+                  isActive
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "group-hover:bg-surface-container",
                 )}
               >
-                <NavIcon itemKey={item.key} />
-                {isActive && (
-                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                )}
+                <NavIcon itemKey={item.key} active={isActive} />
               </span>
               <span
                 className={cn(
-                  "max-w-full truncate text-label-sm",
+                  "max-w-full truncate text-[10px] leading-[1.35] malayalam-text min-[360px]:text-label-sm",
                   isDenseTabs && "tracking-normal min-[380px]:tracking-[0.2px]",
                 )}
               >

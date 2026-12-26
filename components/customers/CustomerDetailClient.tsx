@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  ArrowDownLeft,
   Banknote,
   CheckCircle2,
   MessageCircle,
   Pencil,
+  ReceiptText,
   RotateCcw,
   Wallet,
 } from "lucide-react";
@@ -161,7 +163,7 @@ export function CustomerDetailClient({
       )}
 
       {/* Customer identity strip with quick Edit button */}
-      <div className="flex items-start justify-between gap-sm">
+      <div className="flex items-start justify-between gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm">
         <div className="flex min-w-0 flex-col">
           <p className="break-words text-title-lg text-on-surface malayalam-text">
             {customer.name}
@@ -179,7 +181,7 @@ export function CustomerDetailClient({
           type="button"
           aria-label={`Edit ${customer.name}`}
           onClick={() => setEditOpen(true)}
-          className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface text-on-surface hover:bg-surface-container"
+          className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface transition-colors duration-state-change hover:bg-surface-container"
         >
           <Pencil className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -191,10 +193,10 @@ export function CustomerDetailClient({
         aria-live="polite"
         aria-atomic="true"
         className={cn(
-          "flex flex-wrap items-center justify-between gap-md rounded-card border p-lg",
+          "flex flex-wrap items-center justify-between gap-md rounded-card border p-lg shadow-sm",
           hasDue
-            ? "border-danger bg-danger-container text-on-danger-container"
-            : "border-success bg-success-container text-on-success-container",
+            ? "border-danger/30 bg-danger-container text-on-danger-container"
+            : "border-success/30 bg-success-container text-on-success-container",
         )}
       >
         <div className="flex flex-col gap-xs">
@@ -376,41 +378,71 @@ export function CustomerDetailClient({
                   return (
                     <li
                       key={entry.id}
-                      className="flex flex-wrap items-start justify-between gap-sm rounded-card border border-outline-variant bg-surface p-md"
+                      className="flex flex-wrap items-start justify-between gap-sm rounded-card border border-hairline-soft bg-surface p-md shadow-sm"
                     >
-                      <div className="flex min-w-[10.5rem] flex-1 flex-col gap-xs">
-                        <p
+                      <div className="flex min-w-[10rem] flex-1 items-start gap-sm">
+                        <span
+                          aria-hidden="true"
                           className={cn(
-                            "break-words text-title-md tabular-nums",
-                            titleColor,
-                            entry.saleVoided &&
-                              entry.entryType === "debit" &&
-                              "line-through",
+                            "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+                            entry.entryType === "payment"
+                              ? "bg-success-container text-success"
+                              : entry.entryType === "reversal"
+                                ? "bg-surface-container text-on-surface-variant"
+                                : "bg-primary-container/60 text-primary-active",
                           )}
                         >
-                          {titleText}
-                          {entry.saleVoided && entry.entryType === "debit"
-                            ? " (Voided)"
-                            : ""}
-                        </p>
-                        <p className="break-words text-body-md text-on-surface-variant malayalam-text">
-                          {metaParts.join(" • ")}
-                        </p>
-                        {entry.note && entry.entryType === "payment" && (
-                          <p className="break-words text-body-md text-on-surface-variant malayalam-text">
-                            {entry.note}
+                          {entry.entryType === "payment" ? (
+                            <ArrowDownLeft className="h-4 w-4" />
+                          ) : entry.entryType === "reversal" ? (
+                            <RotateCcw className="h-4 w-4" />
+                          ) : (
+                            <ReceiptText className="h-4 w-4" />
+                          )}
+                        </span>
+                        <div className="flex min-w-0 flex-1 flex-col gap-xs">
+                          <p
+                            className={cn(
+                              "break-words text-title-md tabular-nums",
+                              titleColor,
+                              entry.saleVoided &&
+                                entry.entryType === "debit" &&
+                                "line-through",
+                            )}
+                          >
+                            {titleText}
+                            {entry.saleVoided && entry.entryType === "debit"
+                              ? " (Voided)"
+                              : ""}
                           </p>
-                        )}
+                          <p className="break-words text-body-md text-on-surface-variant malayalam-text">
+                            {metaParts.join(" • ")}
+                          </p>
+                          {entry.note && entry.entryType === "payment" && (
+                            <p className="break-words text-body-md text-on-surface-variant malayalam-text">
+                              {entry.note}
+                            </p>
+                          )}
+                          {entry.saleId && entry.entryType === "debit" && (
+                            <Link
+                              href={`/sell/thank-you/${entry.saleId}`}
+                              className="inline-flex w-fit items-center gap-xs rounded-full border border-outline-variant bg-surface-container-low px-sm py-1 text-label-md text-primary-active transition-colors duration-state-change hover:bg-surface-container"
+                            >
+                              <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>View / Print bill</span>
+                            </Link>
+                          )}
+                        </div>
                       </div>
 
                       <span
                         className={cn(
-                          "inline-flex shrink-0 items-center gap-xs text-label-md tabular-nums",
+                          "inline-flex shrink-0 items-center gap-xs rounded-chip px-sm py-0.5 text-label-md tabular-nums",
                           runningDue
-                            ? "text-danger"
+                            ? "bg-danger-container text-on-danger-container"
                             : runningAdv
-                              ? "text-success"
-                              : "text-on-surface-variant",
+                              ? "bg-success-container text-on-success-container"
+                              : "bg-surface-container text-on-surface-variant",
                         )}
                       >
                         {runningDue && (

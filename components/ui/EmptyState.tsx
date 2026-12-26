@@ -19,7 +19,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-md rounded-card border border-outline-variant bg-surface px-lg py-2xl text-center",
+        "flex flex-col items-center justify-center gap-md rounded-lg border border-outline-variant bg-surface px-lg py-2xl text-center shadow-sm",
         className,
       )}
     >
@@ -31,7 +31,7 @@ export function EmptyState({
           {icon}
         </span>
       )}
-      <div className="flex flex-col gap-xs">
+      <div className="flex flex-col gap-xs malayalam-text">
         <p className="text-title-md text-on-surface">{title}</p>
         {description && (
           <p className="text-body-md text-on-surface-variant">{description}</p>

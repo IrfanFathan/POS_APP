@@ -298,6 +298,7 @@ function RecordPaymentSheetInner({
           variant="commit"
           size="lg"
           fullWidth
+          className="compact-sheet-cta"
           isLoading={submitting}
           loadingText="Saving payment..."
           leftIcon={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}

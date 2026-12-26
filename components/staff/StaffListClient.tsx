@@ -97,7 +97,7 @@ export function StaffListClient({
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search staff name or phone"
-                className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-10 pr-lg text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
+                className="min-h-touch-min w-full rounded-full border border-outline-variant bg-surface py-sm pl-10 pr-lg text-body-md text-on-surface shadow-sm transition-shadow placeholder:text-on-surface-variant focus:border-on-surface focus:shadow-card-float"
               />
             </div>
 
@@ -173,10 +173,10 @@ export function StaffListClient({
                   <Link
                     href={`/staff/${member.id}`}
                     className={cn(
-                      "flex min-h-[72px] items-center justify-between gap-md rounded-card border border-outline-variant p-md transition-colors duration-state-change hover:bg-surface-container",
+                      "flex min-h-[72px] items-center justify-between gap-md rounded-card border border-hairline-soft p-md shadow-sm transition-[background-color,box-shadow] duration-state-change hover:shadow-card-float",
                       member.isActive
-                        ? "bg-surface"
-                        : "bg-surface-container/60 text-on-surface-variant",
+                        ? "bg-surface hover:bg-surface-container-low"
+                        : "bg-surface-container/60 text-on-surface-variant hover:bg-surface-container",
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-md">

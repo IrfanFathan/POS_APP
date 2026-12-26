@@ -8,10 +8,12 @@ import { Button } from "./Button";
 function SheetHarness({
   withFooter = true,
   closeOnBackdropClick = true,
+  compact = false,
   subtitleClassName,
 }: {
   withFooter?: boolean;
   closeOnBackdropClick?: boolean;
+  compact?: boolean;
   subtitleClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -24,6 +26,7 @@ function SheetHarness({
       <BottomSheet
         isOpen={open}
         onClose={() => setOpen(false)}
+        compact={compact}
         title="ബ്രോയിലർ ചിക്കൻ"
         subtitle="₹220/kg"
         subtitleClassName={subtitleClassName}
@@ -47,6 +50,7 @@ describe("BottomSheet", () => {
     const dialog = screen.getByRole("dialog", { name: "ബ്രോയിലർ ചിക്കൻ" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveClass("max-h-[90dvh]");
+    expect(dialog).not.toHaveClass("compact-sheet-surface");
 
     const closeBtn = screen.getByRole("button", { name: "Close sheet" });
     const quickBtn = screen.getByRole("button", { name: "500g" });
@@ -88,5 +92,15 @@ describe("BottomSheet", () => {
     const primarySubtitle = screen.getByText("₹220/kg");
     expect(primarySubtitle).toHaveClass("text-primary");
     expect(primarySubtitle).not.toHaveClass("text-on-surface-variant");
+  });
+
+  test("adds compact-sheet-surface alongside base max-h-[90dvh] only when compact is true", async () => {
+    const user = userEvent.setup();
+    render(<SheetHarness compact />);
+
+    await user.click(screen.getByRole("button", { name: "Open sheet" }));
+    const dialog = screen.getByRole("dialog", { name: "ബ്രോയിലർ ചിക്കൻ" });
+    expect(dialog).toHaveClass("max-h-[90dvh]");
+    expect(dialog).toHaveClass("compact-sheet-surface");
   });
 });

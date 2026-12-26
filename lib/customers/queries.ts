@@ -1,4 +1,8 @@
-import type { ProductUnit } from "@/lib/format";
+import {
+  deriveGramsFromAmountPaise,
+  MIN_AMOUNT_ENTRY_PAISE,
+  type ProductUnit,
+} from "@/lib/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   recomputeBalanceFromLedger,
@@ -69,6 +73,8 @@ export type RepeatOrderItem = {
   productId: string;
   productName: string;
   unit: ProductUnit;
+  entryMode?: "weight" | "amount";
+  amountPaise?: number;
   quantity: number;
   oldPricePaise: number;
   currentPricePaise: number;
@@ -435,7 +441,9 @@ export async function getRepeatOrderForSell(
       .maybeSingle(),
     supabase
       .from("sale_items")
-      .select("product_id, product_name, unit, unit_price_paise, quantity, options")
+      .select(
+        "product_id, product_name, unit, unit_price_paise, entry_mode, quantity, line_total_paise, options",
+      )
       .eq("store_id", storeId)
       .eq("sale_id", saleId)
       .order("created_at", { ascending: true }),
@@ -455,7 +463,9 @@ export async function getRepeatOrderForSell(
     product_name: string;
     unit: ProductUnit;
     unit_price_paise: number;
+    entry_mode?: "weight" | "amount";
     quantity: number;
+    line_total_paise: number;
     options: unknown;
   };
 
@@ -491,11 +501,43 @@ export async function getRepeatOrderForSell(
         )
       : [];
 
+    const isAmountMode = row.entry_mode === "amount" && live.unit === "kg";
+    let quantity = row.quantity;
+    let amountPaise: number | undefined;
+    if (isAmountMode) {
+      amountPaise = row.line_total_paise;
+      if (live.pricePaise <= 0 || amountPaise < MIN_AMOUNT_ENTRY_PAISE) {
+        skippedItems.push({
+          productName: live.name,
+          reason: "inactive",
+        });
+        continue;
+      }
+      try {
+        quantity = deriveGramsFromAmountPaise(amountPaise, live.pricePaise);
+        if (quantity > 500_000) {
+          skippedItems.push({
+            productName: live.name,
+            reason: "inactive",
+          });
+          continue;
+        }
+      } catch {
+        skippedItems.push({
+          productName: live.name,
+          reason: "inactive",
+        });
+        continue;
+      }
+    }
+
     items.push({
       productId: live.id,
       productName: live.name,
       unit: live.unit,
-      quantity: row.quantity,
+      entryMode: isAmountMode ? "amount" : "weight",
+      ...(amountPaise !== undefined ? { amountPaise } : {}),
+      quantity,
       oldPricePaise: row.unit_price_paise,
       currentPricePaise: live.pricePaise,
       variants,

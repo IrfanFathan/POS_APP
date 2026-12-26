@@ -119,7 +119,7 @@ export function SalesLogClient({
             placeholder="Search bill # or customer"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="min-h-touch-min w-full rounded-button border border-outline bg-surface py-sm pl-10 pr-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
+            className="min-h-touch-min w-full rounded-full border border-outline-variant bg-surface py-sm pl-10 pr-md text-body-md text-on-surface shadow-xs malayalam-text placeholder:text-on-surface-variant transition-colors duration-state-change focus:border-on-surface"
           />
         </div>
 
@@ -256,8 +256,10 @@ export function SalesLogClient({
                 <Link
                   href={`/reports/sales/${sale.id}`}
                   className={cn(
-                    "flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant p-md transition-colors duration-state-change hover:bg-surface-container",
-                    isVoided ? "bg-surface-container-low" : "bg-surface",
+                    "flex flex-wrap items-center justify-between gap-sm rounded-card border border-hairline-soft p-md shadow-sm transition-[background-color,box-shadow] duration-state-change hover:shadow-card-float",
+                    isVoided
+                      ? "bg-surface-container-low hover:bg-surface-container"
+                      : "bg-surface hover:bg-surface-container-low",
                   )}
                 >
                   <div className="flex min-w-[10rem] flex-1 flex-col gap-0.5">

@@ -169,7 +169,7 @@ export function ProfileClient({ staff }: Props) {
   return (
     <div className="flex flex-1 flex-col justify-between gap-lg">
       <div className="flex flex-col gap-md">
-        <section className="flex flex-wrap items-center gap-md rounded-card border border-outline-variant bg-surface p-lg">
+        <section className="flex flex-wrap items-center gap-md rounded-card border border-hairline-soft bg-surface p-lg shadow-sm">
           <span
             aria-hidden="true"
             className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-headline-md font-bold text-on-primary"

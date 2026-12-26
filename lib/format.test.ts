@@ -1,12 +1,14 @@
 import { describe, expect, test } from "vitest";
 import {
   computeLineTotalPaise,
+  deriveGramsFromAmountPaise,
   formatBillNumber,
   formatGrams,
   formatIstTime,
   formatPaise,
   formatPaymentMode,
   formatRate,
+  MIN_AMOUNT_ENTRY_PAISE,
 } from "./format";
 
 describe("formatPaise", () => {
@@ -107,5 +109,45 @@ describe("formatBillNumber", () => {
     expect(() => formatBillNumber(0)).toThrow();
     expect(() => formatBillNumber(-5)).toThrow();
     expect(() => formatBillNumber(1.5)).toThrow();
+  });
+});
+
+describe("deriveGramsFromAmountPaise (property-style verification)", () => {
+  test("property check across Rs 1..2000/kg and Rs 10..10000: passes tolerance, exact amount total, and within 0.5g", () => {
+    expect(MIN_AMOUNT_ENTRY_PAISE).toBe(1000);
+
+    const samplePricesPaise = [
+      100, 150, 700, 1550, 5000, 12000, 22000, 22100, 38000, 54321, 99900, 150000, 200000,
+    ];
+    const sampleAmountsPaise = [
+      1000, 1100, 2500, 5000, 10000, 20000, 33300, 50000, 123400, 500000, 1000000,
+    ];
+
+    for (const unitPricePaise of samplePricesPaise) {
+      for (const amountPaise of sampleAmountsPaise) {
+        const derivedGrams = deriveGramsFromAmountPaise(amountPaise, unitPricePaise);
+        expect(derivedGrams).toBeGreaterThanOrEqual(1);
+
+        // Matches DB exact formula: round((grams * unit_price_paise) / 1000)
+        const recomputedPaise = computeLineTotalPaise(derivedGrams, unitPricePaise, "kg");
+        const tolerancePaise = Math.ceil(unitPricePaise / 2000) + 1;
+        expect(Math.abs(amountPaise - recomputedPaise)).toBeLessThanOrEqual(tolerancePaise);
+
+        // Exact continuous weight is within +/- 0.5 g of derived integer grams
+        const exactGrams = (amountPaise * 1000) / unitPricePaise;
+        expect(Math.abs(exactGrams - derivedGrams)).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
+  test("handles 1 g minimum boundary and rejects amount too small to buy 1 g", () => {
+    // 100p at 100000p/kg -> 1 g exactly
+    expect(deriveGramsFromAmountPaise(100, 100_000)).toBe(1);
+    // 250p at 250000p/kg -> 1 g
+    expect(deriveGramsFromAmountPaise(250, 250_000)).toBe(1);
+    // 100p at 250000p/kg -> round(0.4) = 0 g -> must throw
+    expect(() => deriveGramsFromAmountPaise(100, 250_000)).toThrow(/1 g/);
+    // Zero price throws cleanly
+    expect(() => deriveGramsFromAmountPaise(20000, 0)).toThrow();
   });
 });
