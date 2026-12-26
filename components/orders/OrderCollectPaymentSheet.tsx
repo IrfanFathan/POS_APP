@@ -222,7 +222,6 @@ function OrderCollectPaymentSheetInner({
               ? item.finalQuantity
               : null,
         })),
-        })),
       }),
     [
       storeBranding,
