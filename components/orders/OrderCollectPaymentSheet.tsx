@@ -25,12 +25,11 @@ import {
 } from "@/components/ui";
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
 import { cn } from "@/lib/cn";
+import { formatGrams, formatPaise } from "@/lib/format";
 import {
+  buildInvoicePreviewData,
   formatDerivedWeightLabel,
-  formatGrams,
-  formatPaise,
-} from "@/lib/format";
-import { buildInvoicePreviewData } from "@/lib/invoice/template";
+} from "@/lib/invoice/template";
 import type { OrderSummaryView } from "@/lib/orders/queries";
 import type { SellCustomer } from "@/lib/sales/queries";
 import {
