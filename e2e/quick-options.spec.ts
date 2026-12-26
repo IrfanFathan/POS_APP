@@ -1,4 +1,15 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+
+async function assertNoAxeViolations(page: Page, label: string) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(
+    results.violations,
+    `${label} axe violations: ${JSON.stringify(results.violations.map((v) => v.id))}`,
+  ).toEqual([]);
+}
 
 async function assertSheetFits360x640(page: Page, label: string) {
   const sheet = page.getByRole("dialog");
@@ -47,12 +58,21 @@ test("Quick options & Amount entry mode end-to-end (settings, override confirmat
   await page.getByRole("link", { name: /Skip for now/i }).click();
   await page.waitForURL(/\/sell/);
 
-  // 2. Store quick defaults update (+ ₹150)
+  // 2. Store quick defaults update (+ ₹150) & axe scan
   await page.goto("/store", { waitUntil: "networkidle" });
+  await assertNoAxeViolations(page, "/store quick defaults");
   await page.getByLabel("Add quick amount (₹)").fill("150");
   await page.getByRole("button", { name: "Add amount" }).click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Store details saved.")).toBeVisible();
+
+  // Verify no phantom interactive buttons exist in POS chip preview
+  const storePreviewButtons = await page
+    .getByRole("list", { name: "POS chip preview" })
+    .first()
+    .locator("button")
+    .count();
+  expect(storePreviewButtons).toBe(0);
 
   // 3. Add category & Broiler product (₹220/kg)
   await page.goto("/products/categories", { waitUntil: "networkidle" });
@@ -68,14 +88,18 @@ test("Quick options & Amount entry mode end-to-end (settings, override confirmat
   await page.getByRole("button", { name: /^Add product$/i }).click();
   await page.waitForURL(/\/products$/);
 
-  // Test per-product override & Use store defaults clear confirmation
+  // Test per-product override & Use store defaults clear confirmation (when customized)
   await page.getByRole("link", { name: /Broiler Chicken/i }).first().click();
   await page.waitForURL(/\/products\/.+/);
+  await assertNoAxeViolations(page, "/products/[id] quick options");
   const useDefaultsSwitch = page.getByRole("switch", {
     name: /Use store defaults/i,
   });
   await useDefaultsSwitch.click();
   await expect(useDefaultsSwitch).toHaveAttribute("aria-checked", "false");
+  // Add a custom amount ₹750 so clearing prompts confirmation
+  await page.getByLabel("Add quick amount (₹)").fill("750");
+  await page.getByRole("button", { name: "Add amount" }).click();
   await useDefaultsSwitch.click();
   const clearDialog = page.getByRole("dialog", {
     name: /Clear custom quick options/i,
@@ -85,6 +109,12 @@ test("Quick options & Amount entry mode end-to-end (settings, override confirmat
     .getByRole("button", { name: /Clear & use store defaults/i })
     .click();
   await expect(useDefaultsSwitch).toHaveAttribute("aria-checked", "true");
+
+  // Also test saving a custom per-product list and removing ₹150 for Broiler Chicken
+  await useDefaultsSwitch.click();
+  await page.getByRole("button", { name: "Remove ₹150" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Product saved.")).toBeVisible();
 
   // 4. Sell screen: create customer + open Broiler Chicken weight sheet at 360x640
   await page.goto("/sell", { waitUntil: "networkidle" });
@@ -98,21 +128,24 @@ test("Quick options & Amount entry mode end-to-end (settings, override confirmat
 
   await page.getByRole("button", { name: /Broiler Chicken/i }).click();
   await assertSheetFits360x640(page, "Weight mode 360x640");
+  await assertNoAxeViolations(page, "WeightEntrySheet Weight mode");
 
   // Switch to Amount (₹) mode -> whole rupees only, no decimal key, live ~909 g
   await page.getByRole("radio", { name: "Amount (₹)" }).click();
   await assertSheetFits360x640(page, "Amount mode 360x640");
+  await assertNoAxeViolations(page, "WeightEntrySheet Amount mode");
   await expect(
     page.getByRole("button", { name: "Decimal point" }),
   ).toHaveCount(0);
 
-  // Configured ₹150 chip from store defaults should be visible
-  await expect(page.getByRole("button", { name: "₹150" })).toBeVisible();
+  // Per-product override removed ₹150 while keeping ₹200
+  await expect(page.getByRole("button", { name: "₹150" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "₹200" })).toBeVisible();
 
   // Below ₹10 validation
   const weightSheet = page.getByRole("dialog");
   await weightSheet.getByRole("button", { name: "5", exact: true }).click();
-  await expect(weightSheet.getByRole("alert")).toContainText(/Minimum ₹10/i);
+  await expect(weightSheet.getByRole("status")).toContainText(/Minimum ₹10/i);
   await expect(weightSheet.getByRole("button", { name: "Add to cart" })).toBeDisabled();
 
   // Clear and enter ₹200 -> about 909 g

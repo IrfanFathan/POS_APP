@@ -127,14 +127,14 @@ function formatLastEntryLabel(
 }
 
 function sanitizeLastEntry(
-  isKg: boolean,
+  canUseAmountMode: boolean,
   lastEntry?: LastProductEntry | null,
   lastQuantity?: number | null,
 ): LastProductEntry | null {
   if (lastEntry) {
     if (lastEntry.entryMode === "amount") {
       if (
-        isKg &&
+        canUseAmountMode &&
         lastEntry.amountPaise !== undefined &&
         Number.isSafeInteger(lastEntry.amountPaise) &&
         lastEntry.amountPaise >= MIN_AMOUNT_ENTRY_PAISE &&
@@ -212,9 +212,11 @@ function WeightEntrySheetInner({
 }) {
   const formId = useId();
   const emptyHintId = useId();
+  const amountDisabledHintId = useId();
   const isKg = product.unit === "kg";
+  const canUseAmountMode = isKg && product.pricePaise > 0;
   const initialMode: SaleEntryMode =
-    isKg && editingItem?.entryMode === "amount" && product.pricePaise > 0
+    canUseAmountMode && editingItem?.entryMode === "amount"
       ? "amount"
       : "weight";
 
@@ -247,12 +249,13 @@ function WeightEntrySheetInner({
     : 0;
 
   let derivedAmountGrams = 0;
-  let amountDerivedError: string | null = null;
+  let amountBelowMinimum = false;
+  let amountHardError: string | null = null;
   if (isAmountMode && enteredAmountPaise > 0) {
     if (enteredAmountPaise < MIN_AMOUNT_ENTRY_PAISE) {
-      amountDerivedError = `Minimum ${formatPaise(MIN_AMOUNT_ENTRY_PAISE)}`;
+      amountBelowMinimum = true;
     } else if (product.pricePaise <= 0) {
-      amountDerivedError = "Set a positive price before billing by amount";
+      amountHardError = "Set a positive price before billing by amount";
     } else {
       try {
         const g = deriveGramsFromAmountPaise(
@@ -260,19 +263,19 @@ function WeightEntrySheetInner({
           product.pricePaise,
         );
         if (g > MAX_QUANTITY) {
-          amountDerivedError = "Weight exceeds 500 kg maximum";
+          amountHardError = "Weight exceeds 500 kg maximum";
         } else {
           derivedAmountGrams = g;
         }
       } catch {
-        amountDerivedError = "Amount too small to buy 1 g";
+        amountHardError = "Amount too small to buy 1 g";
       }
     }
   }
 
   const resolvedQuantity = isAmountMode ? derivedAmountGrams : quantityInt;
   const lineTotalPaise = isAmountMode
-    ? enteredAmountPaise > 0 && !amountDerivedError
+    ? enteredAmountPaise > 0 && !amountBelowMinimum && !amountHardError
       ? enteredAmountPaise
       : 0
     : quantityInt > 0
@@ -280,14 +283,13 @@ function WeightEntrySheetInner({
       : 0;
 
   const isEmpty = isAmountMode
-    ? enteredAmountPaise <= 0 || Boolean(amountDerivedError)
+    ? enteredAmountPaise <= 0 || amountBelowMinimum || Boolean(amountHardError)
     : quantityInt <= 0;
 
-  const showAmountError = isAmountMode && Boolean(amountDerivedError);
   const showEmptyError =
-    !showAmountError && hasInteracted && rawValue === "" && isEmpty;
-  const errorText = showAmountError
-    ? amountDerivedError
+    !amountBelowMinimum && !amountHardError && hasInteracted && rawValue === "" && isEmpty;
+  const alertText = amountHardError
+    ? amountHardError
     : showEmptyError
       ? isAmountMode
         ? `Enter at least ${formatPaise(MIN_AMOUNT_ENTRY_PAISE)}`
@@ -377,7 +379,7 @@ function WeightEntrySheetInner({
     });
   }
 
-  const validLastEntry = sanitizeLastEntry(isKg, lastEntry, lastQuantity);
+  const validLastEntry = sanitizeLastEntry(canUseAmountMode, lastEntry, lastQuantity);
   const quickWeights =
     product.quickWeightsG !== undefined
       ? product.quickWeightsG
@@ -396,6 +398,10 @@ function WeightEntrySheetInner({
     (validLastEntry.entryMode === "amount"
       ? isAmountMode && enteredAmountPaise === validLastEntry.amountPaise
       : !isAmountMode && quantityInt === validLastEntry.quantity);
+  const lastCrossesMode =
+    validLastEntry !== null &&
+    ((isAmountMode && validLastEntry.entryMode === "weight") ||
+      (!isAmountMode && validLastEntry.entryMode === "amount"));
 
   return (
     <BottomSheet
@@ -428,28 +434,34 @@ function WeightEntrySheetInner({
       pinnedSubheader={
         <div className="flex flex-col gap-1">
           {isKg && (
-            <SegmentedControl
-              label="Entry mode"
-              value={entryMode}
-              onChange={handleEntryModeSwitch}
-              options={[
-                { value: "weight", label: "Weight" },
-                {
-                  value: "amount",
-                  label: "Amount (₹)",
-                  disabled: product.pricePaise <= 0,
-                },
-              ]}
-            />
+            <div className="flex flex-col gap-0.5">
+              <SegmentedControl
+                label="Entry mode"
+                value={entryMode}
+                onChange={handleEntryModeSwitch}
+                options={[
+                  { value: "weight", label: "Weight" },
+                  {
+                    value: "amount",
+                    label: "Amount (₹)",
+                    disabled: !canUseAmountMode,
+                  },
+                ]}
+              />
+              {!canUseAmountMode && (
+                <p
+                  id={amountDisabledHintId}
+                  className="text-label-sm text-on-surface-variant"
+                >
+                  Set a price per kg to bill by amount
+                </p>
+              )}
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface-container-low px-md py-0.5">
             <div className="flex min-w-0 flex-col">
-              <div
-                aria-live="polite"
-                aria-atomic="true"
-                className="flex items-baseline gap-xs tabular-nums"
-              >
+              <div className="flex items-baseline gap-xs tabular-nums">
                 {isAmountMode ? (
                   <>
                     <span className="text-title-md text-on-surface-variant">₹</span>
@@ -483,7 +495,9 @@ function WeightEntrySheetInner({
                 >
                   {derivedAmountGrams > 0
                     ? `about ${formatDerivedWeightLabel(derivedAmountGrams)}`
-                    : "Enter whole rupees"}
+                    : amountBelowMinimum
+                      ? `Below ${formatPaise(MIN_AMOUNT_ENTRY_PAISE)} minimum`
+                      : `Enter whole rupees (min ${formatPaise(MIN_AMOUNT_ENTRY_PAISE)})`}
                 </span>
               )}
             </div>
@@ -522,21 +536,26 @@ function WeightEntrySheetInner({
       }
       footer={
         <div className="flex w-full flex-col gap-0.5">
-          {errorText ? (
+          {alertText ? (
             <p
               id={emptyHintId}
               role="alert"
               className="inline-flex min-h-[26px] items-center gap-xs text-label-lg text-danger"
             >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errorText}</span>
+              <span>{alertText}</span>
+            </p>
+          ) : amountBelowMinimum ? (
+            <p
+              id={emptyHintId}
+              role="status"
+              className="inline-flex min-h-[26px] items-center gap-xs text-label-lg text-danger"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Minimum {formatPaise(MIN_AMOUNT_ENTRY_PAISE)}</span>
             </p>
           ) : (
-            <div
-              aria-live="polite"
-              aria-atomic="true"
-              className="flex items-center justify-between gap-sm text-label-lg"
-            >
+            <div className="flex items-center justify-between gap-sm text-label-lg">
               <span className="inline-flex items-center gap-xs text-on-surface-variant">
                 <span>Line total</span>
                 {isEmpty && (
@@ -604,6 +623,11 @@ function WeightEntrySheetInner({
             {validLastEntry != null && (
               <Chip
                 selected={isLastSelected}
+                aria-label={
+                  lastCrossesMode
+                    ? `${formatLastEntryLabel(validLastEntry, product.unit)}, switches to ${validLastEntry.entryMode === "amount" ? "Amount" : "Weight"} mode`
+                    : undefined
+                }
                 onClick={() => {
                   setHasInteracted(true);
                   if (

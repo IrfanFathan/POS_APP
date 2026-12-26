@@ -862,7 +862,7 @@ export function ReportsClient({
             </div>
             {initialReport.topItems.some((item) => item.hasDerivedQuantity) && (
               <p className="text-label-sm text-on-surface-variant">
-                Quantities marked with ~ includes estimated weight from amount
+                Quantities marked with ~ include estimated weight from amount
                 sales.
               </p>
             )}
@@ -872,8 +872,8 @@ export function ReportsClient({
                   item.unit === "kg"
                     ? formatGrams(item.qtySum)
                     : `${item.qtySum} ${item.unit}`;
-                const qtyLabel = item.hasDerivedQuantity
-                  ? `~${rawQtyLabel}`
+                const qtyAccessibleLabel = item.hasDerivedQuantity
+                  ? `about ${rawQtyLabel}`
                   : rawQtyLabel;
                 const actualPct =
                   maxItemRevenue > 0
@@ -908,13 +908,20 @@ export function ReportsClient({
                           {formatPaise(item.revenuePaise)}
                         </span>
                         <span className="text-label-sm text-on-surface-variant">
-                          {qtyLabel}
+                          {item.hasDerivedQuantity ? (
+                            <>
+                              <span aria-hidden="true">~{rawQtyLabel}</span>
+                              <span className="sr-only">about {rawQtyLabel}</span>
+                            </>
+                          ) : (
+                            rawQtyLabel
+                          )}
                         </span>
                       </div>
                     </div>
                     <div
                       role="img"
-                      aria-label={`${item.productName}: ${qtyLabel}, ${formatPaise(item.revenuePaise)} (${actualPct}% of top item)`}
+                      aria-label={`${item.productName}: ${qtyAccessibleLabel}, ${formatPaise(item.revenuePaise)} (${actualPct}% of top item)`}
                       className="h-2 w-full overflow-hidden rounded-full bg-surface-container"
                     >
                       <div

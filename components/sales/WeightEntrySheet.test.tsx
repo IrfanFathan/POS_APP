@@ -250,7 +250,30 @@ describe("WeightEntrySheet", () => {
 
     await user.click(screen.getByRole("button", { name: "5" }));
     expect(screen.getByRole("button", { name: "Add to cart" })).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent(/Minimum ₹10/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/Minimum ₹10/i);
+  });
+
+  it("hides amount-mode Last chip and shows disabled hint when pricePaise is 0", () => {
+    render(
+      <WeightEntrySheet
+        isOpen
+        product={{
+          ...broiler,
+          pricePaise: 0,
+        }}
+        lastEntry={{ entryMode: "amount", quantity: 909, amountPaise: 20000 }}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText("Set a price per kg to bill by amount"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Amount (₹)" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: /Last: ₹200/i }),
+    ).not.toBeInTheDocument();
   });
 });
 

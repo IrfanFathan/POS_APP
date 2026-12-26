@@ -240,7 +240,7 @@ describe("ReportsClient", () => {
     });
     expect(within(topItemsSection).getByText("~1.909 kg")).toBeInTheDocument();
     expect(
-      within(topItemsSection).getByText(/includes estimated weight from amount sales/i),
+      within(topItemsSection).getByText(/include estimated weight from amount sales/i),
     ).toBeInTheDocument();
   });
 });

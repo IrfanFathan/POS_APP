@@ -216,6 +216,37 @@ describe("ProductEditForm", () => {
     expect(body.quickWeightsG).toBeNull();
     expect(body.quickAmountsPaise).toBeNull();
   });
+
+  it("skips clear confirmation when toggling Use store defaults OFF then ON with zero edits", async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductEditForm
+        mode="edit"
+        categories={categories}
+        initialProduct={{
+          ...existingProduct,
+          useStoreQuickDefaults: true,
+        }}
+        storeQuickDefaults={{
+          quickWeightsG: [100, 200, 250, 500, 1000, 2000],
+          quickAmountsPaise: [10000, 20000, 50000],
+          quickCounts: [1, 6, 12, 30],
+        }}
+        canEditPrice
+      />,
+    );
+
+    const defaultsSwitch = screen.getByRole("switch", {
+      name: /Use store defaults/i,
+    });
+    await user.click(defaultsSwitch);
+    expect(defaultsSwitch).toHaveAttribute("aria-checked", "false");
+    await user.click(defaultsSwitch);
+    expect(
+      screen.queryByRole("dialog", { name: /Clear custom quick options/i }),
+    ).not.toBeInTheDocument();
+    expect(defaultsSwitch).toHaveAttribute("aria-checked", "true");
+  });
 });
 
 function withinConfirmOrDoc(container: HTMLElement, name: string) {

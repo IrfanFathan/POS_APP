@@ -238,9 +238,12 @@ export function ProductEditForm({
         pricingBasis: pricingBasis === "inherit" ? null : pricingBasis,
         isActive,
         useStoreQuickDefaults,
-        quickWeightsG: useStoreQuickDefaults ? null : quickWeightsG,
-        quickAmountsPaise: useStoreQuickDefaults ? null : quickAmountsPaise,
-        quickCounts: useStoreQuickDefaults ? null : quickCounts,
+        quickWeightsG:
+          useStoreQuickDefaults || unit !== "kg" ? null : quickWeightsG,
+        quickAmountsPaise:
+          useStoreQuickDefaults || unit !== "kg" ? null : quickAmountsPaise,
+        quickCounts:
+          useStoreQuickDefaults || unit === "kg" ? null : quickCounts,
       };
 
       // Only include unit/pricePaise when caller has edit_price permission
@@ -619,8 +622,12 @@ export function ProductEditForm({
             const hasSavedCustom =
               initialProduct?.useStoreQuickDefaults === false ||
               (unit === "kg"
-                ? quickWeightsG.length > 0 || quickAmountsPaise.length > 0
-                : quickCounts.length > 0);
+                ? quickWeightsG.join(",") !==
+                    effectiveStoreDefaults.quickWeightsG.join(",") ||
+                  quickAmountsPaise.join(",") !==
+                    effectiveStoreDefaults.quickAmountsPaise.join(",")
+                : quickCounts.join(",") !==
+                  effectiveStoreDefaults.quickCounts.join(","));
             if (hasSavedCustom) {
               setConfirmClearQuickOpen(true);
             } else {
@@ -635,26 +642,41 @@ export function ProductEditForm({
               Using shop defaults
             </span>
             {unit === "kg" ? (
-              <div className="flex flex-wrap gap-xs text-label-md text-on-surface tabular-nums">
+              <ul
+                aria-label="Shop default quick options"
+                className="flex flex-wrap gap-xs text-label-md text-on-surface tabular-nums"
+              >
                 {effectiveStoreDefaults.quickWeightsG.map((g) => (
-                  <Chip key={`def-w-${g}`} selected={false} className="pointer-events-none">
+                  <li
+                    key={`def-w-${g}`}
+                    className="inline-flex min-h-[36px] items-center rounded-chip border border-outline-variant bg-surface px-md"
+                  >
                     {formatGrams(g)}
-                  </Chip>
+                  </li>
                 ))}
                 {effectiveStoreDefaults.quickAmountsPaise.map((p) => (
-                  <Chip key={`def-a-${p}`} selected={false} className="pointer-events-none">
+                  <li
+                    key={`def-a-${p}`}
+                    className="inline-flex min-h-[36px] items-center rounded-chip border border-outline-variant bg-surface px-md"
+                  >
                     {formatPaise(p)}
-                  </Chip>
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
-              <div className="flex flex-wrap gap-xs text-label-md text-on-surface tabular-nums">
+              <ul
+                aria-label="Shop default quick options"
+                className="flex flex-wrap gap-xs text-label-md text-on-surface tabular-nums"
+              >
                 {effectiveStoreDefaults.quickCounts.map((c) => (
-                  <Chip key={`def-c-${c}`} selected={false} className="pointer-events-none">
+                  <li
+                    key={`def-c-${c}`}
+                    className="inline-flex min-h-[36px] items-center rounded-chip border border-outline-variant bg-surface px-md"
+                  >
                     {`${c} ${unit}`}
-                  </Chip>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         ) : unit === "kg" ? (

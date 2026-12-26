@@ -221,9 +221,7 @@ export function InvoiceTemplate({
             <tbody>
               {invoice.items.map((item) => {
                 const isAmountMode = item.entryMode === "amount";
-                const qtyLabel = isAmountMode
-                  ? `~${formatDerivedWeightLabel(item.quantity)}`
-                  : formatInvoiceQuantity(item.quantity, item.unit);
+                const rawDerived = formatDerivedWeightLabel(item.quantity);
                 return (
                   <tr
                     key={item.id}
@@ -236,7 +234,14 @@ export function InvoiceTemplate({
                         isVoided && "text-on-surface-variant line-through",
                       )}
                     >
-                      {qtyLabel}
+                      {isAmountMode ? (
+                        <>
+                          <span aria-hidden="true">~{rawDerived}</span>
+                          <span className="sr-only">about {rawDerived}</span>
+                        </>
+                      ) : (
+                        formatInvoiceQuantity(item.quantity, item.unit)
+                      )}
                     </td>
                     <td
                       className={cn(
@@ -262,7 +267,7 @@ export function InvoiceTemplate({
                         )}
                         {isAmountMode && (
                           <span className="text-label-sm text-on-surface-variant tabular-nums">
-                            {item.actualWeightG
+                            {item.actualWeightG != null
                               ? `Amount entry • weighed ${formatDerivedWeightLabel(item.actualWeightG)}`
                               : "Amount entry (est. weight)"}
                           </span>

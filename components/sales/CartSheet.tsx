@@ -566,9 +566,8 @@ export function CartSheet({
             {items.map((item) => {
               const lineTotal = getCartItemLineTotalPaise(item);
               const isAmountMode = item.entryMode === "amount";
-              const qtyLabel = isAmountMode
-                ? `~${formatDerivedWeightLabel(item.quantity)}`
-                : item.unit === "kg"
+              const qtyLabel =
+                item.unit === "kg"
                   ? formatGrams(item.quantity)
                   : `${item.quantity} ${item.unit}`;
               const hasValidImg = Boolean(

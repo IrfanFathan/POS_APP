@@ -198,7 +198,7 @@ function OrderWeightSheetInner({
           <div className="flex items-center justify-between text-title-md">
             <span className="text-on-surface-variant">
               {item.entryMode === "amount"
-                ? "Fixed amount (weight only)"
+                ? `Fixed amount (total stays ${formatPaise(item.lineTotalPaise)})`
                 : item.pricingBasis === "live_weight"
                   ? "Billed on live weight"
                   : "Updated line total"}

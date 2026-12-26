@@ -1,8 +1,8 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useState } from "react";
-import { Button, Chip } from "@/components/ui";
+import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
   MAX_QUICK_AMOUNT_PAISE,
@@ -37,6 +37,18 @@ function formatQuickOptionChip(
   return unitSuffix ? `${value} ${unitSuffix}` : String(value);
 }
 
+function getRangeHint(kind: QuickOptionKind, weightUnit: "g" | "kg"): string {
+  if (kind === "weight") {
+    return weightUnit === "kg"
+      ? "Enter 0.001 to 20 kg (up to 3 decimals)."
+      : "Enter whole grams from 1 to 20,000 g (20 kg max).";
+  }
+  if (kind === "amount") {
+    return `Whole rupees from ₹${MIN_AMOUNT_ENTRY_PAISE / 100} to ₹${(MAX_QUICK_AMOUNT_PAISE / 100).toLocaleString("en-IN")}.`;
+  }
+  return `Whole numbers from ${MIN_QUICK_COUNT} to ${MAX_QUICK_COUNT.toLocaleString("en-IN")}.`;
+}
+
 export function QuickOptionListEditor({
   kind,
   title,
@@ -49,9 +61,18 @@ export function QuickOptionListEditor({
   const [draft, setDraft] = useState("");
   const [weightUnit, setWeightUnit] = useState<"g" | "kg">("g");
   const [error, setError] = useState<string | null>(null);
+  const [liveStatus, setLiveStatus] = useState<string>("");
 
-  const inputId = `quick-${kind}-input`;
+  const headingId = useId();
+  const inputId = useId();
+  const hintId = useId();
+  const errorId = useId();
+  const limitHintId = useId();
+  const blockDeleteHintId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
   const atLimit = values.length >= MAX_QUICK_OPTIONS_LEN;
+  const blockDelete = !allowEmpty && values.length <= 1;
 
   const inputLabel =
     kind === "weight"
@@ -66,6 +87,13 @@ export function QuickOptionListEditor({
       : kind === "amount"
         ? "Add amount"
         : "Add count";
+
+  const rangeHint = getRangeHint(kind, weightUnit);
+
+  const describedBy =
+    [error ? errorId : null, atLimit ? limitHintId : hintId]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   function handleAdd() {
     setError(null);
@@ -144,8 +172,14 @@ export function QuickOptionListEditor({
     }
 
     const next = normalizeQuickOptionsList([...values, normalizedVal]);
+    const label = formatQuickOptionChip(kind, normalizedVal, unitSuffix);
     onChange(next);
     setDraft("");
+    setLiveStatus(`${label} added (${next.length} of ${MAX_QUICK_OPTIONS_LEN}).`);
+
+    if (next.length >= MAX_QUICK_OPTIONS_LEN) {
+      requestAnimationFrame(() => headingRef.current?.focus());
+    }
   }
 
   function handleRemove(value: number) {
@@ -154,49 +188,73 @@ export function QuickOptionListEditor({
       setError("Keep at least one store default option.");
       return;
     }
-    onChange(values.filter((v) => v !== value));
+    const label = formatQuickOptionChip(kind, value, unitSuffix);
+    const next = values.filter((v) => v !== value);
+    onChange(next);
+    setLiveStatus(`${label} removed.`);
   }
 
   return (
     <div className="flex flex-col gap-sm rounded-card border border-outline-variant bg-surface p-md">
       <div className="flex flex-wrap items-center justify-between gap-xs">
-        <span className="text-label-lg text-on-surface">{title}</span>
+        <h3
+          id={headingId}
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-label-lg text-on-surface focus:outline-none"
+        >
+          {title}
+        </h3>
         <span className="text-label-sm text-on-surface-variant tabular-nums">
           {values.length} / {MAX_QUICK_OPTIONS_LEN}
         </span>
       </div>
+
+      <p aria-live="polite" className="sr-only">
+        {liveStatus}
+      </p>
 
       {values.length === 0 ? (
         <p className="rounded-button border border-dashed border-outline-variant px-md py-sm text-body-md text-on-surface-variant">
           No quick chips configured — cashiers can still enter any value on the keypad.
         </p>
       ) : (
-        <div className="flex flex-wrap gap-sm" role="list" aria-label={`${title} chips`}>
-          {values.map((val) => {
-            const label = formatQuickOptionChip(kind, val, unitSuffix);
-            const blockDelete = !allowEmpty && values.length <= 1;
-            return (
-              <div
-                key={val}
-                role="listitem"
-                className="inline-flex min-h-touch-min items-center gap-xs rounded-chip border border-outline bg-surface-container-low pl-md pr-xs text-label-lg text-on-surface tabular-nums"
-              >
-                <span>{label}</span>
-                <button
-                  type="button"
-                  disabled={disabled || blockDelete}
-                  onClick={() => handleRemove(val)}
-                  aria-label={`Remove ${label}`}
-                  className={cn(
-                    "inline-flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
-                    "disabled:cursor-not-allowed disabled:opacity-40",
-                  )}
+        <div className="flex flex-col gap-xs">
+          <ul
+            className="flex flex-wrap gap-sm"
+            aria-labelledby={headingId}
+          >
+            {values.map((val) => {
+              const label = formatQuickOptionChip(kind, val, unitSuffix);
+              return (
+                <li
+                  key={val}
+                  className="inline-flex min-h-touch-min items-center gap-xs rounded-chip border border-outline bg-surface-container-low pl-md pr-xs text-label-lg text-on-surface tabular-nums"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            );
-          })}
+                  <span>{label}</span>
+                  <button
+                    type="button"
+                    disabled={disabled || blockDelete}
+                    onClick={() => handleRemove(val)}
+                    aria-label={`Remove ${label}`}
+                    aria-describedby={blockDelete ? blockDeleteHintId : undefined}
+                    className={cn(
+                      "inline-flex min-h-touch-min min-w-touch-min items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
+                      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                      "disabled:cursor-not-allowed disabled:opacity-40",
+                    )}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {blockDelete && (
+            <p id={blockDeleteHintId} className="text-label-sm text-on-surface-variant">
+              Keep at least 1 store default option.
+            </p>
+          )}
         </div>
       )}
 
@@ -213,6 +271,8 @@ export function QuickOptionListEditor({
                 inputMode={kind === "weight" && weightUnit === "kg" ? "decimal" : "numeric"}
                 value={draft}
                 disabled={atLimit}
+                aria-invalid={Boolean(error)}
+                aria-describedby={describedBy}
                 placeholder={
                   kind === "weight"
                     ? weightUnit === "kg"
@@ -232,7 +292,7 @@ export function QuickOptionListEditor({
                     handleAdd();
                   }
                 }}
-                className="min-h-touch-min w-full rounded-input border border-outline bg-surface px-md text-body-lg text-on-surface tabular-nums placeholder:text-on-surface-variant focus:border-primary focus:outline-none disabled:bg-surface-container-high"
+                className="min-h-touch-min w-full rounded-input border border-outline bg-surface px-md text-body-lg text-on-surface tabular-nums placeholder:text-on-surface-variant focus:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:bg-surface-container-high"
               />
             </div>
 
@@ -249,7 +309,8 @@ export function QuickOptionListEditor({
                     aria-pressed={weightUnit === u}
                     onClick={() => setWeightUnit(u)}
                     className={cn(
-                      "min-h-[38px] min-w-[44px] rounded-sm px-sm text-label-md font-semibold",
+                      "min-h-touch-min min-w-touch-min rounded-sm px-sm text-label-md font-semibold",
+                      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                       weightUnit === u
                         ? "bg-primary text-on-primary"
                         : "text-on-surface-variant hover:text-on-surface",
@@ -266,6 +327,7 @@ export function QuickOptionListEditor({
               variant="outlined"
               size="md"
               disabled={atLimit}
+              aria-describedby={atLimit ? limitHintId : undefined}
               leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
               onClick={handleAdd}
             >
@@ -273,8 +335,18 @@ export function QuickOptionListEditor({
             </Button>
           </div>
 
+          <p id={hintId} className="text-label-sm text-on-surface-variant">
+            {rangeHint}
+          </p>
+
+          {atLimit && (
+            <p id={limitHintId} className="text-label-sm text-on-surface-variant">
+              Maximum {MAX_QUICK_OPTIONS_LEN} options reached. Remove one to add another.
+            </p>
+          )}
+
           {error && (
-            <p role="alert" className="text-label-md text-danger">
+            <p id={errorId} role="alert" className="text-label-md text-danger">
               {error}
             </p>
           )}
@@ -286,13 +358,16 @@ export function QuickOptionListEditor({
           <span className="text-label-sm text-on-surface-variant">
             POS chip preview
           </span>
-          <div className="flex flex-wrap gap-xs">
+          <ul aria-label="POS chip preview" className="flex flex-wrap gap-xs">
             {values.map((val) => (
-              <Chip key={val} selected={false} className="pointer-events-none">
+              <li
+                key={val}
+                className="inline-flex min-h-[36px] items-center rounded-chip border border-outline-variant bg-surface-container-low px-md text-label-md text-on-surface tabular-nums"
+              >
                 {formatQuickOptionChip(kind, val, unitSuffix)}
-              </Chip>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
     </div>
