@@ -13,11 +13,26 @@ import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
 import { cn } from "@/lib/cn";
 import {
   computeLineTotalPaise,
+  deriveGramsFromAmountPaise,
   formatGrams,
   formatPaise,
   formatRate,
+  MIN_AMOUNT_ENTRY_PAISE,
+  type SaleEntryMode,
 } from "@/lib/format";
+import { formatDerivedWeightLabel } from "@/lib/invoice/template";
 import type { SellProduct } from "@/lib/sales/queries";
+import {
+  STORE_DEFAULT_QUICK_AMOUNTS_PAISE,
+  STORE_DEFAULT_QUICK_COUNTS,
+  STORE_DEFAULT_QUICK_WEIGHTS_G,
+} from "@/lib/store/validation";
+
+export type LastProductEntry = {
+  entryMode: SaleEntryMode;
+  quantity: number;
+  amountPaise?: number;
+};
 
 export type CartItemDraft = {
   id: string;
@@ -27,15 +42,31 @@ export type CartItemDraft = {
   unitPricePaise: number;
   imageUrl: string | null;
   availableVariants: string[];
-  quantity: number; // grams for kg, count for piece/pack
+  entryMode?: SaleEntryMode;
+  amountPaise?: number;
+  quantity: number; // grams for kg (derived if entryMode === 'amount'), count for piece/pack
   variants: string[];
 };
+
+export function getCartItemLineTotalPaise(item: {
+  entryMode?: SaleEntryMode;
+  amountPaise?: number;
+  quantity: number;
+  unitPricePaise: number;
+  unit: SellProduct["unit"];
+}): number {
+  if (item.entryMode === "amount" && item.amountPaise !== undefined) {
+    return item.amountPaise;
+  }
+  return computeLineTotalPaise(item.quantity, item.unitPricePaise, item.unit);
+}
 
 type Props = {
   isOpen: boolean;
   product: SellProduct | null;
   editingItem?: CartItemDraft | null;
   lastQuantity?: number | null;
+  lastEntry?: LastProductEntry | null;
   existingInCartLabel?: string | null;
   onClose: () => void;
   onConfirm: (item: CartItemDraft) => void;
@@ -43,10 +74,8 @@ type Props = {
 
 type WeightUnit = "kg" | "g";
 
-const KG_QUICK_GRAMS = [250, 500, 1000, 2000] as const;
-const PIECE_QUICK_COUNTS = [6, 12, 30] as const;
-const PACK_QUICK_COUNTS = [1, 2, 5] as const;
-const MAX_LAST_QUANTITY = 500_000;
+const MAX_QUANTITY = 500_000;
+const MAX_AMOUNT_PAISE = 100_000_000;
 
 function parseRawQuantityToInt(
   rawValue: string,
@@ -68,6 +97,14 @@ function parseRawQuantityToInt(
   return Number.parseInt(trimmed, 10);
 }
 
+function parseWholeRupeesToPaise(rawRupees: string): number {
+  const trimmed = rawRupees.trim();
+  if (!trimmed || !/^\d+$/.test(trimmed)) return 0;
+  const rupees = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(rupees) || rupees <= 0) return 0;
+  return rupees * 100;
+}
+
 function gramsToDisplay(grams: number, weightUnit: WeightUnit): string {
   if (grams <= 0) return "";
   if (weightUnit === "g") return String(grams);
@@ -77,13 +114,56 @@ function gramsToDisplay(grams: number, weightUnit: WeightUnit): string {
   return `${whole}.${String(rem).padStart(3, "0").replace(/0+$/, "")}`;
 }
 
-function formatLastQuantityLabel(
-  quantity: number,
+function formatLastEntryLabel(
+  entry: LastProductEntry,
   unit: SellProduct["unit"],
 ): string {
+  if (entry.entryMode === "amount" && entry.amountPaise !== undefined) {
+    return `Last: ${formatPaise(entry.amountPaise)}`;
+  }
   return unit === "kg"
-    ? `Last: ${formatGrams(quantity)}`
-    : `Last: ${quantity} ${unit}`;
+    ? `Last: ${formatGrams(entry.quantity)}`
+    : `Last: ${entry.quantity} ${unit}`;
+}
+
+function sanitizeLastEntry(
+  isKg: boolean,
+  lastEntry?: LastProductEntry | null,
+  lastQuantity?: number | null,
+): LastProductEntry | null {
+  if (lastEntry) {
+    if (lastEntry.entryMode === "amount") {
+      if (
+        isKg &&
+        lastEntry.amountPaise !== undefined &&
+        Number.isSafeInteger(lastEntry.amountPaise) &&
+        lastEntry.amountPaise >= MIN_AMOUNT_ENTRY_PAISE &&
+        lastEntry.amountPaise <= MAX_AMOUNT_PAISE &&
+        lastEntry.amountPaise % 100 === 0
+      ) {
+        return lastEntry;
+      }
+      return null;
+    }
+    if (
+      Number.isSafeInteger(lastEntry.quantity) &&
+      lastEntry.quantity > 0 &&
+      lastEntry.quantity <= MAX_QUANTITY
+    ) {
+      return { entryMode: "weight", quantity: lastEntry.quantity };
+    }
+    return null;
+  }
+
+  if (
+    lastQuantity != null &&
+    Number.isSafeInteger(lastQuantity) &&
+    lastQuantity > 0 &&
+    lastQuantity <= MAX_QUANTITY
+  ) {
+    return { entryMode: "weight", quantity: lastQuantity };
+  }
+  return null;
 }
 
 export function WeightEntrySheet({
@@ -91,6 +171,7 @@ export function WeightEntrySheet({
   product,
   editingItem,
   lastQuantity = null,
+  lastEntry = null,
   existingInCartLabel = null,
   onClose,
   onConfirm,
@@ -102,6 +183,7 @@ export function WeightEntrySheet({
       product={product}
       editingItem={editingItem ?? null}
       lastQuantity={lastQuantity ?? null}
+      lastEntry={lastEntry ?? null}
       existingInCartLabel={existingInCartLabel}
       onClose={onClose}
       onConfirm={onConfirm}
@@ -114,6 +196,7 @@ function WeightEntrySheetInner({
   product,
   editingItem,
   lastQuantity,
+  lastEntry,
   existingInCartLabel,
   onClose,
   onConfirm,
@@ -122,6 +205,7 @@ function WeightEntrySheetInner({
   product: SellProduct;
   editingItem: CartItemDraft | null;
   lastQuantity: number | null;
+  lastEntry: LastProductEntry | null;
   existingInCartLabel?: string | null;
   onClose: () => void;
   onConfirm: (item: CartItemDraft) => void;
@@ -129,9 +213,18 @@ function WeightEntrySheetInner({
   const formId = useId();
   const emptyHintId = useId();
   const isKg = product.unit === "kg";
+  const initialMode: SaleEntryMode =
+    isKg && editingItem?.entryMode === "amount" && product.pricePaise > 0
+      ? "amount"
+      : "weight";
+
+  const [entryMode, setEntryMode] = useState<SaleEntryMode>(initialMode);
   const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [rawValue, setRawValue] = useState<string>(() => {
     if (editingItem) {
+      if (initialMode === "amount" && editingItem.amountPaise) {
+        return String(Math.trunc(editingItem.amountPaise / 100));
+      }
       return isKg
         ? gramsToDisplay(editingItem.quantity, "kg")
         : String(editingItem.quantity);
@@ -144,22 +237,86 @@ function WeightEntrySheetInner({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
 
-  const quantityInt = parseRawQuantityToInt(rawValue, product.unit, weightUnit);
-  const lineTotalPaise =
-    quantityInt > 0
+  const isAmountMode = isKg && entryMode === "amount";
+  const quantityInt = isAmountMode
+    ? 0
+    : parseRawQuantityToInt(rawValue, product.unit, weightUnit);
+
+  const enteredAmountPaise = isAmountMode
+    ? parseWholeRupeesToPaise(rawValue)
+    : 0;
+
+  let derivedAmountGrams = 0;
+  let amountDerivedError: string | null = null;
+  if (isAmountMode && enteredAmountPaise > 0) {
+    if (enteredAmountPaise < MIN_AMOUNT_ENTRY_PAISE) {
+      amountDerivedError = `Minimum ${formatPaise(MIN_AMOUNT_ENTRY_PAISE)}`;
+    } else if (product.pricePaise <= 0) {
+      amountDerivedError = "Set a positive price before billing by amount";
+    } else {
+      try {
+        const g = deriveGramsFromAmountPaise(
+          enteredAmountPaise,
+          product.pricePaise,
+        );
+        if (g > MAX_QUANTITY) {
+          amountDerivedError = "Weight exceeds 500 kg maximum";
+        } else {
+          derivedAmountGrams = g;
+        }
+      } catch {
+        amountDerivedError = "Amount too small to buy 1 g";
+      }
+    }
+  }
+
+  const resolvedQuantity = isAmountMode ? derivedAmountGrams : quantityInt;
+  const lineTotalPaise = isAmountMode
+    ? enteredAmountPaise > 0 && !amountDerivedError
+      ? enteredAmountPaise
+      : 0
+    : quantityInt > 0
       ? computeLineTotalPaise(quantityInt, product.pricePaise, product.unit)
       : 0;
-  const isEmpty = quantityInt <= 0;
-  // Avoid flashing an error mid-entry when user types "0" on the way to "0.5"
-  const showEmptyError = hasInteracted && rawValue === "" && isEmpty;
+
+  const isEmpty = isAmountMode
+    ? enteredAmountPaise <= 0 || Boolean(amountDerivedError)
+    : quantityInt <= 0;
+
+  const showAmountError = isAmountMode && Boolean(amountDerivedError);
+  const showEmptyError =
+    !showAmountError && hasInteracted && rawValue === "" && isEmpty;
+  const errorText = showAmountError
+    ? amountDerivedError
+    : showEmptyError
+      ? isAmountMode
+        ? `Enter at least ${formatPaise(MIN_AMOUNT_ENTRY_PAISE)}`
+        : isKg
+          ? "Enter a weight"
+          : "Enter a quantity"
+      : null;
+
   const hasValidImg = Boolean(
     product.imageUrl && failedUrl !== product.imageUrl,
   );
   const imgSrc = hasValidImg ? product.imageUrl! : PRODUCT_IMAGE_PLACEHOLDER;
 
+  function handleEntryModeSwitch(nextMode: SaleEntryMode) {
+    if (nextMode === entryMode) return;
+    setEntryMode(nextMode);
+    setHasInteracted(false);
+    setRawValue("");
+  }
+
   function handleDigit(digit: string) {
     setHasInteracted(true);
     setRawValue((prev) => {
+      if (isAmountMode) {
+        if (prev.length >= 6) return prev;
+        if (prev === "" && digit === "0") return "";
+        if (prev === "0") return digit === "0" ? "" : digit;
+        return `${prev}${digit}`;
+      }
       if (prev.length >= 6) return prev;
       if (prev === "0") return digit;
       if (isKg && weightUnit === "kg" && prev.includes(".")) {
@@ -171,7 +328,7 @@ function WeightEntrySheetInner({
   }
 
   function handleDecimal() {
-    if (!isKg || weightUnit !== "kg") return;
+    if (isAmountMode || !isKg || weightUnit !== "kg") return;
     setHasInteracted(true);
     setRawValue((prev) => {
       if (prev.includes(".")) return prev;
@@ -200,7 +357,7 @@ function WeightEntrySheetInner({
   }
 
   function handleAdd() {
-    if (isEmpty) {
+    if (isEmpty || resolvedQuantity <= 0) {
       setHasInteracted(true);
       return;
     }
@@ -213,18 +370,32 @@ function WeightEntrySheetInner({
       unitPricePaise: product.pricePaise,
       imageUrl: product.imageUrl,
       availableVariants: product.variants,
-      quantity: quantityInt,
+      entryMode: isAmountMode ? "amount" : "weight",
+      ...(isAmountMode ? { amountPaise: enteredAmountPaise } : {}),
+      quantity: resolvedQuantity,
       variants: selectedVariants,
     });
   }
 
-  const validLastQuantity =
-    lastQuantity != null &&
-    Number.isSafeInteger(lastQuantity) &&
-    lastQuantity > 0 &&
-    lastQuantity <= MAX_LAST_QUANTITY
-      ? lastQuantity
-      : null;
+  const validLastEntry = sanitizeLastEntry(isKg, lastEntry, lastQuantity);
+  const quickWeights =
+    product.quickWeightsG !== undefined
+      ? product.quickWeightsG
+      : [...STORE_DEFAULT_QUICK_WEIGHTS_G];
+  const quickAmounts =
+    product.quickAmountsPaise !== undefined
+      ? product.quickAmountsPaise
+      : [...STORE_DEFAULT_QUICK_AMOUNTS_PAISE];
+  const quickCounts =
+    product.quickCounts !== undefined
+      ? product.quickCounts
+      : [...STORE_DEFAULT_QUICK_COUNTS];
+
+  const isLastSelected =
+    validLastEntry !== null &&
+    (validLastEntry.entryMode === "amount"
+      ? isAmountMode && enteredAmountPaise === validLastEntry.amountPaise
+      : !isAmountMode && quantityInt === validLastEntry.quantity);
 
   return (
     <BottomSheet
@@ -255,62 +426,110 @@ function WeightEntrySheetInner({
         />
       }
       pinnedSubheader={
-        <div className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface-container-low px-md py-0.5">
-          <div
-            aria-live="polite"
-            aria-atomic="true"
-            className="flex items-baseline gap-xs tabular-nums"
-          >
-            <span
-              data-testid="quantity-display"
-              className="text-headline-lg text-on-surface"
-            >
-              {rawValue || "0"}
-            </span>
-            <span className="text-title-md text-on-surface-variant">
-              {isKg ? weightUnit : product.unit}
-            </span>
-          </div>
-
+        <div className="flex flex-col gap-1">
           {isKg && (
-            <div className="flex shrink-0 items-center gap-xs">
-              <button
-                type="button"
-                aria-label="Clear weight"
-                disabled={rawValue === ""}
-                onClick={() => {
-                  setHasInteracted(true);
-                  setRawValue("");
-                }}
-                className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface px-sm text-label-md text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container active:scale-[0.98] disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:active:scale-100"
-              >
-                Clear
-              </button>
-              <div className="min-w-[116px]">
-                <SegmentedControl
-                  label="Weight unit"
-                  value={weightUnit}
-                  onChange={handleWeightUnitSwitch}
-                  options={[
-                    { value: "kg", label: "kg" },
-                    { value: "g", label: "g" },
-                  ]}
-                />
-              </div>
-            </div>
+            <SegmentedControl
+              label="Entry mode"
+              value={entryMode}
+              onChange={handleEntryModeSwitch}
+              options={[
+                { value: "weight", label: "Weight" },
+                {
+                  value: "amount",
+                  label: "Amount (₹)",
+                  disabled: product.pricePaise <= 0,
+                },
+              ]}
+            />
           )}
+
+          <div className="flex flex-wrap items-center justify-between gap-sm rounded-card border border-outline-variant bg-surface-container-low px-md py-0.5">
+            <div className="flex min-w-0 flex-col">
+              <div
+                aria-live="polite"
+                aria-atomic="true"
+                className="flex items-baseline gap-xs tabular-nums"
+              >
+                {isAmountMode ? (
+                  <>
+                    <span className="text-title-md text-on-surface-variant">₹</span>
+                    <span
+                      data-testid="quantity-display"
+                      className="text-headline-lg text-on-surface"
+                    >
+                      {rawValue || "0"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span
+                      data-testid="quantity-display"
+                      className="text-headline-lg text-on-surface"
+                    >
+                      {rawValue || "0"}
+                    </span>
+                    <span className="text-title-md text-on-surface-variant">
+                      {isKg ? weightUnit : product.unit}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {isAmountMode && (
+                <span
+                  data-testid="derived-quantity-live"
+                  aria-live="polite"
+                  className="text-label-sm font-medium text-on-surface-variant tabular-nums"
+                >
+                  {derivedAmountGrams > 0
+                    ? `about ${formatDerivedWeightLabel(derivedAmountGrams)}`
+                    : "Enter whole rupees"}
+                </span>
+              )}
+            </div>
+
+            {isKg && (
+              <div className="flex shrink-0 items-center gap-xs">
+                <button
+                  type="button"
+                  aria-label={isAmountMode ? "Clear amount" : "Clear weight"}
+                  disabled={rawValue === ""}
+                  onClick={() => {
+                    setHasInteracted(true);
+                    setRawValue("");
+                  }}
+                  className="inline-flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-button border border-outline bg-surface px-sm text-label-md text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container active:scale-[0.98] disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:active:scale-100"
+                >
+                  Clear
+                </button>
+                {!isAmountMode && (
+                  <div className="min-w-[116px]">
+                    <SegmentedControl
+                      label="Weight unit"
+                      value={weightUnit}
+                      onChange={handleWeightUnitSwitch}
+                      options={[
+                        { value: "kg", label: "kg" },
+                        { value: "g", label: "g" },
+                      ]}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       }
       footer={
         <div className="flex w-full flex-col gap-0.5">
-          {showEmptyError ? (
+          {errorText ? (
             <p
               id={emptyHintId}
               role="alert"
               className="inline-flex min-h-[26px] items-center gap-xs text-label-lg text-danger"
             >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isKg ? "Enter a weight" : "Enter a quantity"}</span>
+              <span>{errorText}</span>
             </p>
           ) : (
             <div
@@ -327,7 +546,11 @@ function WeightEntrySheetInner({
                       id={emptyHintId}
                       className="text-label-md font-normal text-on-surface-variant"
                     >
-                      {isKg ? "Enter a weight" : "Enter a quantity"}
+                      {isAmountMode
+                        ? "Enter an amount"
+                        : isKg
+                          ? "Enter a weight"
+                          : "Enter a quantity"}
                     </span>
                   </>
                 )}
@@ -364,66 +587,102 @@ function WeightEntrySheetInner({
         }}
         className="flex flex-col gap-0.5 md:grid md:grid-cols-[minmax(0,1fr)_minmax(264px,1.05fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-md"
       >
-        {/* Quick chips: Row 1 (above fold on phone, left col row 1 on tablet) */}
-        <div
-          role="group"
-          aria-label={isKg ? "Quick weights" : "Quick quantities"}
-          className="-mx-1 flex flex-nowrap items-center gap-xs overflow-x-auto px-1 py-1 md:col-start-1 md:row-start-1 md:mx-0 md:flex-wrap md:overflow-visible md:p-0"
-        >
-          {validLastQuantity != null && (
-            <Chip
-              selected={quantityInt === validLastQuantity}
-              onClick={() => {
-                setHasInteracted(true);
-                setRawValue(
-                  isKg
-                    ? gramsToDisplay(validLastQuantity, weightUnit)
-                    : String(validLastQuantity),
-                );
-              }}
-              className="shrink-0 whitespace-nowrap px-md tabular-nums"
-            >
-              {formatLastQuantityLabel(validLastQuantity, product.unit)}
-            </Chip>
-          )}
-          {isKg
-            ? KG_QUICK_GRAMS.map((grams) => (
-                <Chip
-                  key={grams}
-                  selected={quantityInt === grams}
-                  onClick={() => {
-                    setHasInteracted(true);
-                    setRawValue(gramsToDisplay(grams, weightUnit));
-                  }}
-                  className="shrink-0 whitespace-nowrap px-md tabular-nums"
-                >
-                  {formatGrams(grams)}
-                </Chip>
-              ))
-            : (product.unit === "piece"
-                ? PIECE_QUICK_COUNTS
-                : PACK_QUICK_COUNTS
-              ).map((count) => (
-                <Chip
-                  key={count}
-                  selected={quantityInt === count}
-                  onClick={() => {
-                    setHasInteracted(true);
-                    setRawValue(String(count));
-                  }}
-                  className="shrink-0 whitespace-nowrap px-md tabular-nums"
-                >
-                  {count} {product.unit}
-                </Chip>
-              ))}
-        </div>
+        {/* Quick chips: Row 1 (scrolls horizontally cleanly without focus-ring clipping) */}
+        {(validLastEntry !== null ||
+          (isAmountMode ? quickAmounts.length > 0 : isKg ? quickWeights.length > 0 : quickCounts.length > 0)) && (
+          <div
+            role="group"
+            aria-label={
+              isAmountMode
+                ? "Quick amounts"
+                : isKg
+                  ? "Quick weights"
+                  : "Quick quantities"
+            }
+            className="-mx-1 flex flex-nowrap items-center gap-xs overflow-x-auto px-1.5 py-1.5 md:col-start-1 md:row-start-1 md:mx-0 md:flex-wrap md:overflow-visible md:p-1"
+          >
+            {validLastEntry != null && (
+              <Chip
+                selected={isLastSelected}
+                onClick={() => {
+                  setHasInteracted(true);
+                  if (
+                    validLastEntry.entryMode === "amount" &&
+                    validLastEntry.amountPaise !== undefined
+                  ) {
+                    setEntryMode("amount");
+                    setRawValue(String(Math.trunc(validLastEntry.amountPaise / 100)));
+                  } else {
+                    setEntryMode("weight");
+                    setRawValue(
+                      isKg
+                        ? gramsToDisplay(validLastEntry.quantity, weightUnit)
+                        : String(validLastEntry.quantity),
+                    );
+                  }
+                }}
+                className="shrink-0 whitespace-nowrap px-md tabular-nums"
+              >
+                {formatLastEntryLabel(validLastEntry, product.unit)}
+              </Chip>
+            )}
 
-        {/* Keypad follows Quick chips directly in DOM and on phone so Tab order matches visual order */}
+            {isAmountMode
+              ? quickAmounts.map((paise) => (
+                  <Chip
+                    key={paise}
+                    selected={enteredAmountPaise === paise}
+                    onClick={() => {
+                      setHasInteracted(true);
+                      setRawValue(String(Math.trunc(paise / 100)));
+                    }}
+                    className="shrink-0 whitespace-nowrap px-md tabular-nums"
+                  >
+                    {formatPaise(paise)}
+                  </Chip>
+                ))
+              : isKg
+                ? quickWeights.map((grams) => (
+                    <Chip
+                      key={grams}
+                      selected={quantityInt === grams}
+                      onClick={() => {
+                        setHasInteracted(true);
+                        setRawValue(gramsToDisplay(grams, weightUnit));
+                      }}
+                      className="shrink-0 whitespace-nowrap px-md tabular-nums"
+                    >
+                      {formatGrams(grams)}
+                    </Chip>
+                  ))
+                : quickCounts.map((count) => (
+                    <Chip
+                      key={count}
+                      selected={quantityInt === count}
+                      onClick={() => {
+                        setHasInteracted(true);
+                        setRawValue(String(count));
+                      }}
+                      className="shrink-0 whitespace-nowrap px-md tabular-nums"
+                    >
+                      {count} {product.unit}
+                    </Chip>
+                  ))}
+          </div>
+        )}
+
+        {/* Keypad */}
         <div className="md:col-start-2 md:row-start-1 md:row-span-2">
           <NumberPad
             compact
-            label={isKg ? "Weight numeric keypad" : "Quantity numeric keypad"}
-            leftKey={isKg && weightUnit === "kg" ? "decimal" : "clear"}
+            label={
+              isAmountMode
+                ? "Amount numeric keypad"
+                : isKg
+                  ? "Weight numeric keypad"
+                  : "Quantity numeric keypad"
+            }
+            leftKey={!isAmountMode && isKg && weightUnit === "kg" ? "decimal" : "clear"}
             onDigit={handleDigit}
             onDecimal={handleDecimal}
             onClear={() => {
@@ -434,7 +693,7 @@ function WeightEntrySheetInner({
           />
         </div>
 
-        {/* Optional product variants follow keypad in DOM and on phone (zero order-last mismatch) */}
+        {/* Variants */}
         {product.variants.length > 0 && (
           <div
             role="group"

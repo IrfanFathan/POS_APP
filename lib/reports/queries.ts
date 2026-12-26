@@ -23,6 +23,7 @@ export type ReportTopItem = {
   unit: ProductUnit;
   qtySum: number;
   revenuePaise: number;
+  hasDerivedQuantity?: boolean;
 };
 
 export type ReportStaffSummary = {
@@ -136,9 +137,11 @@ export type SaleDetailData = {
       productName: string;
       unit: ProductUnit;
       unitPricePaise: number;
+      entryMode?: "weight" | "amount";
       quantity: number;
       lineTotalPaise: number;
       variants: string[];
+      actualWeightG?: number | null;
     }>;
   } | null;
   notFound: boolean;
@@ -271,6 +274,7 @@ export async function getSalesReportData(params: {
         obj.unit === "piece" || obj.unit === "pack" ? obj.unit : "kg",
       qtySum: Number(obj.qty_sum ?? 0),
       revenuePaise: Number(obj.revenue_paise ?? 0),
+      hasDerivedQuantity: Boolean(obj.has_derived_quantity),
     };
   });
 
@@ -551,6 +555,7 @@ export async function getSaleDetailData(
     product_name: string;
     unit: ProductUnit;
     unit_price_paise: number;
+    entry_mode?: "weight" | "amount";
     quantity: number;
     line_total_paise: number;
     options: unknown;
@@ -561,7 +566,7 @@ export async function getSaleDetailData(
     supabase
       .from("sale_items")
       .select(
-        "id, product_name, unit, unit_price_paise, quantity, line_total_paise, options",
+        "id, product_name, unit, unit_price_paise, entry_mode, quantity, line_total_paise, options",
       )
       .eq("store_id", storeId)
       .eq("sale_id", saleId)
@@ -641,18 +646,21 @@ export async function getSaleDetailData(
       items: ((itemsRes.data ?? []) as DetailItemRow[]).map((item) => {
         const opt =
           item.options && typeof item.options === "object"
-            ? (item.options as { variants?: unknown })
+            ? (item.options as { variants?: unknown; actual_weight_g?: unknown })
             : {};
         return {
           id: item.id,
           productName: item.product_name,
           unit: item.unit,
           unitPricePaise: item.unit_price_paise,
+          entryMode: item.entry_mode === "amount" ? "amount" : "weight",
           quantity: item.quantity,
           lineTotalPaise: item.line_total_paise,
           variants: Array.isArray(opt.variants)
             ? opt.variants.filter((v): v is string => typeof v === "string")
             : [],
+          actualWeightG:
+            typeof opt.actual_weight_g === "number" ? opt.actual_weight_g : null,
         };
       }),
     },

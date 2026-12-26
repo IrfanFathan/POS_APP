@@ -28,6 +28,7 @@ export type OrderItemView = {
   unit: ProductUnit;
   unitPricePaise: number;
   pricingBasis: PricingBasis;
+  entryMode?: "weight" | "amount";
   plannedQuantity: number;
   finalQuantity: number | null;
   lineTotalPaise: number;
@@ -140,6 +141,7 @@ type OrderDbRow = {
     unit: ProductUnit;
     unit_price_paise: number;
     pricing_basis: PricingBasis;
+    entry_mode?: "weight" | "amount";
     planned_quantity: number;
     final_quantity: number | null;
     line_total_paise: number;
@@ -179,6 +181,7 @@ const ORDER_SELECT = `
     unit,
     unit_price_paise,
     pricing_basis,
+    entry_mode,
     planned_quantity,
     final_quantity,
     line_total_paise,
@@ -245,6 +248,7 @@ function mapOrderRow(row: OrderDbRow): OrderSummaryView {
       unit: item.unit,
       unitPricePaise: item.unit_price_paise,
       pricingBasis: item.pricing_basis ?? "final_weight",
+      entryMode: item.entry_mode === "amount" ? "amount" : "weight",
       plannedQuantity: item.planned_quantity,
       finalQuantity: item.final_quantity,
       lineTotalPaise: item.line_total_paise,

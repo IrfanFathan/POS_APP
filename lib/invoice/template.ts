@@ -20,9 +20,11 @@ export type InvoiceLineItem = {
   productName: string;
   unit: ProductUnit;
   unitPricePaise: number;
+  entryMode?: "weight" | "amount";
   quantity: number;
   lineTotalPaise: number;
   variants?: string[];
+  actualWeightG?: number | null;
 };
 
 export type InvoiceVoidInfo = {
@@ -91,6 +93,10 @@ export function formatInvoiceQuantity(
   return unit === "kg" ? formatGrams(quantity) : `${quantity} ${unit}`;
 }
 
+export function formatDerivedWeightLabel(quantity: number): string {
+  return quantity < 1000 ? `${quantity} g` : formatGrams(quantity);
+}
+
 export function formatInvoiceDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -126,23 +132,32 @@ export function buildInvoicePreviewData(input: {
     productName: string;
     unit: ProductUnit;
     unitPricePaise: number;
+    entryMode?: "weight" | "amount";
     quantity: number;
+    lineTotalPaise?: number;
     variants?: string[];
   }>;
 }): InvoiceData {
-  const normalizedItems: InvoiceLineItem[] = input.items.map((item) => ({
-    id: item.id,
-    productName: item.productName,
-    unit: item.unit,
-    unitPricePaise: item.unitPricePaise,
-    quantity: item.quantity,
-    lineTotalPaise: computeLineTotalPaise(
-      item.quantity,
-      item.unitPricePaise,
-      item.unit,
-    ),
-    variants: item.variants,
-  }));
+  const normalizedItems: InvoiceLineItem[] = input.items.map((item) => {
+    const entryMode = item.entryMode === "amount" ? "amount" : "weight";
+    return {
+      id: item.id,
+      productName: item.productName,
+      unit: item.unit,
+      unitPricePaise: item.unitPricePaise,
+      entryMode,
+      quantity: item.quantity,
+      lineTotalPaise:
+        entryMode === "amount" && item.lineTotalPaise !== undefined
+          ? item.lineTotalPaise
+          : computeLineTotalPaise(
+              item.quantity,
+              item.unitPricePaise,
+              item.unit,
+            ),
+      variants: item.variants,
+    };
+  });
 
   const subtotalPaise = normalizedItems.reduce(
     (sum, item) => sum + item.lineTotalPaise,
@@ -211,14 +226,20 @@ export function buildWhatsAppInvoiceText(invoice: InvoiceData): string {
   lines.push("---");
 
   for (const item of invoice.items) {
-    const qtyLabel = formatInvoiceQuantity(item.quantity, item.unit);
     const variantSuffix =
       item.variants && item.variants.length > 0
         ? ` [${item.variants.join(", ")}]`
         : "";
-    lines.push(
-      `${item.productName}${variantSuffix} (${qtyLabel}) • ${formatRate(item.unitPricePaise, item.unit)} — ${formatPaise(item.lineTotalPaise)}`,
-    );
+    if (item.entryMode === "amount") {
+      lines.push(
+        `${item.productName}${variantSuffix} ${formatPaise(item.lineTotalPaise)} (about ${formatDerivedWeightLabel(item.quantity)} at ${formatRate(item.unitPricePaise, item.unit)})`,
+      );
+    } else {
+      const qtyLabel = formatInvoiceQuantity(item.quantity, item.unit);
+      lines.push(
+        `${item.productName}${variantSuffix} (${qtyLabel}) • ${formatRate(item.unitPricePaise, item.unit)} — ${formatPaise(item.lineTotalPaise)}`,
+      );
+    }
   }
 
   lines.push("---");

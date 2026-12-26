@@ -24,10 +24,10 @@ import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
 import { cn } from "@/lib/cn";
 import type { RepeatOrderPayload } from "@/lib/customers/queries";
 import {
-  computeLineTotalPaise,
   formatGrams,
   formatPaise,
   formatRate,
+  MIN_AMOUNT_ENTRY_PAISE,
 } from "@/lib/format";
 import type { OrderStripItem, StoreOrderSettings } from "@/lib/orders/queries";
 import type {
@@ -37,7 +37,12 @@ import type {
 } from "@/lib/sales/queries";
 import { CartSheet } from "./CartSheet";
 import { CustomerPickerSheet } from "./CustomerPickerSheet";
-import { WeightEntrySheet, type CartItemDraft } from "./WeightEntrySheet";
+import {
+  getCartItemLineTotalPaise,
+  type CartItemDraft,
+  type LastProductEntry,
+  WeightEntrySheet,
+} from "./WeightEntrySheet";
 
 type Props = {
   initialCategories: SellCategory[];
@@ -68,38 +73,74 @@ type ProductCartSummary = {
 };
 
 const LAST_QTY_STORAGE_KEY = "pos_last_qty_v1";
+const LAST_ENTRY_STORAGE_KEY = "pos_last_entry_v1";
 const MAX_STORED_QTY = 500_000;
 
-function readStoredLastQuantities(): Record<string, number> {
+function readStoredLastEntries(): Record<string, LastProductEntry> {
   if (typeof window === "undefined") return {};
+  const result: Record<string, LastProductEntry> = {};
   try {
-    const raw = window.sessionStorage.getItem(LAST_QTY_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return {};
-    }
-    const result: Record<string, number> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (
-        typeof value === "number" &&
-        Number.isSafeInteger(value) &&
-        value > 0 &&
-        value <= MAX_STORED_QTY
-      ) {
-        result[key] = value;
+    const legacyRaw = window.sessionStorage.getItem(LAST_QTY_STORAGE_KEY);
+    if (legacyRaw) {
+      const legacyParsed: unknown = JSON.parse(legacyRaw);
+      if (legacyParsed && typeof legacyParsed === "object" && !Array.isArray(legacyParsed)) {
+        for (const [key, value] of Object.entries(legacyParsed)) {
+          if (
+            typeof value === "number" &&
+            Number.isSafeInteger(value) &&
+            value > 0 &&
+            value <= MAX_STORED_QTY
+          ) {
+            result[key] = { entryMode: "weight", quantity: value };
+          }
+        }
       }
     }
-    return result;
+
+    const raw = window.sessionStorage.getItem(LAST_ENTRY_STORAGE_KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        for (const [key, value] of Object.entries(parsed)) {
+          if (!value || typeof value !== "object") continue;
+          const v = value as Record<string, unknown>;
+          if (
+            v.entryMode === "amount" &&
+            typeof v.amountPaise === "number" &&
+            Number.isSafeInteger(v.amountPaise) &&
+            v.amountPaise >= MIN_AMOUNT_ENTRY_PAISE &&
+            typeof v.quantity === "number" &&
+            Number.isSafeInteger(v.quantity) &&
+            v.quantity > 0 &&
+            v.quantity <= MAX_STORED_QTY
+          ) {
+            result[key] = {
+              entryMode: "amount",
+              amountPaise: v.amountPaise,
+              quantity: v.quantity,
+            };
+          } else if (
+            v.entryMode === "weight" &&
+            typeof v.quantity === "number" &&
+            Number.isSafeInteger(v.quantity) &&
+            v.quantity > 0 &&
+            v.quantity <= MAX_STORED_QTY
+          ) {
+            result[key] = { entryMode: "weight", quantity: v.quantity };
+          }
+        }
+      }
+    }
   } catch {
-    return {};
+    return result;
   }
+  return result;
 }
 
-function writeStoredLastQuantities(map: Record<string, number>) {
+function writeStoredLastEntries(map: Record<string, LastProductEntry>) {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(LAST_QTY_STORAGE_KEY, JSON.stringify(map));
+    window.sessionStorage.setItem(LAST_ENTRY_STORAGE_KEY, JSON.stringify(map));
   } catch {
     // Ignore storage access errors in restricted modes
   }
@@ -149,6 +190,10 @@ export function SellClient({
       productName: item.productName,
       unit: item.unit,
       unitPricePaise: item.currentPricePaise,
+      entryMode: item.entryMode,
+      ...(item.entryMode === "amount" && item.amountPaise !== undefined
+        ? { amountPaise: item.amountPaise }
+        : {}),
       quantity: item.quantity,
       variants: item.variants,
       availableVariants: item.availableVariants,
@@ -173,9 +218,9 @@ export function SellClient({
     totalPaise: number;
   } | null>(null);
   const [failedUrls, setFailedUrls] = useState<Record<string, string>>({});
-  const [lastQuantityByProduct, setLastQuantityByProduct] = useState<Record<
+  const [lastEntryByProduct, setLastEntryByProduct] = useState<Record<
     string,
-    number
+    LastProductEntry
   > | null>(null);
 
   useEffect(() => {
@@ -208,11 +253,7 @@ export function SellClient({
   const cartByProduct = useMemo(() => {
     const map: Record<string, ProductCartSummary> = {};
     for (const item of cartItems) {
-      const lineTotal = computeLineTotalPaise(
-        item.quantity,
-        item.unitPricePaise,
-        item.unit,
-      );
+      const lineTotal = getCartItemLineTotalPaise(item);
       const prev = map[item.productId];
       if (!prev) {
         map[item.productId] = {
@@ -238,11 +279,7 @@ export function SellClient({
     let totalGrams = 0;
     let totalPieces = 0;
     for (const item of cartItems) {
-      totalPaise += computeLineTotalPaise(
-        item.quantity,
-        item.unitPricePaise,
-        item.unit,
-      );
+      totalPaise += getCartItemLineTotalPaise(item);
       if (item.unit === "kg") totalGrams += item.quantity;
       else totalPieces += item.quantity;
     }
@@ -283,8 +320,8 @@ export function SellClient({
     editingItem: CartItemDraft | null,
   ) {
     // Hydrate from sessionStorage lazily on first client tap to avoid SSR hydration mismatches
-    if (lastQuantityByProduct === null) {
-      setLastQuantityByProduct(readStoredLastQuantities());
+    if (lastEntryByProduct === null) {
+      setLastEntryByProduct(readStoredLastEntries());
     }
     setEditingCartItem(editingItem);
     setWeightProduct(product);
@@ -305,10 +342,20 @@ export function SellClient({
       nextItem.quantity > 0 &&
       nextItem.quantity <= MAX_STORED_QTY
     ) {
-      const base = lastQuantityByProduct ?? readStoredLastQuantities();
-      const updated = { ...base, [nextItem.productId]: nextItem.quantity };
-      setLastQuantityByProduct(updated);
-      writeStoredLastQuantities(updated);
+      const base = lastEntryByProduct ?? readStoredLastEntries();
+      const updated: Record<string, LastProductEntry> = {
+        ...base,
+        [nextItem.productId]: {
+          entryMode: nextItem.entryMode ?? "weight",
+          quantity: nextItem.quantity,
+          ...(nextItem.entryMode === "amount" &&
+          nextItem.amountPaise !== undefined
+            ? { amountPaise: nextItem.amountPaise }
+            : {}),
+        },
+      };
+      setLastEntryByProduct(updated);
+      writeStoredLastEntries(updated);
     }
     triggerAddedFeedback(nextItem.productId);
     setWeightProduct(null);
@@ -326,6 +373,9 @@ export function SellClient({
         pricePaise: item.unitPricePaise,
         variants: item.availableVariants,
         imageUrl: item.imageUrl,
+        quickWeightsG: [],
+        quickAmountsPaise: [],
+        quickCounts: [],
       } satisfies SellProduct);
     setCartOpen(false);
     // Defer opening WeightEntrySheet by one frame so CartSheet focus cleanup finishes first
@@ -820,9 +870,9 @@ export function SellClient({
         isOpen={Boolean(weightProduct)}
         product={weightProduct}
         editingItem={editingCartItem}
-        lastQuantity={
-          weightProduct && lastQuantityByProduct
-            ? (lastQuantityByProduct[weightProduct.id] ?? null)
+        lastEntry={
+          weightProduct && lastEntryByProduct
+            ? (lastEntryByProduct[weightProduct.id] ?? null)
             : null
         }
         existingInCartLabel={

@@ -115,10 +115,14 @@ function OrderWeightSheetInner({
           unit: item.unit,
           unitPricePaise: item.unitPricePaise,
           pricingBasis: item.pricingBasis,
+          entryMode: item.entryMode,
+          lineTotalPaise: item.lineTotalPaise,
           plannedQuantity: item.plannedQuantity,
           finalQuantity: quantity,
         })
-      : 0;
+      : item.entryMode === "amount"
+        ? item.lineTotalPaise
+        : 0;
 
   function handleUnitSwitch(nextUnit: WeightUnit) {
     if (nextUnit === weightUnit) return;
@@ -193,9 +197,11 @@ function OrderWeightSheetInner({
         <div className="flex flex-col gap-xs">
           <div className="flex items-center justify-between text-title-md">
             <span className="text-on-surface-variant">
-              {item.pricingBasis === "live_weight"
-                ? "Billed on live weight"
-                : "Updated line total"}
+              {item.entryMode === "amount"
+                ? "Fixed amount (weight only)"
+                : item.pricingBasis === "live_weight"
+                  ? "Billed on live weight"
+                  : "Updated line total"}
             </span>
             <span
               aria-live="polite"

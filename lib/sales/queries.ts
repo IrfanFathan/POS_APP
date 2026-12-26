@@ -1,5 +1,10 @@
 import { signProductImagePaths } from "@/lib/catalog/signed-images";
 import { formatBillNumber, type ProductUnit } from "@/lib/format";
+import {
+  STORE_DEFAULT_QUICK_AMOUNTS_PAISE,
+  STORE_DEFAULT_QUICK_COUNTS,
+  STORE_DEFAULT_QUICK_WEIGHTS_G,
+} from "@/lib/store/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { PaymentMode } from "./validation";
 
@@ -17,6 +22,9 @@ export type SellProduct = {
   pricePaise: number;
   variants: string[];
   imageUrl: string | null;
+  quickWeightsG?: number[];
+  quickAmountsPaise?: number[];
+  quickCounts?: number[];
 };
 
 export type SellCustomer = {
@@ -31,9 +39,10 @@ export type SaleReceiptItem = {
   productName: string;
   unit: ProductUnit;
   unitPricePaise: number;
+  entryMode?: "weight" | "amount";
   quantity: number;
   lineTotalPaise: number;
-  options: { variants?: string[] };
+  options: { variants?: string[]; actual_weight_g?: number };
 };
 
 export type SaleReceipt = {
@@ -75,6 +84,10 @@ type ProductDbRow = {
   price_paise: number;
   variants: unknown;
   image_path: string | null;
+  use_store_quick_defaults?: boolean | null;
+  quick_weights_g?: number[] | null;
+  quick_amounts_paise?: number[] | null;
+  quick_counts?: number[] | null;
 };
 
 type CustomerDbRow = {
@@ -96,7 +109,7 @@ export async function getSellScreenData(storeId: string): Promise<{
 }> {
   const supabase = await createServerSupabaseClient();
 
-  const [catResult, prodResult, custResult, balResult] = await Promise.all([
+  const [catResult, prodResult, custResult, balResult, storeResult] = await Promise.all([
     supabase
       .from("categories")
       .select("id, name, sort_order")
@@ -106,7 +119,9 @@ export async function getSellScreenData(storeId: string): Promise<{
       .order("name", { ascending: true }),
     supabase
       .from("products")
-      .select("id, category_id, name, unit, price_paise, variants, image_path")
+      .select(
+        "id, category_id, name, unit, price_paise, variants, image_path, use_store_quick_defaults, quick_weights_g, quick_amounts_paise, quick_counts",
+      )
       .eq("store_id", storeId)
       .eq("is_active", true)
       .order("name", { ascending: true }),
@@ -120,6 +135,11 @@ export async function getSellScreenData(storeId: string): Promise<{
       .from("customer_balances")
       .select("customer_id, balance_paise")
       .eq("store_id", storeId),
+    supabase
+      .from("stores")
+      .select("quick_weights_g, quick_amounts_paise, quick_counts")
+      .eq("id", storeId)
+      .maybeSingle(),
   ]);
 
   if (
@@ -153,25 +173,52 @@ export async function getSellScreenData(storeId: string): Promise<{
     balanceMap.set(row.customer_id, Number(row.balance_paise) || 0);
   }
 
+  const storeDefaultsRow = storeResult.data as {
+    quick_weights_g?: number[] | null;
+    quick_amounts_paise?: number[] | null;
+    quick_counts?: number[] | null;
+  } | null;
+  const storeQuickWeights = Array.isArray(storeDefaultsRow?.quick_weights_g)
+    ? storeDefaultsRow.quick_weights_g
+    : [...STORE_DEFAULT_QUICK_WEIGHTS_G];
+  const storeQuickAmounts = Array.isArray(storeDefaultsRow?.quick_amounts_paise)
+    ? storeDefaultsRow.quick_amounts_paise
+    : [...STORE_DEFAULT_QUICK_AMOUNTS_PAISE];
+  const storeQuickCounts = Array.isArray(storeDefaultsRow?.quick_counts)
+    ? storeDefaultsRow.quick_counts
+    : [...STORE_DEFAULT_QUICK_COUNTS];
+
   return {
     categories: catRows.map((cat) => ({
       id: cat.id,
       name: cat.name,
       sortOrder: cat.sort_order,
     })),
-    products: prodRows.map((prod) => ({
-      id: prod.id,
-      categoryId: prod.category_id,
-      name: prod.name,
-      unit: prod.unit,
-      pricePaise: prod.price_paise,
-      variants: Array.isArray(prod.variants)
-        ? prod.variants.filter((v): v is string => typeof v === "string")
-        : [],
-      imageUrl: prod.image_path
-        ? (signedUrls.get(prod.image_path) ?? null)
-        : null,
-    })),
+    products: prodRows.map((prod) => {
+      const useStoreDefaults = prod.use_store_quick_defaults !== false;
+      return {
+        id: prod.id,
+        categoryId: prod.category_id,
+        name: prod.name,
+        unit: prod.unit,
+        pricePaise: prod.price_paise,
+        variants: Array.isArray(prod.variants)
+          ? prod.variants.filter((v): v is string => typeof v === "string")
+          : [],
+        imageUrl: prod.image_path
+          ? (signedUrls.get(prod.image_path) ?? null)
+          : null,
+        quickWeightsG: useStoreDefaults
+          ? storeQuickWeights
+          : (prod.quick_weights_g ?? storeQuickWeights),
+        quickAmountsPaise: useStoreDefaults
+          ? storeQuickAmounts
+          : (prod.quick_amounts_paise ?? storeQuickAmounts),
+        quickCounts: useStoreDefaults
+          ? storeQuickCounts
+          : (prod.quick_counts ?? storeQuickCounts),
+      };
+    }),
     customers: ((custResult.data ?? []) as CustomerDbRow[]).map((cust) => ({
       id: cust.id,
       name: cust.name,
@@ -204,7 +251,7 @@ export async function getSaleReceiptData(
     supabase
       .from("sale_items")
       .select(
-        "id, product_name, unit, unit_price_paise, quantity, line_total_paise, options",
+        "id, product_name, unit, unit_price_paise, entry_mode, quantity, line_total_paise, options",
       )
       .eq("store_id", storeId)
       .eq("sale_id", saleId)
@@ -255,6 +302,7 @@ export async function getSaleReceiptData(
     product_name: string;
     unit: ProductUnit;
     unit_price_paise: number;
+    entry_mode?: "weight" | "amount";
     quantity: number;
     line_total_paise: number;
     options: unknown;
@@ -316,19 +364,24 @@ export async function getSaleReceiptData(
       items: ((itemsResult.data ?? []) as ItemDbRow[]).map((item) => {
         const opt =
           item.options && typeof item.options === "object"
-            ? (item.options as { variants?: unknown })
+            ? (item.options as { variants?: unknown; actual_weight_g?: unknown })
             : {};
         return {
           id: item.id,
           productName: item.product_name,
           unit: item.unit,
           unitPricePaise: item.unit_price_paise,
+          entryMode: item.entry_mode === "amount" ? "amount" : "weight",
           quantity: item.quantity,
           lineTotalPaise: item.line_total_paise,
           options: {
             variants: Array.isArray(opt.variants)
               ? opt.variants.filter((v): v is string => typeof v === "string")
               : undefined,
+            actual_weight_g:
+              typeof opt.actual_weight_g === "number"
+                ? opt.actual_weight_g
+                : undefined,
           },
         };
       }),

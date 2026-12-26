@@ -20,6 +20,10 @@ type ProductRow = {
   image_path: string | null;
   pricing_basis: "final_weight" | "live_weight" | null;
   is_active: boolean;
+  use_store_quick_defaults: boolean;
+  quick_weights_g: number[] | null;
+  quick_amounts_paise: number[] | null;
+  quick_counts: number[] | null;
 };
 
 export async function POST(request: Request) {
@@ -98,6 +102,7 @@ export async function POST(request: Request) {
   }
 
   const variants = normalizeVariants(parsed.data.variants);
+  const useStoreDefaults = parsed.data.useStoreQuickDefaults ?? true;
   const { data, error } = await supabase
     .from("products")
     .insert({
@@ -110,9 +115,15 @@ export async function POST(request: Request) {
       image_path: imagePath,
       pricing_basis: parsed.data.pricingBasis ?? null,
       is_active: parsed.data.isActive,
+      use_store_quick_defaults: useStoreDefaults,
+      quick_weights_g: useStoreDefaults ? null : (parsed.data.quickWeightsG ?? null),
+      quick_amounts_paise: useStoreDefaults
+        ? null
+        : (parsed.data.quickAmountsPaise ?? null),
+      quick_counts: useStoreDefaults ? null : (parsed.data.quickCounts ?? null),
     })
     .select(
-      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
+      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active, use_store_quick_defaults, quick_weights_g, quick_amounts_paise, quick_counts",
     )
     .single();
 
@@ -135,6 +146,10 @@ export async function POST(request: Request) {
         variants: Array.isArray(row.variants) ? row.variants : [],
         imagePath: row.image_path,
         isActive: row.is_active,
+        useStoreQuickDefaults: row.use_store_quick_defaults,
+        quickWeightsG: row.quick_weights_g,
+        quickAmountsPaise: row.quick_amounts_paise,
+        quickCounts: row.quick_counts,
       },
     },
     { status: 201 },

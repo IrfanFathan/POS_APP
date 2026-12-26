@@ -1,4 +1,83 @@
 import { z } from "zod";
+import { MIN_AMOUNT_ENTRY_PAISE } from "@/lib/format";
+
+export const MAX_QUICK_OPTIONS_LEN = 6;
+export const MIN_QUICK_WEIGHT_G = 1;
+export const MAX_QUICK_WEIGHT_G = 20_000;
+export const MAX_QUICK_AMOUNT_PAISE = 1_000_000;
+export const MIN_QUICK_COUNT = 1;
+export const MAX_QUICK_COUNT = 1_000;
+
+export type StoreQuickDefaults = {
+  quickWeightsG: number[];
+  quickAmountsPaise: number[];
+  quickCounts: number[];
+};
+
+export function normalizeQuickOptionsList(values: readonly number[]): number[] {
+  const unique = new Set<number>();
+  for (const val of values) {
+    if (Number.isSafeInteger(val) && val > 0) {
+      unique.add(val);
+    }
+  }
+  return Array.from(unique).sort((a, b) => a - b);
+}
+
+function isStrictlySortedUnique(values: readonly number[]): boolean {
+  for (let i = 1; i < values.length; i++) {
+    if ((values[i] ?? 0) <= (values[i - 1] ?? 0)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function buildQuickWeightsSchema(allowEmpty: boolean) {
+  const base = z
+    .array(
+      z
+        .number()
+        .int("Weight options must be whole grams.")
+        .min(MIN_QUICK_WEIGHT_G, "Weight options must be at least 1 g.")
+        .max(MAX_QUICK_WEIGHT_G, "Weight options cannot exceed 20 kg (20,000 g)."),
+    )
+    .max(MAX_QUICK_OPTIONS_LEN, "Add up to 6 quick weights.")
+    .refine(isStrictlySortedUnique, "Quick weights must be unique and sorted.");
+  return allowEmpty ? base : base.min(1, "Keep at least one default quick weight.");
+}
+
+export function buildQuickAmountsSchema(allowEmpty: boolean) {
+  const base = z
+    .array(
+      z
+        .number()
+        .int("Amount options must be integer paise.")
+        .min(
+          MIN_AMOUNT_ENTRY_PAISE,
+          `Amount options must be at least ₹${MIN_AMOUNT_ENTRY_PAISE / 100}.`,
+        )
+        .max(MAX_QUICK_AMOUNT_PAISE, "Amount options cannot exceed ₹10,000.")
+        .refine((v) => v % 100 === 0, "Amount options must be whole rupees."),
+    )
+    .max(MAX_QUICK_OPTIONS_LEN, "Add up to 6 quick amounts.")
+    .refine(isStrictlySortedUnique, "Quick amounts must be unique and sorted.");
+  return allowEmpty ? base : base.min(1, "Keep at least one default quick amount.");
+}
+
+export function buildQuickCountsSchema(allowEmpty: boolean) {
+  const base = z
+    .array(
+      z
+        .number()
+        .int("Count options must be whole numbers.")
+        .min(MIN_QUICK_COUNT, "Count options must be at least 1.")
+        .max(MAX_QUICK_COUNT, "Count options cannot exceed 1,000."),
+    )
+    .max(MAX_QUICK_OPTIONS_LEN, "Add up to 6 quick counts.")
+    .refine(isStrictlySortedUnique, "Quick counts must be unique and sorted.");
+  return allowEmpty ? base : base.min(1, "Keep at least one default quick count.");
+}
 
 export const productUnitSchema = z.enum(["kg", "piece", "pack"]);
 
@@ -53,6 +132,10 @@ export const createProductSchema = z.object({
   imagePath: z.string().trim().max(240).nullable().optional(),
   pricingBasis: pricingBasisOverrideSchema.default(null),
   isActive: z.boolean().default(true),
+  useStoreQuickDefaults: z.boolean().optional().default(true),
+  quickWeightsG: buildQuickWeightsSchema(true).nullable().optional().default(null),
+  quickAmountsPaise: buildQuickAmountsSchema(true).nullable().optional().default(null),
+  quickCounts: buildQuickCountsSchema(true).nullable().optional().default(null),
 });
 
 export const updateProductSchema = z.object({
@@ -69,6 +152,10 @@ export const updateProductSchema = z.object({
   imagePath: z.string().trim().max(240).nullable().optional(),
   pricingBasis: pricingBasisOverrideSchema,
   isActive: z.boolean().optional(),
+  useStoreQuickDefaults: z.boolean().optional(),
+  quickWeightsG: buildQuickWeightsSchema(true).nullable().optional(),
+  quickAmountsPaise: buildQuickAmountsSchema(true).nullable().optional(),
+  quickCounts: buildQuickCountsSchema(true).nullable().optional(),
 });
 
 /**

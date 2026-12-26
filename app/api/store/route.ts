@@ -18,6 +18,9 @@ type StoreDbRow = {
   default_pricing_basis: PricingBasis;
   order_warn_minutes: number;
   order_urgent_minutes: number;
+  quick_weights_g: number[];
+  quick_amounts_paise: number[];
+  quick_counts: number[];
 };
 
 export async function PATCH(request: Request) {
@@ -73,10 +76,19 @@ export async function PATCH(request: Request) {
       default_pricing_basis: parsed.data.defaultPricingBasis,
       order_warn_minutes: parsed.data.orderWarnMinutes,
       order_urgent_minutes: parsed.data.orderUrgentMinutes,
+      ...(parsed.data.quickWeightsG !== undefined
+        ? { quick_weights_g: parsed.data.quickWeightsG }
+        : {}),
+      ...(parsed.data.quickAmountsPaise !== undefined
+        ? { quick_amounts_paise: parsed.data.quickAmountsPaise }
+        : {}),
+      ...(parsed.data.quickCounts !== undefined
+        ? { quick_counts: parsed.data.quickCounts }
+        : {}),
     })
     .eq("id", actor.storeId)
     .select(
-      "id, name, address, phone, bill_footer, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes",
+      "id, name, address, phone, bill_footer, timezone, default_pricing_basis, order_warn_minutes, order_urgent_minutes, quick_weights_g, quick_amounts_paise, quick_counts",
     )
     .single();
 
@@ -99,6 +111,9 @@ export async function PATCH(request: Request) {
       defaultPricingBasis: row.default_pricing_basis ?? "final_weight",
       orderWarnMinutes: row.order_warn_minutes ?? 10,
       orderUrgentMinutes: row.order_urgent_minutes ?? 20,
+      quickWeightsG: row.quick_weights_g,
+      quickAmountsPaise: row.quick_amounts_paise,
+      quickCounts: row.quick_counts,
     },
   });
 }

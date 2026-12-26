@@ -1,4 +1,13 @@
 import { z } from "zod";
+import {
+  buildQuickAmountsSchema,
+  buildQuickCountsSchema,
+  buildQuickWeightsSchema,
+} from "@/lib/catalog/validation";
+
+export const STORE_DEFAULT_QUICK_WEIGHTS_G = [100, 200, 250, 500, 1000, 2000] as const;
+export const STORE_DEFAULT_QUICK_AMOUNTS_PAISE = [10000, 20000, 50000] as const;
+export const STORE_DEFAULT_QUICK_COUNTS = [1, 6, 12, 30] as const;
 import { normalizeIndianPhone } from "@/lib/auth/phone";
 
 export const STORE_TIMEZONES = [
@@ -51,6 +60,9 @@ export const updateStoreSchema = z
       .min(2, "Red threshold must be at least 2 minutes.")
       .max(240, "Red threshold cannot exceed 240 minutes.")
       .default(20),
+    quickWeightsG: buildQuickWeightsSchema(false).optional(),
+    quickAmountsPaise: buildQuickAmountsSchema(false).optional(),
+    quickCounts: buildQuickCountsSchema(false).optional(),
   })
   .refine((data) => data.orderUrgentMinutes > data.orderWarnMinutes, {
     message: "Red urgent time must be greater than amber warning time.",

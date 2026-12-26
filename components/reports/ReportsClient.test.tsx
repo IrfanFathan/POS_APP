@@ -198,5 +198,50 @@ describe("ReportsClient", () => {
     expect(within(ordersSection).getByText(/14m to payment/i)).toBeInTheDocument();
     expect(within(ordersSection).getByText(/1 urgent waits/i)).toBeInTheDocument();
   });
+
+  it("labels Top 5 items quantity as derived (~) when amount-mode sales are included", () => {
+    render(
+      <ReportsClient
+        range="today"
+        rangeLabel="Today"
+        startDate="2026-12-20"
+        endDate="2026-12-20"
+        selectedStaffId="all"
+        initialReport={{
+          totalBills: 2,
+          voidedBills: 0,
+          totalSalesPaise: 42000,
+          cashPaise: 42000,
+          upiPaise: 0,
+          splitPaidPaise: 0,
+          creditPaise: 0,
+          outstandingDuePaise: 0,
+          dueCustomerCount: 0,
+          topItems: [
+            {
+              productId: "p1",
+              productName: "Broiler Chicken",
+              unit: "kg",
+              qtySum: 1909,
+              revenuePaise: 42000,
+              hasDerivedQuantity: true,
+            },
+          ],
+          salesByStaff: [],
+          staffOptions: [],
+          ordersReport: null,
+          error: null,
+        }}
+      />,
+    );
+
+    const topItemsSection = screen.getByRole("region", {
+      name: "Top 5 items sold",
+    });
+    expect(within(topItemsSection).getByText("~1.909 kg")).toBeInTheDocument();
+    expect(
+      within(topItemsSection).getByText(/includes estimated weight from amount sales/i),
+    ).toBeInTheDocument();
+  });
 });
 

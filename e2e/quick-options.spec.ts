@@ -1,0 +1,158 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function assertSheetFits360x640(page: Page, label: string) {
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(
+    overflow.scrollWidth,
+    `${label}: horizontal overflow`,
+  ).toBeLessThanOrEqual(overflow.clientWidth + 1);
+
+  for (const name of ["1", "9", "0", "Backspace", "Add to cart"]) {
+    const btn = sheet.getByRole("button", { name, exact: true });
+    await expect(btn).toBeVisible();
+    const box = await btn.boundingBox();
+    expect(box, `${label}: button "${name}" missing box`).not.toBeNull();
+    expect(box!.y, `${label}: "${name}" top clipped`).toBeGreaterThanOrEqual(0);
+    expect(
+      box!.y + box!.height,
+      `${label}: "${name}" bottom clipped below 640px`,
+    ).toBeLessThanOrEqual(640);
+  }
+}
+
+test("Quick options & Amount entry mode end-to-end (settings, override confirmation, 360x640 keypad, WhatsApp & repeat order)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const uniqueSuffix = String(Date.now()).slice(-7);
+  const ownerPhone = `931${uniqueSuffix}`;
+  const customerPhone = `932${uniqueSuffix}`;
+
+  // 1. Isolated store signup
+  await page.goto("/signup", { waitUntil: "networkidle" });
+  await page.getByLabel("Owner name").fill("Quick Opt Owner");
+  await page.getByLabel("Phone number").fill(ownerPhone);
+  await page.getByLabel("4-digit PIN", { exact: true }).fill("2468");
+  await page.getByLabel("Confirm 4-digit PIN").fill("2468");
+  await page.getByRole("button", { name: /Next: Store details/i }).click();
+
+  await page.getByLabel("Store name").fill("Quick Opt Poultry");
+  await page.getByRole("button", { name: /Create store/i }).click();
+  await page.getByRole("link", { name: /Skip for now/i }).click();
+  await page.waitForURL(/\/sell/);
+
+  // 2. Store quick defaults update (+ ₹150)
+  await page.goto("/store", { waitUntil: "networkidle" });
+  await page.getByLabel("Add quick amount (₹)").fill("150");
+  await page.getByRole("button", { name: "Add amount" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Store details saved.")).toBeVisible();
+
+  // 3. Add category & Broiler product (₹220/kg)
+  await page.goto("/products/categories", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Add category/i }).first().click();
+  const catDialog = page.getByRole("dialog");
+  await catDialog.getByLabel(/Category name/i).fill("Poultry");
+  await catDialog.getByRole("button", { name: /Add category|Save/i }).click();
+  await expect(catDialog).toBeHidden();
+
+  await page.goto("/products/new", { waitUntil: "networkidle" });
+  await page.getByLabel(/Product name/i).fill("Broiler Chicken");
+  await page.getByLabel(/Price in rupees/i).fill("220");
+  await page.getByRole("button", { name: /^Add product$/i }).click();
+  await page.waitForURL(/\/products$/);
+
+  // Test per-product override & Use store defaults clear confirmation
+  await page.getByRole("link", { name: /Broiler Chicken/i }).first().click();
+  await page.waitForURL(/\/products\/.+/);
+  const useDefaultsSwitch = page.getByRole("switch", {
+    name: /Use store defaults/i,
+  });
+  await useDefaultsSwitch.click();
+  await expect(useDefaultsSwitch).toHaveAttribute("aria-checked", "false");
+  await useDefaultsSwitch.click();
+  const clearDialog = page.getByRole("dialog", {
+    name: /Clear custom quick options/i,
+  });
+  await expect(clearDialog).toBeVisible();
+  await clearDialog
+    .getByRole("button", { name: /Clear & use store defaults/i })
+    .click();
+  await expect(useDefaultsSwitch).toHaveAttribute("aria-checked", "true");
+
+  // 4. Sell screen: create customer + open Broiler Chicken weight sheet at 360x640
+  await page.goto("/sell", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Walk-in/i }).first().click();
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("button", { name: /New customer/i }).click();
+  await picker.getByLabel("Customer name").fill("Kottakkal Cafe");
+  await picker.getByLabel(/Phone number/i).fill(customerPhone);
+  await picker.getByRole("button", { name: /Save & select/i }).click();
+  await expect(picker).toBeHidden();
+
+  await page.getByRole("button", { name: /Broiler Chicken/i }).click();
+  await assertSheetFits360x640(page, "Weight mode 360x640");
+
+  // Switch to Amount (₹) mode -> whole rupees only, no decimal key, live ~909 g
+  await page.getByRole("radio", { name: "Amount (₹)" }).click();
+  await assertSheetFits360x640(page, "Amount mode 360x640");
+  await expect(
+    page.getByRole("button", { name: "Decimal point" }),
+  ).toHaveCount(0);
+
+  // Configured ₹150 chip from store defaults should be visible
+  await expect(page.getByRole("button", { name: "₹150" })).toBeVisible();
+
+  // Below ₹10 validation
+  const weightSheet = page.getByRole("dialog");
+  await weightSheet.getByRole("button", { name: "5", exact: true }).click();
+  await expect(weightSheet.getByRole("alert")).toContainText(/Minimum ₹10/i);
+  await expect(weightSheet.getByRole("button", { name: "Add to cart" })).toBeDisabled();
+
+  // Clear and enter ₹200 -> about 909 g
+  await page.getByRole("button", { name: "Clear amount" }).click();
+  await page.getByRole("button", { name: "₹200" }).click();
+  await expect(page.getByTestId("derived-quantity-live")).toContainText(
+    /about 909 g/i,
+  );
+  await expect(page.getByTestId("line-total")).toHaveText("₹200");
+  await page.getByRole("button", { name: "Add to cart" }).click();
+
+  // Re-open to verify Last: ₹200 chip restores Amount mode cleanly
+  await page.getByRole("button", { name: /Broiler Chicken/i }).click();
+  const lastChip = page.getByRole("button", { name: "Last: ₹200" });
+  await expect(lastChip).toBeVisible();
+  await page.getByRole("button", { name: /Close/i }).click();
+
+  // 5. Complete sale and verify invoice + WhatsApp format
+  await page.getByRole("button", { name: /Checkout/i }).click();
+  const cartDialog = page.getByRole("dialog");
+  await expect(cartDialog).toContainText("₹200 (about 909 g at ₹220/kg)");
+  await cartDialog.getByRole("button", { name: /Complete sale/i }).click();
+  await page.waitForURL(/\/sell\/thank-you\//);
+
+  await expect(page.getByTestId("canonical-invoice")).toContainText("~909 g");
+  const waHref = await page.locator('a[href^="https://wa.me/"]').first().getAttribute("href");
+  expect(decodeURIComponent(waHref || "")).toContain(
+    "Broiler Chicken ₹200 (about 909 g at ₹220/kg)",
+  );
+
+  // 6. Repeat last order preserves amount mode
+  await page.goto("/customers", { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: /Kottakkal Cafe/i }).first().click();
+  await page.waitForURL(/\/customers\/.+/);
+  await page.getByRole("link", { name: /Repeat last order/i }).click();
+  await page.waitForURL(/\/sell\?repeatSale=/);
+  await expect(page.getByRole("button", { name: /Checkout/i })).toBeVisible();
+  await page.getByRole("button", { name: /Checkout/i }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "₹200 (about 909 g at ₹220/kg)",
+  );
+});
+

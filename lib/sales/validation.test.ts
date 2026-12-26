@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildWhatsAppBillUrl, computeDiscountPaise } from "./validation";
+import {
+  buildWhatsAppBillUrl,
+  computeDiscountPaise,
+  saleItemInputSchema,
+} from "./validation";
 
 describe("sales validation helpers", () => {
   it("computes INR and percentage discounts accurately in integer paise", () => {
@@ -74,6 +78,52 @@ describe("sales validation helpers", () => {
       "നന്ദി Rahim Hotel! Malabar Poultry ബിൽ ₹275 (ബാക്കി ₹175).",
     );
     expect(decoded).toContain("Fresh daily!");
+  });
+
+  it("validates amount-mode sale items with Rs 10 minimum and formats amount-mode WhatsApp lines", () => {
+    expect(
+      saleItemInputSchema.safeParse({
+        productId: "11111111-1111-4111-8111-111111111111",
+        entryMode: "amount",
+        amountPaise: 20000,
+        quantity: 909,
+        options: { variants: ["Curry cut"] },
+      }).success,
+    ).toBe(true);
+
+    expect(
+      saleItemInputSchema.safeParse({
+        productId: "11111111-1111-4111-8111-111111111111",
+        entryMode: "amount",
+        amountPaise: 900,
+        quantity: 41,
+      }).success,
+    ).toBe(false);
+
+    const url = buildWhatsAppBillUrl({
+      phone: "9847011223",
+      storeName: "Malabar Poultry",
+      billNumber: "B-000124",
+      customerName: "Walk-in",
+      totalPaise: 20000,
+      paidPaise: 20000,
+      duePaise: 0,
+      newBalancePaise: 0,
+      items: [
+        {
+          productName: "Broiler Chicken",
+          unit: "kg",
+          unitPricePaise: 22000,
+          entryMode: "amount",
+          quantity: 909,
+          lineTotalPaise: 20000,
+        },
+      ],
+      billFooter: "",
+    });
+    expect(decodeURIComponent(url!)).toContain(
+      "Broiler Chicken ₹200 (about 909 g at ₹220/kg)",
+    );
   });
 });
 

@@ -10,20 +10,38 @@ import { buildWhatsAppInvoiceUrl } from "@/lib/invoice/template";
 export type { PaymentMode };
 export type DiscountMode = "inr" | "pct";
 
-export const saleItemInputSchema = z.object({
-  productId: z.uuid("Invalid product."),
-  quantity: z
-    .number()
-    .int("Quantity must be a whole number.")
-    .min(1, "Quantity must be greater than zero.")
-    .max(500_000, "Quantity is too large."),
-  options: z
-    .object({
-      variants: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
-    })
-    .optional()
-    .default({}),
-});
+export const saleItemInputSchema = z
+  .object({
+    productId: z.uuid("Invalid product."),
+    entryMode: z.enum(["weight", "amount"]).optional().default("weight"),
+    amountPaise: z
+      .number()
+      .int("Amount must be a whole number of paise.")
+      .min(1000, "Minimum ₹10.")
+      .max(100_000_000, "Amount is too large.")
+      .optional(),
+    quantity: z
+      .number()
+      .int("Quantity must be a whole number.")
+      .min(1, "Quantity must be greater than zero.")
+      .max(500_000, "Quantity is too large."),
+    options: z
+      .object({
+        variants: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+        actual_weight_g: z.number().int().min(1).max(500_000).optional(),
+      })
+      .optional()
+      .default({}),
+  })
+  .refine(
+    (item) =>
+      item.entryMode !== "amount" ||
+      (item.amountPaise !== undefined && item.amountPaise >= 1000),
+    {
+      message: "Enter at least ₹10 for amount mode.",
+      path: ["amountPaise"],
+    },
+  );
 
 export const createSaleSchema = z.object({
   customerId: z.uuid("Invalid customer.").nullable().default(null),
@@ -101,6 +119,7 @@ export type WhatsAppBillInput = {
     productName: string;
     unit: ProductUnit;
     unitPricePaise?: number;
+    entryMode?: "weight" | "amount";
     quantity: number;
     lineTotalPaise: number;
     variants?: string[];
@@ -134,6 +153,7 @@ export function buildWhatsAppBillUrl(input: WhatsAppBillInput): string | null {
       id: item.id ?? String(index),
       productName: item.productName,
       unit: item.unit,
+      entryMode: item.entryMode,
       unitPricePaise:
         item.unitPricePaise ??
         (item.quantity > 0

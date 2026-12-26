@@ -26,6 +26,10 @@ type ProductRow = {
   image_path: string | null;
   pricing_basis: "final_weight" | "live_weight" | null;
   is_active: boolean;
+  use_store_quick_defaults?: boolean | null;
+  quick_weights_g?: number[] | null;
+  quick_amounts_paise?: number[] | null;
+  quick_counts?: number[] | null;
 };
 
 export async function PATCH(
@@ -93,7 +97,7 @@ export async function PATCH(
   const { data: existingData, error: fetchErr } = await supabase
     .from("products")
     .select(
-      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
+      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active, use_store_quick_defaults, quick_weights_g, quick_amounts_paise, quick_counts",
     )
     .eq("id", id)
     .eq("store_id", actor.storeId)
@@ -167,6 +171,25 @@ export async function PATCH(
   if (parsed.data.isActive !== undefined) {
     payload.is_active = parsed.data.isActive;
   }
+  if (parsed.data.useStoreQuickDefaults === true) {
+    payload.use_store_quick_defaults = true;
+    payload.quick_weights_g = null;
+    payload.quick_amounts_paise = null;
+    payload.quick_counts = null;
+  } else {
+    if (parsed.data.useStoreQuickDefaults !== undefined) {
+      payload.use_store_quick_defaults = parsed.data.useStoreQuickDefaults;
+    }
+    if (parsed.data.quickWeightsG !== undefined) {
+      payload.quick_weights_g = parsed.data.quickWeightsG;
+    }
+    if (parsed.data.quickAmountsPaise !== undefined) {
+      payload.quick_amounts_paise = parsed.data.quickAmountsPaise;
+    }
+    if (parsed.data.quickCounts !== undefined) {
+      payload.quick_counts = parsed.data.quickCounts;
+    }
+  }
 
   if (Object.keys(payload).length === 0) {
     return NextResponse.json({
@@ -190,7 +213,7 @@ export async function PATCH(
     .eq("id", existing.id)
     .eq("store_id", actor.storeId)
     .select(
-      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active",
+      "id, category_id, name, unit, price_paise, variants, image_path, pricing_basis, is_active, use_store_quick_defaults, quick_weights_g, quick_amounts_paise, quick_counts",
     )
     .single();
 
@@ -240,6 +263,10 @@ export async function PATCH(
       imagePath: row.image_path,
       pricingBasis: row.pricing_basis ?? null,
       isActive: row.is_active,
+      useStoreQuickDefaults: row.use_store_quick_defaults,
+      quickWeightsG: row.quick_weights_g,
+      quickAmountsPaise: row.quick_amounts_paise,
+      quickCounts: row.quick_counts,
     },
   });
 }

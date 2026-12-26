@@ -95,6 +95,10 @@ export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   const rpcItems = parsed.data.items.map((item) => ({
     product_id: item.productId,
+    entry_mode: item.entryMode ?? "weight",
+    ...(item.entryMode === "amount" && item.amountPaise !== undefined
+      ? { amount_paise: item.amountPaise }
+      : {}),
     quantity: item.quantity,
     options: item.options ?? {},
   }));

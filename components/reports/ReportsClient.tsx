@@ -860,12 +860,21 @@ export function ReportsClient({
                 By revenue
               </span>
             </div>
+            {initialReport.topItems.some((item) => item.hasDerivedQuantity) && (
+              <p className="text-label-sm text-on-surface-variant">
+                Quantities marked with ~ includes estimated weight from amount
+                sales.
+              </p>
+            )}
             <ul className="flex flex-col gap-md">
               {initialReport.topItems.map((item, idx) => {
-                const qtyLabel =
+                const rawQtyLabel =
                   item.unit === "kg"
                     ? formatGrams(item.qtySum)
                     : `${item.qtySum} ${item.unit}`;
+                const qtyLabel = item.hasDerivedQuantity
+                  ? `~${rawQtyLabel}`
+                  : rawQtyLabel;
                 const actualPct =
                   maxItemRevenue > 0
                     ? Math.round((item.revenuePaise / maxItemRevenue) * 100)

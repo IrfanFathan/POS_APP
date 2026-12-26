@@ -95,5 +95,42 @@ describe("Unified Invoice Template Engine", () => {
     expect(url).toContain("https://wa.me/919847011223?text=");
     expect(decodeURIComponent(url!.split("?text=")[1]!)).toBe(text);
   });
+
+  it("uses fixed entered amount and formats WhatsApp amount-mode lines accurately", () => {
+    const invoice = buildInvoicePreviewData({
+      storeName: "Malabar Poultry",
+      storeAddress: "Kozhikode",
+      storePhone: "9847000001",
+      billHeader: "",
+      billFooter: "",
+      staffName: "Ameen",
+      customerName: "Walk-in",
+      customerPhone: "9847011223",
+      customerBalancePaise: 0,
+      paymentMode: "cash",
+      discountPaise: 0,
+      paidPaise: 20000,
+      items: [
+        {
+          id: "i1",
+          productName: "Broiler Chicken",
+          unit: "kg",
+          unitPricePaise: 22000,
+          entryMode: "amount",
+          quantity: 909,
+          lineTotalPaise: 20000,
+          variants: ["Curry cut"],
+        },
+      ],
+    });
+
+    // Even though 909g * ₹220/kg = ₹199.98 (19998p), amount mode line stays exact ₹200 (20000p)
+    expect(invoice.subtotalPaise).toBe(20000);
+    expect(invoice.totalPaise).toBe(20000);
+    const text = buildWhatsAppInvoiceText(invoice);
+    expect(text).toContain(
+      "Broiler Chicken [Curry cut] ₹200 (about 909 g at ₹220/kg)",
+    );
+  });
 });
 

@@ -95,9 +95,11 @@ export function SaleDetailClient({
         productName: item.productName,
         unit: item.unit,
         unitPricePaise: item.unitPricePaise,
+        entryMode: item.entryMode,
         quantity: item.quantity,
         lineTotalPaise: item.lineTotalPaise,
         variants: item.variants,
+        actualWeightG: item.actualWeightG ?? null,
       })),
     };
   }, [sale, voidedAt, voidReason, voidedByName]);

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  createProductSchema,
+  normalizeQuickOptionsList,
   normalizeVariants,
   paiseToRupeeInput,
   parseRupeesToPaise,
+  updateProductSchema,
 } from "./validation";
 
 describe("catalog validation helpers", () => {
@@ -27,6 +30,42 @@ describe("catalog validation helpers", () => {
     expect(
       normalizeVariants([" Skin on ", "skin on", "Curry cut", ""]),
     ).toEqual(["Skin on", "Curry cut"]);
+  });
+
+  it("validates quick weights, amounts, and counts (sorted unique integers, max 6, empty allowed)", () => {
+    expect(normalizeQuickOptionsList([500, 100, 500, 250])).toEqual([100, 250, 500]);
+    expect(normalizeQuickOptionsList([])).toEqual([]);
+
+    const validCustom = updateProductSchema.safeParse({
+      categoryId: "11111111-1111-4111-8111-111111111111",
+      name: "Broiler Chicken",
+      unit: "kg",
+      useStoreQuickDefaults: false,
+      quickWeightsG: [250, 500],
+      quickAmountsPaise: [10000, 20000],
+      quickCounts: [],
+      isActive: true,
+    });
+    expect(validCustom.success).toBe(true);
+
+    const tooMany = createProductSchema.safeParse({
+      categoryId: "11111111-1111-4111-8111-111111111111",
+      name: "Broiler Chicken",
+      unit: "kg",
+      pricePaise: 22000,
+      useStoreQuickDefaults: false,
+      quickWeightsG: [100, 200, 250, 500, 1000, 2000, 3000],
+    });
+    expect(tooMany.success).toBe(false);
+
+    const tooSmallAmount = updateProductSchema.safeParse({
+      categoryId: "11111111-1111-4111-8111-111111111111",
+      name: "Broiler Chicken",
+      unit: "kg",
+      useStoreQuickDefaults: false,
+      quickAmountsPaise: [900],
+    });
+    expect(tooSmallAmount.success).toBe(false);
   });
 });
 

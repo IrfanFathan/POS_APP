@@ -1,5 +1,9 @@
 export type ProductUnit = "kg" | "piece" | "pack";
+export type SaleEntryMode = "weight" | "amount";
 export type PaymentMode = "cash" | "upi" | "credit" | "split";
+
+/** Single shared app minimum amount for quick-amount presets and Amount entry mode (₹10 = 1,000 paise). */
+export const MIN_AMOUNT_ENTRY_PAISE = 1000;
 export type OrderStatus =
   | "new"
   | "preparing"
@@ -135,4 +139,31 @@ export function computeLineTotalPaise(
     default:
       return assertExhaustive(unit);
   }
+}
+
+/**
+ * Derive weight in whole grams from a requested monetary amount in paise and
+ * a per-kg price in paise, matching the Postgres derive_grams_from_amount_paise rule.
+ */
+export function deriveGramsFromAmountPaise(
+  amountPaise: number,
+  unitPricePaise: number,
+): number {
+  assertNonNegativeInteger(amountPaise, "amountPaise");
+  assertNonNegativeInteger(unitPricePaise, "unitPricePaise");
+
+  if (unitPricePaise <= 0) {
+    throw new RangeError("unitPricePaise must be greater than zero.");
+  }
+  if (amountPaise <= 0) {
+    throw new RangeError("amountPaise must be greater than zero.");
+  }
+
+  const product = amountPaise * 1000;
+  assertSafeInteger(product, "derivedGramsNumerator");
+  const grams = Math.round(product / unitPricePaise);
+  if (grams < 1) {
+    throw new RangeError("Amount is too small to buy 1 g at this price.");
+  }
+  return grams;
 }

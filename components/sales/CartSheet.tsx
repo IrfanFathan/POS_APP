@@ -31,19 +31,24 @@ import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/catalog/image-pipeline";
 import { parseRupeesToPaise } from "@/lib/catalog/validation";
 import { cn } from "@/lib/cn";
 import {
-  computeLineTotalPaise,
   formatGrams,
   formatPaise,
   formatRate,
 } from "@/lib/format";
-import { buildInvoicePreviewData } from "@/lib/invoice/template";
+import {
+  buildInvoicePreviewData,
+  formatDerivedWeightLabel,
+} from "@/lib/invoice/template";
 import type { SellCustomer } from "@/lib/sales/queries";
 import {
   computeDiscountPaise,
   type DiscountMode,
   type PaymentMode,
 } from "@/lib/sales/validation";
-import type { CartItemDraft } from "./WeightEntrySheet";
+import {
+  getCartItemLineTotalPaise,
+  type CartItemDraft,
+} from "./WeightEntrySheet";
 
 type Props = {
   isOpen: boolean;
@@ -147,9 +152,7 @@ export function CartSheet({
   const subtotalPaise = useMemo(
     () =>
       items.reduce(
-        (sum, item) =>
-          sum +
-          computeLineTotalPaise(item.quantity, item.unitPricePaise, item.unit),
+        (sum, item) => sum + getCartItemLineTotalPaise(item),
         0,
       ),
     [items],
@@ -211,7 +214,13 @@ export function CartSheet({
       paymentMode,
       discountPaise,
       paymentMode === "split" ? paidPaise : 0,
-      items.map((item) => [item.productId, item.quantity, item.variants]),
+      items.map((item) => [
+        item.productId,
+        item.entryMode ?? "weight",
+        item.amountPaise ?? null,
+        item.quantity,
+        item.variants,
+      ]),
     ]);
     if (idempotencyKeyRef.current?.sig === payloadSig) {
       return idempotencyKeyRef.current.key;
@@ -243,7 +252,9 @@ export function CartSheet({
           productName: item.productName,
           unit: item.unit,
           unitPricePaise: item.unitPricePaise,
+          entryMode: item.entryMode,
           quantity: item.quantity,
+          lineTotalPaise: getCartItemLineTotalPaise(item),
           variants: item.variants,
         })),
       }),
@@ -262,7 +273,13 @@ export function CartSheet({
       selectedCustomer?.id ?? null,
       orderNotes.trim(),
       discountPaise,
-      items.map((item) => [item.productId, item.quantity, item.variants]),
+      items.map((item) => [
+        item.productId,
+        item.entryMode ?? "weight",
+        item.amountPaise ?? null,
+        item.quantity,
+        item.variants,
+      ]),
     ]);
     if (orderIdempotencyKeyRef.current?.sig === payloadSig) {
       return orderIdempotencyKeyRef.current.key;
@@ -301,6 +318,10 @@ export function CartSheet({
           idempotencyKey,
           items: items.map((item) => ({
             productId: item.productId,
+            entryMode: item.entryMode ?? "weight",
+            ...(item.entryMode === "amount" && item.amountPaise !== undefined
+              ? { amountPaise: item.amountPaise }
+              : {}),
             quantity: item.quantity,
             options:
               item.variants.length > 0 ? { variants: item.variants } : {},
@@ -374,6 +395,10 @@ export function CartSheet({
           idempotencyKey,
           items: items.map((item) => ({
             productId: item.productId,
+            entryMode: item.entryMode ?? "weight",
+            ...(item.entryMode === "amount" && item.amountPaise !== undefined
+              ? { amountPaise: item.amountPaise }
+              : {}),
             quantity: item.quantity,
             options:
               item.variants.length > 0 ? { variants: item.variants } : {},
@@ -539,13 +564,11 @@ export function CartSheet({
           {/* Items list */}
           <ul aria-label="Cart items" className="flex flex-col gap-sm">
             {items.map((item) => {
-              const lineTotal = computeLineTotalPaise(
-                item.quantity,
-                item.unitPricePaise,
-                item.unit,
-              );
-              const qtyLabel =
-                item.unit === "kg"
+              const lineTotal = getCartItemLineTotalPaise(item);
+              const isAmountMode = item.entryMode === "amount";
+              const qtyLabel = isAmountMode
+                ? `~${formatDerivedWeightLabel(item.quantity)}`
+                : item.unit === "kg"
                   ? formatGrams(item.quantity)
                   : `${item.quantity} ${item.unit}`;
               const hasValidImg = Boolean(
@@ -580,7 +603,9 @@ export function CartSheet({
                         {item.productName}
                       </p>
                       <p className="text-body-md text-on-surface-variant malayalam-text tabular-nums">
-                        {qtyLabel} • {formatRate(item.unitPricePaise, item.unit)}
+                        {isAmountMode
+                          ? `${formatPaise(lineTotal)} (about ${formatDerivedWeightLabel(item.quantity)} at ${formatRate(item.unitPricePaise, item.unit)})`
+                          : `${qtyLabel} • ${formatRate(item.unitPricePaise, item.unit)}`}
                         {item.variants.length > 0
                           ? ` • ${item.variants.join(", ")}`
                           : ""}

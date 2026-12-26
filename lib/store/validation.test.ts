@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { normalizeStorePhone, updateStoreSchema } from "./validation";
+import {
+  normalizeStorePhone,
+  STORE_DEFAULT_QUICK_AMOUNTS_PAISE,
+  STORE_DEFAULT_QUICK_COUNTS,
+  STORE_DEFAULT_QUICK_WEIGHTS_G,
+  updateStoreSchema,
+} from "./validation";
 
 describe("store validation", () => {
+  it("exposes expected store default quick options", () => {
+    expect(STORE_DEFAULT_QUICK_WEIGHTS_G).toEqual([100, 200, 250, 500, 1000, 2000]);
+    expect(STORE_DEFAULT_QUICK_AMOUNTS_PAISE).toEqual([10000, 20000, 50000]);
+    expect(STORE_DEFAULT_QUICK_COUNTS).toEqual([1, 6, 12, 30]);
+  });
   it("accepts valid Indian mobile and landline numbers and rejects short numbers", () => {
     expect(
       updateStoreSchema.safeParse({

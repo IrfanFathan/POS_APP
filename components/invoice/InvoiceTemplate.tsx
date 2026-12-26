@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatPaise, formatPaymentMode, formatRate } from "@/lib/format";
 import {
+  formatDerivedWeightLabel,
   formatInvoiceDateTime,
   formatInvoiceQuantity,
   type InvoiceData,
@@ -219,7 +220,10 @@ export function InvoiceTemplate({
             </thead>
             <tbody>
               {invoice.items.map((item) => {
-                const qtyLabel = formatInvoiceQuantity(item.quantity, item.unit);
+                const isAmountMode = item.entryMode === "amount";
+                const qtyLabel = isAmountMode
+                  ? `~${formatDerivedWeightLabel(item.quantity)}`
+                  : formatInvoiceQuantity(item.quantity, item.unit);
                 return (
                   <tr
                     key={item.id}
@@ -254,6 +258,13 @@ export function InvoiceTemplate({
                         {item.variants && item.variants.length > 0 && (
                           <span className="break-words text-label-sm text-on-surface-variant malayalam-text">
                             {item.variants.join(", ")}
+                          </span>
+                        )}
+                        {isAmountMode && (
+                          <span className="text-label-sm text-on-surface-variant tabular-nums">
+                            {item.actualWeightG
+                              ? `Amount entry • weighed ${formatDerivedWeightLabel(item.actualWeightG)}`
+                              : "Amount entry (est. weight)"}
                           </span>
                         )}
                       </div>
