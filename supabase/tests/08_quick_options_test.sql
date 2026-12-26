@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(28);
 
 -- Test setup: Reuse Store A, Store B (created below), Manager without edit_price, Cashier, Owner
 do $$
@@ -468,6 +468,50 @@ select is(
   (select count(*)::integer from public.sale_items where entry_mode is null),
   0,
   'no sale_items have null entry_mode'
+);
+
+-- 16. Legacy compatibility: old API route 6-arg named call (without p_order_id or entry_mode) still succeeds cleanly
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1","role":"authenticated"}', true);
+
+select set_config(
+  'test.legacy_named_sale_id',
+  (
+    select sale_id::text
+    from public.create_sale(
+      p_customer_id => null::uuid,
+      p_payment_mode => 'cash',
+      p_discount_paise => 0,
+      p_paid_paise => 11000,
+      p_items => '[{"product_id":"dddddddd-dddd-4ddd-8ddd-ddddddddddd1","quantity":500,"options":{"variants":["Skinless"]}}]'::jsonb,
+      p_idempotency_key => 'ffffffff-1111-4111-8111-111111111101'::uuid
+    )
+  ),
+  true
+);
+
+select results_eq(
+  $$select si.entry_mode, si.quantity, si.line_total_paise, (s.bill_no > 0), s.order_id is null
+    from public.sale_items si
+    join public.sales s on s.id = si.sale_id
+    where si.sale_id = current_setting('test.legacy_named_sale_id')::uuid$$,
+  $$values ('weight'::text, 500, 11000, true, true)$$,
+  'old API route 6-arg named create_sale call defaults p_order_id=NULL and entry_mode=weight'
+);
+
+-- 17. Legacy compatibility: 6-arg positional create_sale call (without p_order_id) also succeeds
+select results_eq(
+  $$select r.sale_id is not null, r.bill_no > 0, r.total_paise
+    from public.create_sale(
+      null,
+      'cash',
+      0,
+      11000,
+      '[{"product_id":"dddddddd-dddd-4ddd-8ddd-ddddddddddd1","quantity":500,"options":{}}]'::jsonb,
+      'ffffffff-1111-4111-8111-111111111102'::uuid
+    ) as r$$,
+  $$values (true, true, 11000)$$,
+  'legacy 6-arg positional create_sale call succeeds without p_order_id'
 );
 
 select * from finish();
