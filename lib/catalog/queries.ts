@@ -1,5 +1,6 @@
 import { signProductImagePaths } from "@/lib/catalog/signed-images";
 import type { PricingBasis, ProductUnit } from "@/lib/format";
+import { selectSchemaOrFallbackError } from "@/lib/supabase/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type CategorySummary = {
@@ -149,7 +150,10 @@ export async function getStoreCatalog(storeId: string): Promise<{
     return {
       categories: [],
       products: [],
-      error: "Could not load products. Try again.",
+      error: selectSchemaOrFallbackError(
+        [catResult.error, prodResult.error],
+        "Could not load products. Try again.",
+      ),
     };
   }
 
@@ -237,7 +241,10 @@ export async function getStoreProductDetail(
       product: null,
       categories: [],
       notFound: false,
-      error: "Could not load product details. Try again.",
+      error: selectSchemaOrFallbackError(
+        [catResult.error, prodResult.error],
+        "Could not load product details. Try again.",
+      ),
     };
   }
 

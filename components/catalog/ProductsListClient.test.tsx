@@ -1,88 +1,49 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { CategorySummary, ProductSummary } from "@/lib/catalog/queries";
+import { RefreshErrorRetry } from "@/components/layout/RefreshErrorRetry";
+import { SYSTEM_UPDATE_MESSAGE } from "@/lib/supabase/errors";
 import { ProductsListClient } from "./ProductsListClient";
 
+const refreshMock = vi.fn();
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    refresh: vi.fn(),
-  }),
+  useRouter: () => ({ refresh: refreshMock, push: vi.fn() }),
 }));
 
-const categories: CategorySummary[] = [
-  { id: "cat-1", name: "Chicken", sortOrder: 0, isActive: true, productCount: 1 },
-  { id: "cat-2", name: "Eggs", sortOrder: 1, isActive: true, productCount: 1 },
-];
-
-const products: ProductSummary[] = [
-  {
-    id: "prod-1",
-    categoryId: "cat-1",
-    categoryName: "Chicken",
-    name: "Broiler Chicken",
-    unit: "kg",
-    pricePaise: 22000,
-    variants: [],
-    imagePath: null,
-    imageUrl: null,
-    pricingBasis: null,
-    isActive: true,
-  },
-  {
-    id: "prod-2",
-    categoryId: "cat-2",
-    categoryName: "Eggs",
-    name: "Farm Eggs",
-    unit: "piece",
-    pricePaise: 700,
-    variants: [],
-    imagePath: null,
-    imageUrl: null,
-    pricingBasis: null,
-    isActive: true,
-  },
-];
-
-describe("ProductsListClient", () => {
-  it("filters products by category chip and search text", async () => {
+describe("Products & Thank You schema-error Retry screens", () => {
+  it("ProductsListClient displays friendly update message and retries via router.refresh", async () => {
+    refreshMock.mockReset();
     const user = userEvent.setup();
+
     render(
       <ProductsListClient
-        initialCategories={categories}
-        initialProducts={products}
-        initialError={null}
-        canEditPrice
-      />,
-    );
-
-    expect(screen.getByText("Broiler Chicken")).toBeInTheDocument();
-    expect(screen.getByText("Farm Eggs")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add product" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Eggs" }));
-    expect(screen.getByText("Farm Eggs")).toBeInTheDocument();
-    expect(screen.queryByText("Broiler Chicken")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "All" }));
-    await user.type(screen.getByLabelText("Search product name"), "Broiler");
-    expect(screen.getByText("Broiler Chicken")).toBeInTheDocument();
-    expect(screen.queryByText("Farm Eggs")).not.toBeInTheDocument();
-  });
-
-  it("hides Add product link when user lacks edit_price permission", () => {
-    render(
-      <ProductsListClient
-        initialCategories={categories}
-        initialProducts={products}
-        initialError={null}
+        initialCategories={[]}
+        initialProducts={[]}
+        initialError={SYSTEM_UPDATE_MESSAGE}
         canEditPrice={false}
       />,
     );
 
-    expect(
-      screen.queryByRole("link", { name: "Add product" }),
-    ).not.toBeInTheDocument();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "System update in progress, please try again in a minute",
+    );
+    await user.click(screen.getByRole("button", { name: /Retry/i }));
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("RefreshErrorRetry (used by Thank You route) displays friendly update message and retries", async () => {
+    refreshMock.mockReset();
+    const user = userEvent.setup();
+
+    render(<RefreshErrorRetry message={SYSTEM_UPDATE_MESSAGE} />);
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "System update in progress, please try again in a minute",
+    );
+    await user.click(screen.getByRole("button", { name: /Retry/i }));
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 });
-

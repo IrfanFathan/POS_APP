@@ -5,6 +5,7 @@ import {
   STORE_DEFAULT_QUICK_COUNTS,
   STORE_DEFAULT_QUICK_WEIGHTS_G,
 } from "@/lib/store/validation";
+import { selectSchemaOrFallbackError } from "@/lib/supabase/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { PaymentMode } from "./validation";
 
@@ -146,13 +147,23 @@ export async function getSellScreenData(storeId: string): Promise<{
     catResult.error ||
     prodResult.error ||
     custResult.error ||
-    balResult.error
+    balResult.error ||
+    storeResult.error
   ) {
     return {
       categories: [],
       products: [],
       customers: [],
-      error: "Could not load sale screen. Check your connection and try again.",
+      error: selectSchemaOrFallbackError(
+        [
+          catResult.error,
+          prodResult.error,
+          custResult.error,
+          balResult.error,
+          storeResult.error,
+        ],
+        "Could not load sale screen. Check your connection and try again.",
+      ),
     };
   }
 
@@ -267,7 +278,10 @@ export async function getSaleReceiptData(
     return {
       receipt: null,
       notFound: false,
-      error: "Could not sync receipt. Check your internet and try again.",
+      error: selectSchemaOrFallbackError(
+        [saleResult.error, itemsResult.error, storeResult.error],
+        "Could not sync receipt. Check your internet and try again.",
+      ),
     };
   }
 

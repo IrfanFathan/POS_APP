@@ -325,5 +325,23 @@ describe("SellClient POS search, persistent cart bar, and card selection feedbac
     await user.click(screen.getByRole("button", { name: /Broiler Chicken/i }));
     expect(screen.getByText(/₹220\/kg • In cart: 500g/i)).toBeInTheDocument();
   });
+
+  it("renders friendly system update alert with Retry when initialError is system update", () => {
+    render(
+      <SellClient
+        initialCategories={[]}
+        initialProducts={[]}
+        initialCustomers={[]}
+        initialError="System update in progress, please try again in a minute"
+        canDiscount={false}
+      />,
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "System update in progress, please try again in a minute",
+    );
+    expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
+  });
 });
 

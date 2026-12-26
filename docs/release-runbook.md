@@ -1,7 +1,42 @@
-# Release Runbook: Branch `feat/new-design-setup` -> `main` -> Production
+# Release Runbook: Feature Branch -> `main` -> Production
 
 > **Safety rule:** Every step below is marked `[agent]` or `[owner]`.
 > **Agents MUST NEVER run any `[owner]` step** (no production backups, no staging/production `supabase` links or pushes, no `main` merges, and no production Vercel deployments without explicit owner execution/approval).
+
+---
+
+## Release Order (Mandatory — Never Deploy Code Before Database Migrations)
+
+Every schema-changing release **MUST** follow this exact sequence (see [scripts/apply-migrations-checklist.md](file:///home/irfan/develop/POS_APP/scripts/apply-migrations-checklist.md) for copy-paste `[owner]` commands):
+
+1. **`[owner]` Manual Backup:** Take a custom-format `pg_dump` directly from production (`PROD_DIRECT_DB_URL`) outside the repo and verify its TOC with `pg_restore --list`.
+2. **`[owner]` Local / Staging Dry Run:** Restore the production dump locally or to staging, test applying pending migrations (`npx supabase db push --db-url ...`), run `scripts/f02-post-migration-checks.sql` and `scripts/schema-contract-check.sql` (`100% PASS`), then preview against staging. Also run `npx supabase db push --linked --dry-run` against production.
+3. **`[owner]` Apply Migrations (Closed Shop Only):** Run `npx supabase db push --linked` during a closed-shop maintenance window after confirming zero active checkout transactions.
+4. **`[owner]` Read-Only Post-Checks (+ Reload If Needed):** Run `scripts/f02-post-migration-checks.sql` (`12/12 PASS`) and `scripts/schema-contract-check.sql` (`0 FAIL` rows). If any stale PostgREST error appears, run `NOTIFY pgrst, 'reload schema';`.
+5. **`[owner]` Promote / Deploy Application:** Only after Step 4 is `100% PASS`, merge/promote the application deployment to Vercel Production (`cutbill`) and run per-role smoke tests.
+
+### Incident Postmortem (2026-12-26: Code Deployed Before Migrations)
+
+- **What happened:** PR #2 (`feat/new-design-setup` -> `main`, merge commit `a1c8f8c`) triggered an automatic Vercel Hobby Production deploy (`dpl_E3tK37tGAvWuqeNiQyomJ86AavmY` on `cutbill.vercel.app`) **before** `20261226120000_quick_options_and_entry_mode.sql` and `20261226123000_quick_options_review_hardening.sql` were applied to production Supabase (`gmcjqpfuularvicakafb`).
+- **Impact:** Production PostgREST rejected requests across `/products`, `/sell`, and `/sell/thank-you/[id]` with `HTTP 400` / Postgres `42703` (`products.use_store_quick_defaults`, `stores.quick_weights_g`, `sale_items.entry_mode` missing — `38` errors in 24h logs).
+- **How to avoid repeating it:**
+  1. **Decouple Vercel Production deploys from ordinary `main` merges** (see exact settings in **Stopping Vercel Auto-Deploy on `main`** below).
+  2. Never merge schema-dependent PRs to the live Production branch before completing Steps 1–4 of the Release Order during a closed-shop window.
+  3. Run `scripts/schema-contract-check.sql` immediately after `db push` and before promoting the Production deployment.
+
+### Stopping Vercel Auto-Deploy on `main` (Exact Settings for `cutbill` Hobby Plan)
+
+On `cutbill` (`team_Vq6vsuFFxXqUFMSGBqmMzhWy`, Hobby plan), change either of these in the **Vercel Dashboard** (do not wait for Pro-only Deployment Checks):
+
+1. **Recommended — Dedicated `production` release branch (`Settings -> Environments / Git -> Production Branch`):**
+   - Set **Production Branch** from `main` to `production` (create branch `production` from the last DB-matched commit).
+   - Effect: Merging PRs into `main` creates **Preview** deployments only (pointed at Staging Supabase env vars via Vercel **Preview** scope), and **never** touches `cutbill.vercel.app`.
+   - Release flow: Backup -> Staging/Dry Run -> `db push` to Production Supabase -> `f02-post-migration-checks.sql` & `schema-contract-check.sql` (`ALL PASS`) -> `git push origin main:production` (or fast-forward PR `main -> production`) triggers the Production deploy.
+2. **Alternative (single-branch workflow) — Custom `Ignored Build Step` (`Settings -> Build and Deployment -> Ignored Build Step`):**
+   - Keep **Production Branch = `main`**, set **Ignored Build Step** to **Run my Bash command**, and use:
+     `if [ "$VERCEL_ENV" = "production" ] && git diff --name-only HEAD^ HEAD | grep -q "^supabase/migrations/"; then exit 0; fi; exit 1`
+     *(or run `psql "$PROD_DIRECT_DB_URL" -f scripts/schema-contract-check.sql` and fail/cancel when any `FAIL` row exists, or skip all `VERCEL_ENV=production` builds unless triggered manually via Vercel Deploy Hook / `vercel deploy --prod` after migrations).*
+   - Effect: PRs touching migrations build Preview normally, while Production auto-deploys from `main` are blocked/skipped until migrations are applied and you manually trigger **Redeploy / Promote** in Vercel -> Deployments.
 
 ---
 

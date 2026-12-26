@@ -184,5 +184,33 @@ describe("POST /api/sales", () => {
       ],
     });
   });
+
+  it("returns friendly 503 SYSTEM_UPDATE error without schema details on PGRST202 / 42703", async () => {
+    mockGetActiveStaffContext.mockResolvedValueOnce(cashierNoDiscount);
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: {
+        code: "PGRST202",
+        message:
+          "Could not find the function public.create_sale(p_customer_id) in the schema cache",
+      },
+    });
+
+    const res = await POST(
+      makeRequest({
+        customerId: null,
+        paymentMode: "cash",
+        items: [{ productId: prodId, entryMode: "weight", quantity: 1000 }],
+      }),
+    );
+
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string; code: string };
+    expect(body.code).toBe("SYSTEM_UPDATE");
+    expect(body.error).toBe(
+      "System update in progress, please try again in a minute",
+    );
+    expect(body.error).not.toMatch(/PGRST202|create_sale|schema/i);
+  });
 });
 

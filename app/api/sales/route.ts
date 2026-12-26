@@ -3,6 +3,10 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { validateJsonPostOrigin } from "@/lib/auth/request-guard";
 import { getActiveStaffContext } from "@/lib/auth/session";
 import { createSaleSchema } from "@/lib/sales/validation";
+import {
+  isSupabaseSchemaError,
+  SYSTEM_UPDATE_MESSAGE,
+} from "@/lib/supabase/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type CreatedSaleRow = {
@@ -86,6 +90,12 @@ export async function POST(request: Request) {
   });
 
   if (error) {
+    if (isSupabaseSchemaError(error)) {
+      return NextResponse.json(
+        { error: SYSTEM_UPDATE_MESSAGE, code: "SYSTEM_UPDATE" },
+        { status: 503 },
+      );
+    }
     if (error.code === "22023") {
       return NextResponse.json(
         { error: error.message, code: "VALIDATION_ERROR" },

@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: createServerSupabaseClientMock,
 }));
 
-import { getProductPriceHistory } from "./queries";
+import { getProductPriceHistory, getStoreCatalog } from "./queries";
 
 type MockHistoryRow = {
   id: string;
@@ -198,5 +198,34 @@ describe("getProductPriceHistory", () => {
     const nfRes = await getProductPriceHistory(storeId, productId);
     expect(nfRes.notFound).toBe(true);
     expect(nfRes.error).toBeNull();
+  });
+
+  test("getStoreCatalog returns friendly system update message without schema details on 42703 / PGRST202", async () => {
+    createServerSupabaseClientMock.mockResolvedValue({
+      from: (table: string) => ({
+        select: () => ({
+          eq: () => ({
+            order: () =>
+              table === "categories"
+                ? {
+                    order: async () => ({ data: [], error: null }),
+                  }
+                : Promise.resolve({
+                    data: null,
+                    error: {
+                      code: "42703",
+                      message: "column products.use_store_quick_defaults does not exist",
+                    },
+                  }),
+          }),
+        }),
+      }),
+    });
+
+    const result = await getStoreCatalog(storeId);
+    expect(result.error).toBe(
+      "System update in progress, please try again in a minute",
+    );
+    expect(result.error).not.toMatch(/42703|PGRST|use_store_quick_defaults|column/i);
   });
 });
