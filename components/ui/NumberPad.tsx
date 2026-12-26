@@ -31,7 +31,8 @@ export function NumberPad({
   className,
 }: Props) {
   const keyBaseClass = cn(
-    "inline-flex min-h-[64px] items-center justify-center rounded-card border text-headline-md tabular-nums transition-[color,background-color,border-color,box-shadow,transform] duration-state-change ease-state-change active:scale-[0.98]",
+    "inline-flex items-center justify-center rounded-card border tabular-nums transition-[color,background-color,border-color,box-shadow,transform] duration-state-change ease-state-change active:scale-[0.98]",
+    compact ? "min-h-[50px] text-title-lg" : "min-h-[64px] text-headline-md",
     disabled
       ? "border-outline-variant bg-surface-container-high text-on-surface-variant cursor-not-allowed active:scale-100"
       : "border-outline bg-surface text-on-surface shadow-sm hover:bg-surface-container hover:shadow-card-float active:bg-surface-container-high",

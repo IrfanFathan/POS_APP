@@ -1,23 +1,34 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function assertNoAxeViolations(
   page: Page,
   label: string,
-  scopeSelector?: string,
+  scope?: string | Locator,
 ) {
   let builder = new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
     // Brand Airbnb accent (#ff385c) on active SegmentedControl tabs is a pre-existing token outside this feature
     .exclude('[role="radio"][aria-checked="true"]');
-  if (scopeSelector) {
-    builder = builder.include(scopeSelector);
+  let markedEl: Locator | null = null;
+  if (typeof scope === "string") {
+    builder = builder.include(scope);
+  } else if (scope) {
+    markedEl = scope.first();
+    await markedEl.evaluate((el) => el.setAttribute("data-axe-scope", "true"));
+    builder = builder.include('[data-axe-scope="true"]');
   }
-  const results = await builder.analyze();
-  expect(
-    results.violations,
-    `${label} axe violations: ${JSON.stringify(results.violations.map((v) => v.id))}`,
-  ).toEqual([]);
+  try {
+    const results = await builder.analyze();
+    expect(
+      results.violations,
+      `${label} axe violations: ${JSON.stringify(results.violations.map((v) => v.id))}`,
+    ).toEqual([]);
+  } finally {
+    if (markedEl) {
+      await markedEl.evaluate((el) => el.removeAttribute("data-axe-scope"));
+    }
+  }
 }
 
 async function assertSheetFits360x640(page: Page, label: string) {
@@ -33,6 +44,10 @@ async function assertSheetFits360x640(page: Page, label: string) {
     `${label}: horizontal overflow`,
   ).toBeLessThanOrEqual(overflow.clientWidth + 1);
 
+  const sheetFooter = sheet.getByTestId("sheet-footer");
+  const footerBox = await sheetFooter.boundingBox();
+  expect(footerBox, `${label}: footer missing box`).not.toBeNull();
+
   for (const name of ["1", "9", "0", "Backspace", "Add to cart"]) {
     const btn = sheet.getByRole("button", { name, exact: true });
     await expect(btn).toBeVisible();
@@ -43,6 +58,12 @@ async function assertSheetFits360x640(page: Page, label: string) {
       box!.y + box!.height,
       `${label}: "${name}" bottom clipped below 640px`,
     ).toBeLessThanOrEqual(640);
+    if (name !== "Add to cart") {
+      expect(
+        box!.y + box!.height,
+        `${label}: "${name}" occluded behind pinned footer`,
+      ).toBeLessThanOrEqual(footerBox!.y + 1);
+    }
   }
 }
 
@@ -72,7 +93,9 @@ test("Quick options & Amount entry mode end-to-end (settings, override confirmat
   await assertNoAxeViolations(
     page,
     "/store quick defaults",
-    'section:has(h2:has-text("Default quick options"))',
+    page.locator("section", {
+      has: page.getByRole("heading", { name: "Default quick options" }),
+    }),
   );
   await page.getByLabel("Add quick amount (₹)").fill("150");
   await page.getByRole("button", { name: "Add amount" }).click();
@@ -107,7 +130,9 @@ test("Quick options & Amount entry mode end-to-end (settings, override confirmat
   await assertNoAxeViolations(
     page,
     "/products/[id] quick options",
-    'section:has(h2:has-text("Quick options"))',
+    page.locator("section", {
+      has: page.getByRole("heading", { name: "Quick options" }),
+    }),
   );
   const useDefaultsSwitch = page.getByRole("switch", {
     name: /Use store defaults/i,

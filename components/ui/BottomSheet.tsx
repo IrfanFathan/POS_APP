@@ -166,6 +166,7 @@ export function BottomSheet({
 
         {footer && (
           <div
+            data-testid="sheet-footer"
             className={cn(
               "shrink-0 border-t border-hairline-soft bg-surface px-lg",
               compact
