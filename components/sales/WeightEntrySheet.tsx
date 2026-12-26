@@ -587,8 +587,9 @@ function WeightEntrySheetInner({
             type="submit"
             form={formId}
             variant="primary"
-            size="lg"
+            size="md"
             fullWidth
+            className="text-title-md"
             disabled={isEmpty}
             aria-describedby={isEmpty ? emptyHintId : undefined}
           >
@@ -618,7 +619,7 @@ function WeightEntrySheetInner({
                   ? "Quick weights"
                   : "Quick quantities"
             }
-            className="-mx-1 flex flex-nowrap items-center gap-xs overflow-x-auto px-1.5 py-1.5 md:col-start-1 md:row-start-1 md:mx-0 md:flex-wrap md:overflow-visible md:p-1"
+            className="-mx-1 flex flex-nowrap items-center gap-xs overflow-x-auto px-1.5 py-1 md:col-start-1 md:row-start-1 md:mx-0 md:flex-wrap md:overflow-visible md:p-1"
           >
             {validLastEntry != null && (
               <Chip

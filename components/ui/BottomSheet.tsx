@@ -90,7 +90,8 @@ export function BottomSheet({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "relative z-10 mx-auto flex max-h-[90dvh] w-full flex-col rounded-t-lg border border-b-0 border-outline-variant/60 bg-surface shadow-modal animate-sheet-up focus:outline-none",
+          "relative z-10 mx-auto flex w-full flex-col rounded-t-lg border border-b-0 border-outline-variant/60 bg-surface shadow-modal animate-sheet-up focus:outline-none",
+          compact ? "max-h-[96dvh]" : "max-h-[90dvh]",
           size === "lg" ? "max-w-md md:max-w-2xl" : "max-w-md",
           className,
         )}
