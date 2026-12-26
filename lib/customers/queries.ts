@@ -1,4 +1,8 @@
-import { deriveGramsFromAmountPaise, type ProductUnit } from "@/lib/format";
+import {
+  deriveGramsFromAmountPaise,
+  MIN_AMOUNT_ENTRY_PAISE,
+  type ProductUnit,
+} from "@/lib/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   recomputeBalanceFromLedger,
@@ -502,16 +506,28 @@ export async function getRepeatOrderForSell(
     let amountPaise: number | undefined;
     if (isAmountMode) {
       amountPaise = row.line_total_paise;
-      if (live.pricePaise > 0) {
-        try {
-          quantity = deriveGramsFromAmountPaise(amountPaise, live.pricePaise);
-        } catch {
+      if (live.pricePaise <= 0 || amountPaise < MIN_AMOUNT_ENTRY_PAISE) {
+        skippedItems.push({
+          productName: live.name,
+          reason: "inactive",
+        });
+        continue;
+      }
+      try {
+        quantity = deriveGramsFromAmountPaise(amountPaise, live.pricePaise);
+        if (quantity > 500_000) {
           skippedItems.push({
             productName: live.name,
             reason: "inactive",
           });
           continue;
         }
+      } catch {
+        skippedItems.push({
+          productName: live.name,
+          reason: "inactive",
+        });
+        continue;
       }
     }
 

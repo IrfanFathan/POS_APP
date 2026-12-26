@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeIndianPhone } from "@/lib/auth/phone";
 import {
   buildQuickAmountsSchema,
   buildQuickCountsSchema,
@@ -8,7 +9,6 @@ import {
 export const STORE_DEFAULT_QUICK_WEIGHTS_G = [100, 200, 250, 500, 1000, 2000] as const;
 export const STORE_DEFAULT_QUICK_AMOUNTS_PAISE = [10000, 20000, 50000] as const;
 export const STORE_DEFAULT_QUICK_COUNTS = [1, 6, 12, 30] as const;
-import { normalizeIndianPhone } from "@/lib/auth/phone";
 
 export const STORE_TIMEZONES = [
   "Asia/Kolkata",

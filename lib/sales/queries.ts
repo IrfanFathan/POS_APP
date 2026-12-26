@@ -379,7 +379,9 @@ export async function getSaleReceiptData(
               ? opt.variants.filter((v): v is string => typeof v === "string")
               : undefined,
             actual_weight_g:
-              typeof opt.actual_weight_g === "number"
+              typeof opt.actual_weight_g === "number" &&
+              Number.isSafeInteger(opt.actual_weight_g) &&
+              opt.actual_weight_g > 0
                 ? opt.actual_weight_g
                 : undefined,
           },

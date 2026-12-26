@@ -28,7 +28,6 @@ export const saleItemInputSchema = z
     options: z
       .object({
         variants: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
-        actual_weight_g: z.number().int().min(1).max(500_000).optional(),
       })
       .optional()
       .default({}),

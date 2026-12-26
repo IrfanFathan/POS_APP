@@ -171,6 +171,28 @@ export async function PATCH(
   if (parsed.data.isActive !== undefined) {
     payload.is_active = parsed.data.isActive;
   }
+
+  const effectiveUseStoreDefaults =
+    parsed.data.useStoreQuickDefaults ?? existing.use_store_quick_defaults ?? true;
+  const hasNonNullQuickArray =
+    (parsed.data.quickWeightsG !== undefined &&
+      parsed.data.quickWeightsG !== null) ||
+    (parsed.data.quickAmountsPaise !== undefined &&
+      parsed.data.quickAmountsPaise !== null) ||
+    (parsed.data.quickCounts !== undefined &&
+      parsed.data.quickCounts !== null);
+
+  if (effectiveUseStoreDefaults && hasNonNullQuickArray) {
+    return NextResponse.json(
+      {
+        error:
+          "Turn off 'Use store defaults' before setting custom quick options.",
+        code: "VALIDATION_ERROR",
+      },
+      { status: 400 },
+    );
+  }
+
   if (parsed.data.useStoreQuickDefaults === true) {
     payload.use_store_quick_defaults = true;
     payload.quick_weights_g = null;

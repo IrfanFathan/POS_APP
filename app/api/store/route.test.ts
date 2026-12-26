@@ -138,5 +138,62 @@ describe("PATCH /api/store", () => {
     expect(res.status).toBe(400);
     expect(mockUpdate).not.toHaveBeenCalled();
   });
+
+  it("blocks cashiers and saves valid store default quick options for owner", async () => {
+    mockGetActiveStaffContext.mockResolvedValueOnce({
+      ...ownerActor,
+      role: "cashier",
+    });
+    const cashierRes = await PATCH(
+      makeRequest({
+        name: "Malabar Poultry",
+        address: "",
+        phone: "",
+        billFooter: "",
+        quickWeightsG: [250, 500],
+      }),
+    );
+    expect(cashierRes.status).toBe(403);
+    expect(mockUpdate).not.toHaveBeenCalled();
+
+    mockGetActiveStaffContext.mockResolvedValueOnce(ownerActor);
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        id: ownerActor.storeId,
+        name: "Malabar Poultry",
+        address: "",
+        phone: "",
+        bill_footer: "",
+        timezone: "Asia/Kolkata",
+        default_pricing_basis: "final_weight",
+        order_warn_minutes: 10,
+        order_urgent_minutes: 20,
+        quick_weights_g: [250, 500],
+        quick_amounts_paise: [10000, 20000],
+        quick_counts: [1, 6],
+      },
+      error: null,
+    });
+
+    const okRes = await PATCH(
+      makeRequest({
+        name: "Malabar Poultry",
+        address: "",
+        phone: "",
+        billFooter: "",
+        quickWeightsG: [250, 500],
+        quickAmountsPaise: [10000, 20000],
+        quickCounts: [1, 6],
+      }),
+    );
+    expect(okRes.status).toBe(200);
+    expect(mockUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        quick_weights_g: [250, 500],
+        quick_amounts_paise: [10000, 20000],
+        quick_counts: [1, 6],
+      }),
+    );
+  });
 });
 
