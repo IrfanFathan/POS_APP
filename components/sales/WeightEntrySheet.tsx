@@ -587,9 +587,9 @@ function WeightEntrySheetInner({
             type="submit"
             form={formId}
             variant="primary"
-            size="md"
+            size="lg"
             fullWidth
-            className="text-title-md"
+            className="compact-sheet-cta"
             disabled={isEmpty}
             aria-describedby={isEmpty ? emptyHintId : undefined}
           >

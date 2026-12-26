@@ -215,6 +215,7 @@ function OrderWeightSheetInner({
             variant="commit"
             size="lg"
             fullWidth
+            className="compact-sheet-cta"
             isLoading={saving}
             loadingText="Saving weight..."
             leftIcon={<Check className="h-5 w-5" aria-hidden="true" />}

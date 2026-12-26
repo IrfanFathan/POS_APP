@@ -31,9 +31,31 @@ async function assertNoAxeViolations(
   }
 }
 
-async function assertSheetFits360x640(page: Page, label: string) {
+async function assertSheetFitsViewport(
+  page: Page,
+  {
+    label,
+    viewportHeight,
+    maxHeightRatio,
+    minTargetHeight,
+    maxTargetHeight,
+  }: {
+    label: string;
+    viewportHeight: number;
+    maxHeightRatio: number;
+    minTargetHeight: number;
+    maxTargetHeight?: number;
+  },
+) {
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
+
+  const sheetBox = await sheet.boundingBox();
+  expect(sheetBox, `${label}: sheet missing box`).not.toBeNull();
+  expect(
+    sheetBox!.height,
+    `${label}: sheet height ${sheetBox!.height}px exceeds ${(maxHeightRatio * 100).toFixed(0)}dvh`,
+  ).toBeLessThanOrEqual(viewportHeight * maxHeightRatio + 1);
 
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -53,11 +75,21 @@ async function assertSheetFits360x640(page: Page, label: string) {
     await expect(btn).toBeVisible();
     const box = await btn.boundingBox();
     expect(box, `${label}: button "${name}" missing box`).not.toBeNull();
+    expect(
+      box!.height,
+      `${label}: "${name}" height ${box!.height}px below ${minTargetHeight}px`,
+    ).toBeGreaterThanOrEqual(minTargetHeight - 0.5);
+    if (maxTargetHeight !== undefined) {
+      expect(
+        box!.height,
+        `${label}: "${name}" height ${box!.height}px above ${maxTargetHeight}px`,
+      ).toBeLessThanOrEqual(maxTargetHeight + 0.5);
+    }
     expect(box!.y, `${label}: "${name}" top clipped`).toBeGreaterThanOrEqual(0);
     expect(
       box!.y + box!.height,
-      `${label}: "${name}" bottom clipped below 640px`,
-    ).toBeLessThanOrEqual(640);
+      `${label}: "${name}" bottom clipped below ${viewportHeight}px`,
+    ).toBeLessThanOrEqual(viewportHeight);
     if (name !== "Add to cart") {
       expect(
         box!.y + box!.height,
@@ -169,13 +201,43 @@ test("Quick options & Amount entry mode end-to-end (settings, override confirmat
   await expect(picker).toBeHidden();
 
   await page.getByRole("button", { name: /Broiler Chicken/i }).click();
-  await assertSheetFits360x640(page, "Weight mode 360x640");
+  await assertSheetFitsViewport(page, {
+    label: "Weight mode 360x640",
+    viewportHeight: 640,
+    maxHeightRatio: 0.96,
+    minTargetHeight: 56,
+    maxTargetHeight: 58,
+  });
   await assertNoAxeViolations(page, "WeightEntrySheet Weight mode", '[role="dialog"]');
 
   // Switch to Amount (₹) mode -> whole rupees only, no decimal key, live ~909 g
   await page.getByRole("radio", { name: "Amount (₹)" }).click();
-  await assertSheetFits360x640(page, "Amount mode 360x640");
+  await assertSheetFitsViewport(page, {
+    label: "Amount mode 360x640",
+    viewportHeight: 640,
+    maxHeightRatio: 0.96,
+    minTargetHeight: 56,
+    maxTargetHeight: 58,
+  });
   await assertNoAxeViolations(page, "WeightEntrySheet Amount mode", '[role="dialog"]');
+
+  // At 360x800 (>= 700px tall), standard design.md 90dvh max-height and 64px keypad/CTA apply
+  await page.setViewportSize({ width: 360, height: 800 });
+  await assertSheetFitsViewport(page, {
+    label: "Amount mode 360x800",
+    viewportHeight: 800,
+    maxHeightRatio: 0.9,
+    minTargetHeight: 64,
+  });
+  await page.getByRole("radio", { name: "Weight" }).click();
+  await assertSheetFitsViewport(page, {
+    label: "Weight mode 360x800",
+    viewportHeight: 800,
+    maxHeightRatio: 0.9,
+    minTargetHeight: 64,
+  });
+  await page.getByRole("radio", { name: "Amount (₹)" }).click();
+  await page.setViewportSize({ width: 360, height: 640 });
   await expect(
     page.getByRole("button", { name: "Decimal point" }),
   ).toHaveCount(0);

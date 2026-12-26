@@ -82,9 +82,14 @@ describe("WeightEntrySheet", () => {
 
     const keypad = screen.getByRole("group", { name: /numeric keypad/i });
     expect(keypad.className).toContain("gap-xs");
-    expect(screen.getByRole("button", { name: "1" }).className).toContain(
-      "min-h-[64px]",
-    );
+    const key1Class = screen.getByRole("button", { name: "1" }).className;
+    expect(key1Class).toContain("min-h-[64px]");
+    expect(key1Class).toContain("compact-keypad-key");
+    const addBtnClass = screen.getByRole("button", {
+      name: "Add to cart",
+    }).className;
+    expect(addBtnClass).toContain("min-h-[64px]");
+    expect(addBtnClass).toContain("compact-sheet-cta");
     const variantsGroup = screen.getByRole("group", {
       name: "Cutting and packing options",
     });

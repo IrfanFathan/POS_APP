@@ -205,6 +205,24 @@
   animation: dialog-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
+@media (max-height: 699px) {
+  .compact-sheet-surface {
+    max-height: 96dvh;
+  }
+
+  .compact-keypad-key {
+    min-height: 56px;
+    font-size: 18px;
+    line-height: 22px;
+  }
+
+  .compact-sheet-cta {
+    min-height: 56px;
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
