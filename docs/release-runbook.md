@@ -1,4 +1,4 @@
-# Release Runbook: Branch `ui-audit-2026-12-23` -> Production
+# Release Runbook: Branch `feat/new-design-setup` -> `main` -> Production
 
 > **Safety rule:** Every step below is marked `[agent]` or `[owner]`.
 > **Agents MUST NEVER run any `[owner]` step** (no production backups, no staging/production `supabase` links or pushes, no `main` merges, and no production Vercel deployments without explicit owner execution/approval).
@@ -7,131 +7,160 @@
 
 ## Scope of Release
 
-Branch `ui-audit-2026-12-23` delivers UI/UX audit Batches 1–4 plus database migration `20261223131500_sequential_bill_numbers.sql` (`F-02`):
+Branch `feat/new-design-setup` consolidates all pending work on a single branch ahead of `main`:
 
-- **Schema & RPC change (`F-02`):** Adds `public.store_bill_counters`, backfills `public.sales.bill_no` (`NOT NULL`, `> 0`, `UNIQUE (store_id, bill_no)`), installs `assign_sale_bill_no()` (`BEFORE INSERT`) and strict `guard_sales_append_only_and_void()`, and adds `bill_no` to the `RETURNS TABLE` result of `public.create_sale(uuid, text, integer, integer, jsonb, uuid)`.
-- **Deploy order guarantee:** **Database migration FIRST -> verify with `scripts/f02-post-migration-checks.sql` -> Application deploy SECOND.**
-  - Why: Old production app code continues to work after the migration because `create_sale` keeps `p_idempotency_key uuid DEFAULT NULL` and `p_order_id uuid DEFAULT NULL`, so 6-argument positional and PostgREST named `.rpc("create_sale", { p_customer_id, p_payment_mode, p_discount_paise, p_paid_paise, p_items, p_idempotency_key })` callers without `p_order_id` or `entry_mode` continue to succeed (defaulting `entry_mode` to `'weight'`) and ignore extra returned columns (`bill_no`), while `trg_sales_assign_bill_no` auto-assigns `bill_no` on every new sale. Verified by pgTAP (`supabase/tests/08_quick_options_test.sql` tests #16–#17) and live PostgREST `.rpc("create_sale", { 6 named args })`. Deploying the new app *before* the migration would fail queries selecting `sales.bill_no`, `orders`, `quick_weights_g`, or `entry_mode`.
+- **UI / UX & Design System:** UI/UX audit Batches 1–4, Airbnb-inspired light UI tokens, Gayathri Malayalam font, standardized canonical invoice & WhatsApp templates, persistent bottom navigation, POS product search/cart improvements, responsive analytics Reports dashboard, and viewport-aware bottom sheet sizing (`90dvh` / `64px` at `>= 700px` height; `96dvh` / `56px` compact mode at `< 700px` height).
+- **Database Migrations (4 pending files, applied strictly in filename order):**
+  1. `20261223131500_sequential_bill_numbers.sql` (`F-02` sequential `B-000123` bill numbers)
+  2. `20261225100000_open_orders.sql` (Open Orders butchering queue, token counters, deferred payment)
+  3. `20261226120000_quick_options_and_entry_mode.sql` (Store/product quick weights, amounts & counts + `sale_items`/`order_items` `entry_mode`)
+  4. `20261226123000_quick_options_review_hardening.sql` (Derivation overflow guard, bigint subtotal overflow guard, strip client `actual_weight_g`)
 
 ---
 
-## Stage 1 — Pre-Release Drift Check & Local Verification
+## Migration Schedule, Lock Behaviour & Backward Compatibility
 
-1. `[agent]` **Verify full local test & build gate on clean branch:**
-   - Run `npm test && npm run typecheck && npm run lint && npm run build`.
-   - Run `npx supabase db reset --local && npx supabase test db --local && npx supabase db lint --local`.
-   - Run `node scripts/test-bill-no-concurrency.mjs` and read-only checks `scripts/f02-post-migration-checks.sql` against local Postgres (`127.0.0.1`).
-   - Reset synthetic audit state cleanly via `npm run db:reset-audit` and run Playwright E2E against production build on `:3100`.
-2. `[owner]` **Check production migration drift before doing anything else:**
-   - Link/authenticate Supabase CLI in a read-only check against the production project ref (never commit `.supabase/` or credentials):
+Every migration below wraps its work in `begin; ... commit;` with `set local lock_timeout = '5s';` and `set local statement_timeout = '60s';` so any blocked lock fails fast within `5s` rather than queuing counter traffic. Run **during a closed-shop maintenance window**.
+
+| Order | Migration File | Key DDL / Data Work | Lock Behaviour | Expected Duration |
+|---|---|---|---|---|
+| **1** | `20261223131500_sequential_bill_numbers.sql` | Creates `public.store_bill_counters`; adds `sales.bill_no`; disables `trg_sales_append_only_and_void`, backfills `bill_no` deterministically + verifies pre/post row MD5 checksum, re-enables trigger; sets `NOT NULL`, adds `CHECK (> 0)` + `UNIQUE (store_id, bill_no)`; installs `assign_sale_bill_no()` + strict `guard_sales_append_only_and_void()`; updates `create_sale`. | `ACCESS EXCLUSIVE` on `public.sales` for `ALTER TABLE`, backfill `UPDATE` (with append-only trigger briefly disabled inside the transaction), constraint validation, and unique index build; brief `SHARE ROW EXCLUSIVE` for trigger creation. | **< 2–5 s** (linear in `public.sales` row count) |
+| **2** | `20261225100000_open_orders.sql` | Adds open-order settings columns to `stores` (`timezone`, `default_pricing_basis`, wait thresholds, `whatsapp_ready_template`), `products.pricing_basis`, and `staff.can_*` open-order flags + `UPDATE public.staff` owner defaults; creates `store_token_counters`, `orders`, `order_items`, `order_events` + indexes + RLS + triggers; adds `sales.order_id` + `sales_store_order_fkey` + `sales_store_order_id_unique_idx` (`CREATE UNIQUE INDEX` non-concurrently); updates `create_sale` (adds 7th param `p_order_id uuid default null`), `guard_sales_append_only_and_void`, `guard_sale_item_integrity`, and adds 8 open-order/report RPCs. | Metadata-only `ACCESS EXCLUSIVE` on `stores`, `products`, `staff`, and `sales`; row locks on `staff` during backfill `UPDATE`; `SHARE ROW EXCLUSIVE` on `sales` & `orders` for FK constraint; `SHARE` lock on `public.sales` while building `sales_store_order_id_unique_idx`. Zero contention creating the 4 new tables. | **< 2 s** (on typical shop row counts) |
+| **3** | `20261226120000_quick_options_and_entry_mode.sql` | Adds helper functions `validate_quick_option_array` & `derive_grams_from_amount_paise`; adds `NOT NULL DEFAULT` integer arrays on `stores` (`quick_weights_g`, `quick_amounts_paise`, `quick_counts`); adds `use_store_quick_defaults` + nullable `quick_*` arrays on `products`; adds `entry_mode text not null default 'weight'` on `sale_items` and `order_items`; attaches `CHECK` constraints across all 4 tables; updates triggers (`guard_sale_item_integrity`, `guard_order_items_invariants`) and RPCs (`create_sale`, `create_order`, `update_order_items`, `update_order_weights`, `get_sales_report`). | Postgres 11+ metadata-only `ADD COLUMN ... NOT NULL DEFAULT` (zero table rewrites); brief `ACCESS EXCLUSIVE` on `stores`, `products`, `sale_items`, and `order_items` during immediate `CHECK` validation scans. | **< 2–3 s** (linear in `sale_items` row count) |
+| **4** | `20261226123000_quick_options_review_hardening.sql` | Replaces `validate_quick_option_array`, `derive_grams_from_amount_paise`, `create_sale`, `create_order`, and `update_order_items` (`numeric` pre-cast `> 500000` overflow guard, `bigint` multi-item subtotal accumulation, and stripping direct client `actual_weight_g`). | Pure `CREATE OR REPLACE FUNCTION` — zero `ALTER TABLE`, zero table scans, zero table data locks (brief catalog/function replacement only). | **< 200 ms** |
+
+### Deploy Order & Legacy `create_sale` Compatibility Proof
+
+- **Mandatory order:** **Database migrations (1 -> 4) FIRST -> Verify with `scripts/f02-post-migration-checks.sql` -> Application deploy SECOND.**
+  - Deploying the new Next.js app *before* the migrations would fail server queries selecting `sales.bill_no`, `orders`, `stores.quick_weights_g`, or `sale_items.entry_mode`.
+- **Verified backward compatibility (previous 6-arg `create_sale` call shape):**
+  - The current `public.create_sale(uuid, text, integer, integer, jsonb, uuid, uuid)` keeps both trailing arguments optional (`p_idempotency_key uuid DEFAULT NULL::uuid`, `p_order_id uuid DEFAULT NULL::uuid`), with no ambiguous overloaded 6-argument sibling.
+  - **Tested & Verified Result:** Both SQL 6-argument calls (positional and PostgreSQL named-argument `p_customer_id => ...`, omitting `p_order_id` and item `entry_mode`) in [supabase/tests/08_quick_options_test.sql](file:///home/irfan/develop/POS_APP/supabase/tests/08_quick_options_test.sql) (tests #16–#17) **and** a live PostgREST `.rpc("create_sale", { p_customer_id, p_payment_mode, p_discount_paise, p_paid_paise, p_items, p_idempotency_key })` call matching the previous `app/api/sales/route.ts` shape succeeded cleanly against the migrated database — defaulting `entry_mode` to `'weight'`, computing `line_total_paise = round(quantity * unit_price_paise / 1000)`, assigning sequential `bill_no`, and allowing old clients to ignore extra returned columns (`bill_no`).
+
+---
+
+## Stage 1 — Local Gate & Pre-Release Production Drift Check
+
+1. `[agent]` **Verify full local gate on `feat/new-design-setup`:**
+   - `npm run typecheck && npm run lint && npm test && npm run build`
+   - `npx supabase db reset --local && npx supabase test db && npx supabase db lint --local`
+   - `docker exec -i supabase_db_POS_APP psql -U postgres -v ON_ERROR_STOP=1 < scripts/f02-post-migration-checks.sql` (must show `12/12 PASS` on fresh DB)
+   - `npm run db:reset-audit && PORT=3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npx playwright test`
+   - Confirm working tree is clean (`git status -s`) with zero unpushed production changes.
+2. `[owner]` **Check production migration drift before touching staging or production:**
+   - Authenticate Supabase CLI and run a read-only check against production (never commit `.supabase/` or secrets):
      ```bash
      npx supabase migration list --linked
      npx supabase db diff --linked --schema public
      ```
-   - Confirm:
-     - All prior `20261220*` migrations are already marked applied on production in `supabase_migrations.schema_migrations`.
-     - Only `20261223131500_sequential_bill_numbers.sql` shows as pending locally.
-     - `db diff` reports **no unexpected manual hotfixes or drifted objects** in `public` that would conflict with `20261223131500_sequential_bill_numbers.sql`.
-   - **Stop if unexpected drift exists** and reconcile before continuing.
+   - Confirm all prior `20261220*` migrations are applied on production, only the 4 pending migrations (`20261223131500`..`20261226123000`) are unapplied, and `db diff` shows zero unexpected hotfixes/drift. **Stop if unexpected drift exists.**
 
 ---
 
-## Stage 2 — Staging Project Setup & Sanitized Dump Rehearsal
+## Stage 2 — Staging Rehearsal (Sanitized Production Dump)
 
-1. `[owner]` **Create (or verify) a separate Supabase staging project:**
-   - Provision a dedicated staging Supabase project (never reuse the production project or production service-role key).
-   - Ensure staging has the exact baseline migrations `20261220100542` through `20261220130000` (or restore structure cleanly).
-2. `[owner]` **Take a manual production backup before exporting/restoring:**
+1. `[owner]` **Provision or verify dedicated Supabase staging project:**
+   - Confirm staging uses a separate project ref and separate service-role / anon keys from production, starting from baseline `20261220100542`–`20261220130000`.
+2. `[owner]` **Take a manual pre-release production backup:**
    ```bash
    mkdir -p backups
    pg_dump "$PROD_DIRECT_DB_URL" --format=custom --no-owner --no-privileges \
-     --file="backups/prod-pre-f02-$(date +%Y%m%d-%H%M).dump"
-   pg_restore --list "backups/prod-pre-f02-*.dump" | head -n 40
+     --file="backups/prod-pre-release-$(date +%Y%m%d-%H%M).dump"
+   pg_restore --list "backups/prod-pre-release-*.dump" | head -n 40
    ```
-   - Never commit `backups/` (store securely outside the git working tree or verify ignored).
-3. `[owner]` **Restore production dump into STAGING only (never production, never expose real customer PII unnecessarily):**
-   - **DR / Restore Caveat:** Once `F-02` (`20261223131500_sequential_bill_numbers.sql`) is applied to a database, `trg_sales_assign_bill_no` rejects any `INSERT` containing a client-supplied `bill_no` (`SQLSTATE 42501`), and `trg_sales_force_created_at` overwrites `created_at := now()`. When restoring into staging *before* `F-02`, the legacy triggers `trg_sales_force_created_at` and `trg_sales_append_only_and_void` still exist on migrated tables.
-   - Restore cleanly into staging:
-     - **Preferred:** Restore the full dump (`pg_restore --clean --if-exists --no-owner --no-privileges -d "$STAGING_DIRECT_DB_URL" backups/prod-pre-f02-*.dump`) so triggers are recreated *after* table data is loaded, OR
-     - **If loading data-only into an existing schema:** Run with `--disable-triggers` (`pg_restore --data-only --disable-triggers --no-owner --no-privileges -d "$STAGING_DIRECT_DB_URL" ...`) so historical `bill_no` and `created_at` values are preserved instead of rejected or overwritten.
-   - Optionally anonymize customer names/phones and reset staging test PINs in staging (`admin_upsert_staff_pin` with non-production PINs only).
-4. `[owner]` **Rehearse the `F-02` migration on staging:**
-   - Check active connections on staging, then run:
-     ```bash
-     psql "$STAGING_DIRECT_DB_URL" -v ON_ERROR_STOP=1 \
-       -f supabase/migrations/20261223131500_sequential_bill_numbers.sql
-     ```
-   - Record staging migration history (`npx supabase migration list` against staging, or `psql` if applying manually via `supabase db push` linked to staging).
-5. `[owner]` **Run post-migration checks on staging:**
+   - Keep `backups/` out of the git repository.
+3. `[owner]` **Restore production snapshot into STAGING only:**
+   - **DR / Restore Caveat:** Once `20261223131500` (`trg_sales_assign_bill_no`) or `20261225100000` (`trg_orders_assign_token_no`) is present on a target DB, direct `INSERT`s supplying `bill_no` or `token_no` are rejected with `SQLSTATE 42501`, and `force_created_at` triggers overwrite `created_at`.
+   - Restore cleanly using full dump (`pg_restore --clean --if-exists --no-owner --no-privileges -d "$STAGING_DIRECT_DB_URL" backups/prod-pre-release-*.dump`) or, for data-only loads into an already-migrated schema, use `--data-only --disable-triggers`.
+   - Sanitize staging PII / reset test staff PINs (`admin_upsert_staff_pin` with non-production PINs only).
+4. `[owner]` **Rehearse all 4 migrations on staging in strict order:**
+   ```bash
+   for m in \
+     supabase/migrations/20261223131500_sequential_bill_numbers.sql \
+     supabase/migrations/20261225100000_open_orders.sql \
+     supabase/migrations/20261226120000_quick_options_and_entry_mode.sql \
+     supabase/migrations/20261226123000_quick_options_review_hardening.sql; do
+     echo "Applying $m ..."
+     psql "$STAGING_DIRECT_DB_URL" -v ON_ERROR_STOP=1 -f "$m"
+   done
+   ```
+   - Record staging migration history (`npx supabase db push --linked` against staging, or insert into `supabase_migrations.schema_migrations` if staging is CLI-managed).
+   - Measure total elapsed lock/migration duration on real row counts to confirm generous headroom inside `statement_timeout = '60s'`.
+5. `[owner]` **Run read-only post-migration verification on staging:**
    ```bash
    psql "$STAGING_DIRECT_DB_URL" -v ON_ERROR_STOP=1 \
      -f scripts/f02-post-migration-checks.sql
    ```
-   - Every check row (`sales_row_count`, `no_null_or_non_positive_bill_no`, `unique_bill_no_per_store`, `store_counters_equal_max_bill_no`, `constraints_and_triggers_present`, `strict_guard_function_in_place`) MUST output `PASS`.
-   - Also test the *pre-F-02* app code temporarily against the *migrated* staging DB if needed, confirming checkout + history still succeed before deploying the preview.
+   - Confirm **all 12 checks output `PASS`**:
+     1. `sales_row_count` (`total_sales` matches pre-migration baseline)
+     2. `no_null_or_non_positive_bill_no` (`null=0, non_positive=0`)
+     3. `unique_bill_no_per_store` (`duplicate_groups=0`)
+     4. `store_counters_equal_max_bill_no` (`all_stores_match`)
+     5. `constraints_and_triggers_present` (`create_sale_7arg_2def=true` + F-02 constraints/triggers)
+     6. `strict_guard_function_in_place` (`blocks_bill_no_update=true, no_migration_bypass=true`)
+     7. `open_orders_rls_enabled` (all 9 core/order/counter tables `true`)
+     8. `open_orders_schema_and_constraints` (`columns=16/16, constraints=5/5`)
+     9. `open_orders_triggers_and_rpcs` (`triggers=9/9, rpcs=true`)
+     10. `quick_options_columns_and_data` (`columns=9/9, bad_sale_modes=0, bad_order_modes=0`)
+     11. `quick_options_constraints_present` (`validated_constraints=13/13`)
+     12. `quick_options_functions_and_triggers` (`validate_fn=true, derive_fn=true, sale_item_trg=true, order_item_trg=true`)
+   - Optionally smoke-test one checkout from the previous production app build against the migrated staging DB to verify zero downtime before upgrading the app.
 
 ---
 
 ## Stage 3 — Vercel Preview Against Staging
 
-1. `[owner]` **Configure Vercel Preview environment variables (scoped to Preview only, NOT Production):**
-   - Point Vercel Preview env vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PIN_PEPPER`) to the **staging** Supabase project.
-   - Never expose production service-role keys to preview deployments.
-2. `[owner]` **Push branch `ui-audit-2026-12-23` / open PR to trigger Vercel Preview deployment.**
-3. `[owner]` (or `[agent]` if preview URL + staging creds are explicitly handed over later) **Verify preview end-to-end against staging:**
-   - Log in with staging PIN, check `/sell`, `WeightEntrySheet` quick weights & `Last:` chip, complete 2 sales (`B-...`), void 1 bill, verify Sales Log search (`B-` prefix & unpadded digits), Sale Detail, Thank You (outlined green WhatsApp button), Customer Detail (`Repeat Last Order`, `Record payment`, filled green `Send on WhatsApp` in Remind sheet with settings template), `/products` & `/customers` mobile layout and Malayalam rendering, and `/more/printer`.
-   - Confirm zero browser console errors and zero HTTP 500s.
+1. `[owner]` **Point Vercel Preview environment variables at STAGING only** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PIN_PEPPER`). Never expose production keys to preview builds.
+2. `[owner]` **Push `feat/new-design-setup` / open PR to build Vercel Preview.**
+3. `[owner]` (or `[agent]` if preview URL + staging credentials are explicitly handed over later) **Smoke-test the Preview build against staging:**
+   - Sign in on a phone viewport (`360x640` & `360x800`), verify `/store` default quick options, `/products/[id]` `Use store defaults` toggle & confirmation dialog, `/sell` Weight & Amount (`₹`) modes + `Last:` chip + keypad clearance, `/orders/pending` & `/orders/queue` token flow (including fixed-amount lines across weigh-out), `/sell/thank-you/[id]` canonical invoice (`~909 g`) & WhatsApp bill text, `/customers/[id]` `Repeat last order`, and `/reports` Top 5 `~` note. Confirm zero console/500 errors.
 
 ---
 
 ## Stage 4 — Production Maintenance Window (Shop Closed Only)
 
-1. `[owner]` **Confirm shop is closed** (zero active cashiers or mid-checkout tablets).
-2. `[owner]` **Take fresh manual production backup immediately before migration:**
+1. `[owner]` **Confirm shop is closed** (zero active cashiers or open tablets mid-checkout).
+2. `[owner]` **Take fresh manual production backup right before applying migrations:**
    ```bash
    pg_dump "$PROD_DIRECT_DB_URL" --format=custom --no-owner --no-privileges \
-     --file="backups/prod-window-pre-f02-$(date +%Y%m%d-%H%M).dump"
+     --file="backups/prod-window-pre-release-$(date +%Y%m%d-%H%M).dump"
    ```
-   - Verify backup file size is non-zero and Supabase PITR/daily snapshot is healthy.
-3. `[owner]` **Verify zero open checkout transactions & record baseline row count / checksum:**
+   - Verify backup size is non-zero and Supabase PITR/daily backup is active.
+3. `[owner]` **Verify zero active checkout transactions & record baseline `sales` count:**
    ```sql
    select pid, state, query_start, left(query, 80)
      from pg_stat_activity
     where datname = current_database()
       and state <> 'idle'
-      and query ilike '%create_sale%';
+      and (query ilike '%create_sale%' or query ilike '%sales%');
 
    select count(*) as baseline_sales_count from public.sales;
    ```
-4. `[owner]` **Apply `F-02` migration FIRST (while old production app remains running safely):**
-   - `20261223131500_sequential_bill_numbers.sql` runs inside `begin; ... commit;` with `set local lock_timeout = '5s';` and `set local statement_timeout = '60s';`, failing fast if any unexpected lock is held.
-   - Apply via linked Supabase CLI (`npx supabase db push` after verifying `migration list` shows ONLY `20261223131500_sequential_bill_numbers.sql` pending).
-5. `[owner]` **Run strictly read-only post-migration checks immediately:**
+4. `[owner]` **Apply the 4 migrations FIRST (via linked `npx supabase db push` after verifying `migration list` shows only these 4 pending):**
+   - Each migration runs with `lock_timeout = '5s'` and `statement_timeout = '60s'`, aborting safely if a lock is held.
+5. `[owner]` **Run read-only post-migration checks immediately on production:**
    ```bash
    psql "$PROD_DIRECT_DB_URL" -v ON_ERROR_STOP=1 \
      -f scripts/f02-post-migration-checks.sql
    ```
-   - Confirm all 6 checks report `PASS` and `sales_row_count` matches `baseline_sales_count`.
-6. `[owner]` **Merge PR (`ui-audit-2026-12-23` -> `main`) & trigger Vercel Production deploy:**
-   - Wait for Vercel Production build to become `Ready`.
-7. `[owner]` **Production smoke test (1 live verification sale or voided test check):**
-   - Open production POS on phone (`360x640` / real counter phone), sign in as owner, verify `/sell`, `/products`, `/customers`, and `/reports/sales` render sequential `B-000xxx` bill numbers.
-   - Complete one verification sale (check `Thank You`, `Sales Log`, `Sale Detail`), void it with reason `"Post-release smoke test"` if non-revenue, and confirm next `create_sale` (if tested) increments cleanly without reusing voided numbers.
+   - Confirm **all 12 checks output `PASS`** and `sales_row_count` matches `baseline_sales_count`.
+6. `[owner]` **Merge `feat/new-design-setup` -> `main` & wait for Vercel Production deploy to become `Ready`.**
+7. `[owner]` **Production smoke test (phone `360x640` / counter device):**
+   - Sign in as owner, confirm sequential `B-000xxx` bill numbers, test opening an item in Weight & Amount modes, optionally run 1 test sale + void it cleanly if non-revenue, and confirm next bill number increments cleanly without reusing voided numbers.
 
 ---
 
 ## Stage 5 — Rollback & Disaster Recovery Procedures
 
-### A. Immediate Abort (Defect Found Before Real Customer Bills Are Issued)
-- `[owner]` Roll back Vercel Production deployment to the previous production build.
-- `[owner]` Restore `backups/prod-window-pre-f02-*.dump` into a clean target or via `--disable-triggers` during the same closed window, verifying row counts after restore.
+### A. Immediate Abort (Defect Found Before Real Customer Traffic)
+- `[owner]` Roll back Vercel Production to the previous deployment.
+- `[owner]` Restore `backups/prod-window-pre-release-*.dump` into a clean target during the closed window and verify row counts match `baseline_sales_count`.
 
-### B. App Rollback After Bills Were Issued (Keep Database `F-02` Intact)
-- `[owner]` Because old app code works cleanly against the migrated `F-02` database (Step 4 deploy-order rule), you can roll back **Vercel Production alone** immediately to restore prior UI behavior *without* losing `bill_no` continuity or breaking `create_sale`.
-- Only if the `create_sale` 9-column return shape itself ever caused an incompatibility: apply a forward SQL migration that preserves `public.sales.bill_no` & `trg_sales_assign_bill_no` and wraps `create_sale` cleanly — never `DROP COLUMN bill_no` after real bills have been shown or sent via WhatsApp.
+### B. App-Only Rollback After Real Bills / Orders Were Created (Preserve DB)
+- `[owner]` Because old 6-arg `create_sale` calls remain compatible with the migrated database, rolling back **Vercel Production alone** restores the prior UI safely for standard quick checkouts without losing sequential `bill_no` continuity or breaking checkout. Never drop `bill_no`, `orders`, or `entry_mode` columns after real production bills have been issued.
 
-### C. Disaster Recovery (DR) Restore of an `F-02`-Migrated Database
-- `[owner]` Because `trg_sales_assign_bill_no` raises `42501` if `INSERT` supplies a non-null `bill_no`, and `trg_sales_force_created_at` overwrites `created_at`:
-  1. **Preferred DR path:** Restore the custom-format `pg_dump` into a **clean empty database** (`pg_restore --clean --if-exists --no-owner --no-privileges`) so PostgreSQL loads `public.sales` rows before attaching triggers.
-  2. **Into an existing schema (`--data-only`):** Run `pg_restore --data-only --disable-triggers --no-owner --no-privileges` (or execute the maintenance restore inside a single session with `SET session_replication_role = replica;` followed immediately by `SET session_replication_role = origin;`), restoring `public.sales`, `public.sale_items`, `public.ledger_entries`, and `public.store_bill_counters` together.
-  3. **Post-DR gate:** Always run `psql ... -f scripts/f02-post-migration-checks.sql` and verify `store_counters_equal_max_bill_no = PASS` before reopening checkout traffic.
+### C. Disaster Recovery (DR) Restore of a Migrated Production Database
+- `[owner]` Because `trg_sales_assign_bill_no`, `trg_orders_assign_token_no`, and `*_force_created_at` enforce server-generated numbers/timestamps:
+  1. **Preferred DR path:** Restore the custom `pg_dump` into a **clean empty database** (`pg_restore --clean --if-exists --no-owner --no-privileges`) so table data loads before triggers are attached.
+  2. **Data-only into an existing schema:** Use `pg_restore --data-only --disable-triggers --no-owner --no-privileges` (restoring `public.sales`, `public.sale_items`, `public.store_bill_counters`, `public.orders`, `public.order_items`, `public.order_events`, and `public.store_token_counters` together).
+  3. **Post-DR verification gate:** Run `psql ... -f scripts/f02-post-migration-checks.sql` and require **all 12 checks = `PASS`** before reopening counter access.
